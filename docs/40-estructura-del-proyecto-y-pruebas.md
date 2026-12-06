@@ -122,6 +122,40 @@ envios-articulos/                      ← carpeta del proyecto (ya existe)
 **Regla de oro:** el dominio **no** conoce la base de datos. Si una regla necesita saber si un correo ya
 existe, se la pide a un puerto (`RepositorioUsuarios`) y el adaptador lo resuelve.
 
+### 1.3 bis. Por qué el dominio **no** tiene setters (y los DTOs sí)
+
+Pregunta del dueño (05-12-2026): *"¿por qué una clase del dominio no tiene setters ni getters? ¿eso es
+buena práctica?"*
+
+**Respuesta corta: setters no, getters sí.** La clase `Usuario` **sí expone lectura** (`id()`, `nombre()`,
+`correo()`, `estado()`), pero **cero setters** y ningún campo público.
+
+| Concepto | ¿En el dominio? | Por qué |
+|---|---|---|
+| **Setters** (`setEstado(...)`) | ❌ **Nunca** | Cualquiera podría dejar el objeto en un estado imposible: `setEstado(ACTIVO)` sin correo verificado |
+| **Getters normales** (`estado()`, `nombre()`) | ✅ **Sí** | Otras capas necesitan leer para mostrar o decidir. Se nombran sin `get` (estilo `record`) |
+| **Devolver listas internas** | ❌ | Se devuelve una **copia**: `List.copyOf(eventos)`. Si no, cualquiera modifica el estado desde fuera |
+| **Setters y getters en DTOs y en JPA** | ✅ | Ahí son datos de transporte o de tabla, no reglas de negocio |
+
+**Qué se gana sin setters:**
+
+| Sin setters | Con setters |
+|---|---|
+| `usuario.suspender("no pagó la suscripción")` → valida, guarda motivo, fecha y **emite el evento** | `usuario.setEstado(SUSPENDIDO)` → no valida, no deja motivo, no avisa a nadie |
+| El nombre del método dice **qué pasó en el negocio** | El nombre dice cómo se llama el campo |
+| Es **imposible** dejar la cuenta activa sin verificar | Es posible, y el error aparece en producción |
+| Las reglas viven en un solo lugar | Las reglas se reparten en los servicios que llaman al setter |
+
+**La analogía:** un setter es como dejar la puerta de la caja fuerte abierta "por si alguien necesita
+guardar algo". Los métodos de negocio son la ventanilla: tú pides, la ventanilla revisa y registra.
+
+**El costo (honesto):** hay que escribir **mapeadores** entre el dominio y la tabla (el dominio tiene
+`Usuario`, la base tiene `UsuarioJpa`). Es código extra, y es el precio de que las reglas no se puedan
+saltar.
+
+**Dónde sí hay setters en este proyecto:** en `adapter/out/persistencia` (las clases `*Jpa` que usa
+Hibernate) y en los DTOs de `adapter/in/rest`. Ahí **no hay reglas de negocio**, solo datos.
+
 ### 1.4 Archivos que se crearán para `usuario` (todavía no existen)
 
 | Archivo | Qué va dentro |

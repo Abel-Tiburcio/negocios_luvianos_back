@@ -14,17 +14,17 @@ import java.time.LocalDate;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-class UsuarioRehidratacionTest {
+class UsuarioReconstruccionTest {
 
     private static final Instant CREADO = UsuarioDePrueba.REGISTRO;
     private static final Instant ACTUALIZADO = CREADO.plusSeconds(500);
 
     @Test
-    @DisplayName("H-04: rehidratar restaura TODO el estado de una cuenta dada de baja")
-    void rehidrataCuentaDadaDeBajaConTodoSuEstado() {
+    @DisplayName("H-04: reconstruir restaura TODO el estado de una cuenta dada de baja")
+    void reconstruyeCuentaDadaDeBajaConTodoSuEstado() {
         UsuarioId id = UsuarioId.generar();
 
-        Usuario usuario = Usuario.rehidratar(
+        Usuario usuario = Usuario.reconstruir(
                 id,
                 new NombrePersona("Ana", "Pérez"),
                 new Correo("ana@correo.com"),
@@ -74,9 +74,9 @@ class UsuarioRehidratacionTest {
     }
 
     @Test
-    @DisplayName("H-04: rehidratar NO emite eventos, ni siquiera al reconstruir una cuenta viva")
-    void rehidratarNoEmiteEventos() {
-        Usuario usuario = Usuario.rehidratar(
+    @DisplayName("H-04: reconstruir NO emite eventos, ni siquiera al reconstruir una cuenta viva")
+    void reconstruirNoEmiteEventos() {
+        Usuario usuario = Usuario.reconstruir(
                 UsuarioId.generar(),
                 new NombrePersona("Ana", "Pérez"),
                 new Correo("ana@correo.com"),
@@ -111,17 +111,17 @@ class UsuarioRehidratacionTest {
     }
 
     @Test
-    @DisplayName("H-04: la cuenta rehidratada sigue siendo terminal si estaba dada de baja")
+    @DisplayName("H-04: la cuenta reconstruyeda sigue siendo terminal si estaba dada de baja")
     void cuentaRehidratadaEnBajaSigueSiendoTerminal() {
-        Usuario usuario = rehidratadaEnBaja();
+        Usuario usuario = reconstruyedaEnBaja();
 
         assertAll(
                 () -> assertTrue(usuario.estado().esTerminal()),
                 () -> assertEquals("Ya no quiero la cuenta", usuario.bajaMotivo().orElseThrow()));
     }
 
-    private static Usuario rehidratadaEnBaja() {
-        return Usuario.rehidratar(
+    private static Usuario reconstruyedaEnBaja() {
+        return Usuario.reconstruir(
                 UsuarioId.generar(),
                 new NombrePersona("Ana", "Pérez"),
                 new Correo("ana@correo.com"),
@@ -148,8 +148,8 @@ class UsuarioRehidratacionTest {
     }
 
     @Test
-    @DisplayName("N-01: rehidratar acepta hash nulo: la cuenta que solo entra con codigo puede entrar")
-    void rehidrataCuentaSinContrasena() {
+    @DisplayName("N-01: reconstruir acepta hash nulo: la cuenta que solo entra con codigo puede entrar")
+    void reconstruyeCuentaSinContrasena() {
         Usuario usuario = conEstado(EstadoUsuario.ACTIVO, null, CREADO, CREADO, null, null, null);
 
         assertAll(
@@ -161,15 +161,15 @@ class UsuarioRehidratacionTest {
     }
 
     @Test
-    @DisplayName("N-01: rehidratar un hash vacio sigue siendo un dato corrupto")
-    void rehidratarRechazaHashEnBlanco() {
+    @DisplayName("N-01: reconstruir un hash vacio sigue siendo un dato corrupto")
+    void reconstruirRechazaHashEnBlanco() {
         assertThrows(HashInvalido.class,
                 () -> conEstado(EstadoUsuario.ACTIVO, "   ", CREADO, CREADO, null, null, null));
     }
 
     @Test
-    @DisplayName("N-02: un ACTIVO sin las dos verificaciones no se puede rehidratar")
-    void rehidratarActivoSinVerificacionesFalla() {
+    @DisplayName("N-02: un ACTIVO sin las dos verificaciones no se puede reconstruir")
+    void reconstruirActivoSinVerificacionesFalla() {
         TransicionInvalida sinCorreo = assertThrows(TransicionInvalida.class,
                 () -> conEstado(EstadoUsuario.ACTIVO, UsuarioDePrueba.HASH, null, CREADO, null, null, null));
         TransicionInvalida sinTelefono = assertThrows(TransicionInvalida.class,
@@ -181,8 +181,8 @@ class UsuarioRehidratacionTest {
     }
 
     @Test
-    @DisplayName("N-02: un BAJA sin fecha o sin motivo no se puede rehidratar")
-    void rehidratarBajaIncompletaFalla() {
+    @DisplayName("N-02: un BAJA sin fecha o sin motivo no se puede reconstruir")
+    void reconstruirBajaIncompletaFalla() {
         assertAll(
                 () -> assertThrows(TransicionInvalida.class,
                         () -> conEstado(EstadoUsuario.BAJA, UsuarioDePrueba.HASH, CREADO, CREADO,
@@ -196,8 +196,8 @@ class UsuarioRehidratacionTest {
     }
 
     @Test
-    @DisplayName("N-02: un BAJA con correo pendiente no se puede rehidratar")
-    void rehidratarBajaConCorreoPendienteFalla() {
+    @DisplayName("N-02: un BAJA con correo pendiente no se puede reconstruir")
+    void reconstruirBajaConCorreoPendienteFalla() {
         TransicionInvalida error = assertThrows(TransicionInvalida.class,
                 () -> conEstado(EstadoUsuario.BAJA, UsuarioDePrueba.HASH, CREADO, CREADO,
                         new Correo("nueva@correo.com"), CREADO, "Baja"));
@@ -206,8 +206,8 @@ class UsuarioRehidratacionTest {
     }
 
     @Test
-    @DisplayName("N-02: la combinacion valida si se rehidrata (BAJA con fecha y motivo)")
-    void rehidratarBajaCoherenteFunciona() {
+    @DisplayName("N-02: la combinacion valida si se reconstruye (BAJA con fecha y motivo)")
+    void reconstruirBajaCoherenteFunciona() {
         Usuario usuario = conEstado(EstadoUsuario.BAJA, UsuarioDePrueba.HASH, CREADO, CREADO,
                 null, ACTUALIZADO, "Baja voluntaria");
 
@@ -226,7 +226,7 @@ class UsuarioRehidratacionTest {
                                      Correo correoPendiente,
                                      Instant bajaEn,
                                      String bajaMotivo) {
-        return Usuario.rehidratar(
+        return Usuario.reconstruir(
                 UsuarioId.generar(),
                 new NombrePersona("Ana", "Pérez"),
                 new Correo("ana@correo.com"),

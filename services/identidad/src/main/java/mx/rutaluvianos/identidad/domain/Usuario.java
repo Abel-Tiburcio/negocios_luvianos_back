@@ -146,7 +146,7 @@ public final class Usuario {
      *
      * <p>Sin este factory el repositorio tendria que usar reflexion.</p>
      */
-    public static Usuario rehidratar(UsuarioId id,
+    public static Usuario reconstruir(UsuarioId id,
                                      NombrePersona nombre,
                                      Correo correo,
                                      Telefono telefono,

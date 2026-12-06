@@ -5,7 +5,50 @@
 >
 > **Regla dura:** nada de `@Entity`, `@Column`, `@Autowired` ni HTTP en el dominio. Java puro.
 
+
 ---
+
+## 0. Glosario: las palabras raras de este documento (en simple)
+
+| Palabra | Qué significa, sin tecnicismos | Ejemplo en este proyecto |
+|---|---|---|
+| **Agregado** | El objeto principal que manda sobre un grupo de datos y cuida que no se rompan las reglas | `Usuario` manda sobre el usuario, su contraseña y sus eventos |
+| **Objeto de valor** | Un dato que se valida a sí mismo y no cambia | `Correo`, `Telefono`, `Dinero` |
+| **Invariante** | Una regla que **nunca** se puede romper | "Un `ACTIVO` tiene correo y teléfono verificados" |
+| **Puerto** | Una promesa ("necesito guardar usuarios") sin decir cómo | `RepositorioUsuarios` |
+| **Adaptador** | El que cumple esa promesa con una tecnología concreta | `UsuarioRepositorio` con PostgreSQL |
+| **Evento de dominio** | El aviso de que algo pasó | `UsuarioRegistrado`, `UsuarioBloqueado` |
+| **Rehidratar** | **Reconstruir** un objeto desde lo que ya está guardado en la base, **sin** tratarlo como si fuera nuevo | Ver abajo |
+
+### Qué es "reconstruir" (en simple)
+
+Cuando el sistema lee una fila de la base de datos, tiene los datos **sueltos** (correo, estado, nivel,
+monto…). Para poder usar las **reglas** de la clase `Usuario` hay que **armar el objeto otra vez** con
+**exactamente** esos datos. Eso es reconstruir: pasar de una fila a un objeto, sin inventar nada.
+
+> Antes este método se llamaba `rehidratar(...)`. **Se renombró el 05-12-2026** porque el término no se
+> entendía: `rehidratar` es jerga de programación que significa "llenar un objeto vacío con datos". Aquí
+> decimos **`reconstruir(...)`**.
+
+**Por qué no sirve `registrar(...)` para eso:**
+
+| Si uso `registrar(...)` al leer la base | Si uso `reconstruir(...)` |
+|---|---|
+| Crearía un usuario **nuevo** en estado `PENDIENTE` | Reproduce el usuario **tal como estaba** (`ACTIVO`, nivel 2, 15 pedidos…) |
+| **Emitiría** el evento `UsuarioRegistrado` | **No emite** ningún evento (no pasó nada nuevo) |
+| Mandaría otra vez el código de verificación | No manda nada |
+| Perdería la fecha de baja, el bloqueo, la calificación | Los conserva todos |
+
+**Ejemplo:** María está dada de baja (`BAJA`) y tenía $4,320 comprados. Cuando alguien consulta su historial,
+el sistema lee la fila y **reconstruye** a María: dada de baja, con su monto intacto y su nombre ya
+anonimizado. Si se hubiera usado `registrar`, aparecería como "María nueva, pendiente de verificar, sin
+historial" — un desastre.
+
+**Quién lo usa:** **solo** el adaptador de persistencia (`UsuarioRepositorio`), cuando trae filas de la base.
+Ningún caso de uso reconstruye: los casos de uso crean (`registrar`) o cambian (`suspender`, `verificar`…).
+
+**Qué valida:** aunque sea reconstruir, revisa que la fila tenga sentido; si en la base hay un `ACTIVO` sin
+correo verificado, **no lo acepta**: eso es un dato corrupto y se avisa como error interno.
 
 ## 1. Dónde vive
 
@@ -103,7 +146,7 @@ List<Object> eventos              // eventos de dominio pendientes de publicar
 | `registrarPedidoEntregado(Dinero monto, Instant ahora, Map<NivelConfianza,UmbralNivel> umbrales)` | Suma pedidos y monto | **Recalcula el nivel** en la misma llamada (no se deja para después) |
 | `calcularNivelConfianza(Map<NivelConfianza,UmbralNivel> umbrales, Instant ahora)` | Devuelve el nivel que le corresponde | Los umbrales **llegan por parámetro**: los montos y días viven en `configuracion` (doc 48), nunca en el código |
 | `registrarFechaNacimiento(LocalDate fecha, Instant ahora)` | Guarda la fecha cuando se pide al comprar | **Se pide al comprar alcohol/tabaco**, no en el alta; fecha nula, futura o anterior a **120 años** = error; no pisa una fecha ya capturada |
-| `rehidratar(...)` (estático) | Reconstruye un usuario **desde la base** | **No emite eventos**; **permite `contrasenaHash` nulo** (cuenta que solo entra con código) y **valida las invariantes**: `ACTIVO` exige ambas verificaciones, `BAJA` exige `bajaEn` y `bajaMotivo`, y `BAJA` no puede tener correo pendiente |
+| `reconstruir(...)` (estático) | Reconstruye un usuario **desde la base** | **No emite eventos**; **permite `contrasenaHash` nulo** (cuenta que solo entra con código) y **valida las invariantes**: `ACTIVO` exige ambas verificaciones, `BAJA` exige `bajaEn` y `bajaMotivo`, y `BAJA` no puede tener correo pendiente |
 | `actualizarCalificacion(BigDecimal calificacion, Instant ahora)` | Guarda el promedio interno | Solo la escribe el sistema; acepta **1–5 con máximo 2 decimales** (4.999 se rechaza, no se redondea) |
 | `puedeComprarCategoriaRestringida(LocalDate hoy)` | Valida edad (**18 años**, dato legal) | Si falta `fechaNacimiento` lanza `FechaNacimientoRequerida` para que la app la pida |
 
@@ -242,7 +285,7 @@ Se publican por **outbox** (doc 23 §5): si el servicio que escucha está caído
 | 1 | Se agregaron `nivelConfianza`, `contrasenaActualizadaEn`, `correoPendiente`, `bloqueadoEn` y `bloqueoMotivo` al estado | El código los necesitaba y no estaban documentados |
 | 2 | `cambiarContrasena` y `registrarPedidoEntregado` **exigen** la fecha (y el segundo recalcula el nivel) | Las versiones sin fecha omitían efectos que este documento exige |
 | 3 | `puedeVender(boolean)` y `calcularNivelConfianza(umbrales, ahora)` con parámetros | Los montos no pueden estar en el código |
-| 4 | Se agregan `registrarFechaNacimiento` y `rehidratar` | Sin ellos no se puede pedir la edad al comprar ni cargar desde la base |
+| 4 | Se agregan `registrarFechaNacimiento` y `reconstruir` | Sin ellos no se puede pedir la edad al comprar ni cargar desde la base |
 | 5 | `bloquear` guarda motivo y fecha y emite evento | Auditoría de cambios de estado |
 | 6 | Se permite `PENDIENTE → BLOQUEADO` | Una cuenta fraudulenta recién registrada debe poder bloquearse |
 | 7 | Los puertos van a `application/port/` | Es donde manda hexagonal |
@@ -257,7 +300,7 @@ Se publican por **outbox** (doc 23 §5): si el servicio que escucha está caído
 | # | Decisión |
 |---|---|
 | 1 | **Sin nombre repetido:** la **excepción** se llama `CuentaBloqueada` y el **evento** `UsuarioBloqueado`. Antes había dos clases con el mismo nombre |
-| 2 | **`rehidratar` permite `contrasenaHash` nulo** (cuenta que solo entra con código, como dice `docs/39` §2) **y valida invariantes**: `ACTIVO` exige ambas verificaciones; `BAJA` exige fecha y motivo y no puede tener correo pendiente |
+| 2 | **`reconstruir` permite `contrasenaHash` nulo** (cuenta que solo entra con código, como dice `docs/39` §2) **y valida invariantes**: `ACTIVO` exige ambas verificaciones; `BAJA` exige fecha y motivo y no puede tener correo pendiente |
 | 3 | **Baja voluntaria permitida** desde `ACTIVO`, `SUSPENDIDO` y `PENDIENTE`; desde `BLOQUEADO` solo la hace el admin. Queda dibujado en la §4 |
 | 4 | **Calificación** de 1 a 5 **con máximo 2 decimales**; `4.999` se rechaza (coincide con `numeric(3,2)` de la base) |
 | 5 | **`solicitarCambioCorreo`** recibe `Instant` y escribe `correoPendienteVerificacionEn` (antes quedaba un campo sin productor) |
