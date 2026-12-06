@@ -171,6 +171,14 @@ Negocios para punto de equilibrio = D / (Precio − Costo variable)
   copia de los límites al momento de contratar).
 
 
+> **[CORREGIDO 05-12-2026 — verificado en las páginas oficiales]**
+> - **Mercado Pago**: la comisión real es **2.95 % a 3.79 % + $4.00 por venta**, según cuándo quieras el dinero
+>   (30 días = 2.95 %, 7 días = 3.19 %, al instante = 3.49 %). El supuesto anterior (3.6 % + $4) queda dentro del
+>   rango, así que los márgenes **no cambian**, pero conviene decidir la fecha de liquidación.
+> - **SMS en México (Twilio): $0.1819 USD ≈ $3.57 MXN por mensaje.** Con eso, los **$300/mes de SMS son solo 84
+>   mensajes**. El SMS **no puede ser el canal principal**: se usa correo por defecto y WhatsApp para lo urgente
+>   (`docs/57` §6). Decisión **151**.
+
 ---
 
 ## 8. Ingreso por visibilidad (posicionamiento pagado)
