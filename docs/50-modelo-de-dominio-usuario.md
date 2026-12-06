@@ -315,3 +315,27 @@ Se publican por **outbox** (doc 23 §5): si el servicio que escucha está caído
 | 4 | **Calificación** de 1 a 5 **con máximo 2 decimales**; `4.999` se rechaza (coincide con `numeric(3,2)` de la base) |
 | 5 | **`solicitarCambioCorreo`** recibe `Instant` y escribe `correoPendienteVerificacionEn` (antes quedaba un campo sin productor) |
 | 6 | Se documenta la regla de los **120 años** como control de dato imposible |
+
+---
+
+## 8 bis. Las 4 excepciones que **no** son de negocio (y por qué se quedan así)
+
+Además de las 15 excepciones propias, en el dominio hay **4 `IllegalArgumentException`** de Java:
+
+| Archivo | Cuándo | Por qué **no** es una excepción de negocio |
+|---|---|---|
+| `NivelConfianza.java:59` | Contadores de nivel negativos | Un contador negativo **no lo puede provocar un usuario**: es un error de programación |
+| `UmbralNivel.java:16` | Entregas mínimas negativas | Los umbrales son configuración interna |
+| `UmbralNivel.java:19` | Días mínimos negativos | Igual |
+| `Usuario.java:665` | Pedidos entregados negativos | Solo pasa si el código está mal o la fila está corrupta |
+
+**La regla que seguimos:**
+
+| Si el que se equivoca es… | Excepción | Qué ve el usuario |
+|---|---|---|
+| **El usuario** (correo mal escrito, contraseña débil) | `ErrorDominio` → `CorreoInvalido`… | Mensaje claro (400) |
+| **El programador** (contador negativo imposible) | `IllegalArgumentException` | Nada: es un bug y se arregla en código (500 + alerta) |
+
+Meter estos 4 casos en `domain/error/` sería **peor**: un contador negativo terminaría mostrándole al
+cliente "revisa tus datos", cuando el problema es nuestro. Se quedan como están, y esta sección deja
+constancia de que es deliberado.
