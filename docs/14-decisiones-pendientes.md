@@ -263,3 +263,7 @@ Se conservan aquí como historial, **ya resueltas**:
 | 138 | **Motivo de suspensión guardado** | `docs/50` §13 | `Usuario` guarda `suspensionEn` y `suspensionMotivo`; `reactivar()` los limpia; `reconstruir(...)` los acepta | ✅ CERRADA (a implementar en la entrega 3) |
 | 139 | **`puedeVender` real** | `docs/50` §13 | Hoy devuelve `false` porque no existe `usuario_rol`; se conecta cuando entren los roles (entrega 3) | 🔴 ABIERTA (espera roles) |
 | 140 | **Los intentos fallidos se cuentan por correo + IP** (también en el puerto) | `docs/55` §4 | `contarFallidos(correo, ip, desde)`. Contar solo por correo permitiría a un atacante frenar a la persona legítima | ✅ CERRADA |
+| 141 | **Quitar el último `if` de estados de `SolicitarCodigo`** | `docs/50` §13 · `docs/54` §6.9.9 | El dominio gana `puedeRecibirCodigo()` (falso para `BLOQUEADO` y `BAJA`); el caso de uso solo pregunta | ✅ CERRADA (a implementar) |
+| 142 | **`Usuario.reconstruir` con 25 parámetros** | deuda de calidad del revisor | Se cambiará por un objeto de parámetros (`DatosPersistidosUsuario`) cuando se escriba el adaptador de persistencia, que es quien lo llama | 🔴 ABIERTA (espera adaptador) |
+| 143 | **Herramientas de la capa de datos** | `docs/56` §2 · `docs/23` | Maven con wrapper (`./mvnw`), Spring Boot 3.x **solo en adaptadores**, Flyway, PostgreSQL 16 y Testcontainers | ✅ CERRADA |
+| 144 | **Pruebas contra PostgreSQL real** | `docs/56` §6 | Testcontainers; si Docker está apagado la prueba **se salta y se avisa**, nunca se finge que pasó | ✅ CERRADA |

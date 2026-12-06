@@ -463,8 +463,10 @@ pantallas donde ya demostró que es dueño de la cuenta.
 **Lo único que sigue lanzando error** es un `tipo` inválido (`AUTORIZAR_ACCESO` o nulo): eso es un error de
 quien llama, no información de la cuenta.
 
-**Sitio donde queda escrito:** el javadoc de `SolicitarCodigo` debe citar esta sección, y las pruebas deben
-cubrir las 5 ramas neutras.
+**Sitio donde queda escrito:** el javadoc de `SolicitarCodigo` cita esta sección, y las pruebas cubren las 5
+ramas neutras. `[05-12-2026]` La comprobación del estado **no** se hace con `if (usuario.estado() == ...)` en el
+caso de uso: el dominio expone **`puedeRecibirCodigo()`** (falso para `BLOQUEADO` y `BAJA`) y el caso de uso
+solo pregunta (decisión 141).
 
 ---
 

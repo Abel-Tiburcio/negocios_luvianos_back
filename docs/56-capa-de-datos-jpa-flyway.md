@@ -1,0 +1,192 @@
+# 56 — Capa de datos: adaptador JPA + Flyway (entrega 5)
+
+> **Alcance: solo `usuario` y sus tablas compañeras.** Nada de catálogo, pedidos ni negocio.
+> **Estado:** 📝 documento listo para programar.
+
+---
+
+## 1. Qué se construye y por qué ahora
+
+Hasta hoy `identidad` funciona **en la memoria del proceso**: al reiniciar, todo desaparece. Esta entrega
+conecta el dominio con **PostgreSQL de verdad**.
+
+| Pieza | Qué hace |
+|---|---|
+| **Migración Flyway** | Crea las tablas en PostgreSQL, versionadas en SQL |
+| **Entidades JPA** (`*Jpa`) | Representan las tablas (no son el dominio) |
+| **Mapeadores** | Traducen fila ↔ objeto de dominio |
+| **Repositorios** | Implementan los puertos que ya existen (`RepositorioUsuarios`, `RepositorioCodigos`, `RepositorioSesiones`, `RepositorioIntentosLogin`) |
+
+**Lo que NO cambia:** ni una línea de `domain/` ni de `application/caso/` (salvo la decisión 142, abajo). El
+dominio **no se entera** de que existe PostgreSQL.
+
+---
+
+## 2. Herramientas (según `docs/23`, ya aprobado)
+
+| Herramienta | Cómo se usa aquí |
+|---|---|
+| **Maven con wrapper** (`./mvnw`) | Se versiona el wrapper; no hace falta instalar Maven. `~/.m2` ya tiene caché en esta máquina |
+| **Spring Boot 3.x** | **Solo en los adaptadores**: `spring-boot-starter-data-jpa` + configuración. El núcleo sigue siendo Java puro |
+| **Flyway** | `flyway-core` + `flyway-database-postgresql`; un archivo `V1__identidad.sql` |
+| **PostgreSQL 16** | En pruebas, un contenedor (Testcontainers); en desarrollo, el `docker-compose.yml` de `infra/` |
+| **Testcontainers** | Las pruebas de persistencia corren contra PostgreSQL real, no contra una base falsa |
+
+> ⚠️ **Requisito de esta máquina:** Docker está instalado pero **el servicio está apagado**. Las pruebas de
+> integración se saltan con un mensaje claro si no hay Docker (`@Testcontainers(disabledWithoutDocker = true)`),
+> y el script avisa. Nunca se finge que pasaron.
+
+---
+
+## 3. Migración `V1__identidad.sql` (la ficha hecha SQL)
+
+Esquema `identidad`. Extensiones: `citext` (correo sin distinguir mayúsculas).
+
+### 3.1 `usuario`
+
+| Columna | Tipo | Regla |
+|---|---|---|
+| `id` | `uuid` | PK |
+| `correo` | `citext` | **UNIQUE**, NOT NULL |
+| `telefono` | `text` | NOT NULL; único **parcial** (ver índice) |
+| `nombre` | `text` | NOT NULL |
+| `contrasena_hash` | `text` | **NULL permitido** (cuenta que solo entra con código) |
+| `correo_verificado_en` | `timestamptz` | NULL hasta verificar |
+| `telefono_verificado_en` | `timestamptz` | NULL hasta confirmar |
+| `estado` | `text` | NOT NULL; `CHECK` en (`PENDIENTE`,`ACTIVO`,`SUSPENDIDO`,`BLOQUEADO`,`BAJA`) |
+| `nivel_confianza` | `smallint` | NOT NULL DEFAULT 0; `CHECK` 0–3 |
+| `pedidos_entregados` | `integer` | NOT NULL DEFAULT 0; `CHECK >= 0` |
+| `monto_comprado_total` | `numeric(12,2)` | NOT NULL DEFAULT 0; `CHECK >= 0` |
+| `calificacion_interna` | `numeric(3,2)` | NULL; `CHECK` 1.00–5.00 |
+| `fecha_nacimiento` | `date` | NULL |
+| `acepta_marketing` | `boolean` | NOT NULL DEFAULT false |
+| `creado_en` / `actualizado_en` | `timestamptz` | NOT NULL |
+| `contrasena_actualizada_en` | `timestamptz` | NULL |
+| `correo_pendiente` | `citext` | NULL |
+| `correo_pendiente_verificacion_en` | `timestamptz` | NULL |
+| `bloqueado_en` / `bloqueo_motivo` | `timestamptz` / `text` | NULL |
+| `suspension_en` / `suspension_motivo` | `timestamptz` / `text` | NULL (decisión 138) |
+| `baja_en` / `baja_motivo` | `timestamptz` / `text` | NULL |
+
+**Índices**
+
+```sql
+CREATE UNIQUE INDEX uq_usuario_correo ON usuario (correo);
+CREATE UNIQUE INDEX uq_usuario_telefono_activo ON usuario (telefono) WHERE estado <> 'BAJA';
+CREATE INDEX idx_usuario_estado ON usuario (estado);
+```
+
+**Por qué el índice de teléfono es parcial:** una persona dada de baja libera su número; otra persona puede
+registrarse con él. Si fuera único global, el número quedaría cautivo para siempre (`docs/39` §3 bis).
+
+**Reglas de coherencia (se validan en el dominio al reconstruir, no solo en la base):**
+
+| Regla | Check en la base |
+|---|---|
+| `estado = 'ACTIVO'` ⇒ ambas verificaciones no nulas | `CHECK (estado <> 'ACTIVO' OR (correo_verificado_en IS NOT NULL AND telefono_verificado_en IS NOT NULL))` |
+| `estado = 'BAJA'` ⇒ `baja_en` y `baja_motivo` no nulos | `CHECK (estado <> 'BAJA' OR (baja_en IS NOT NULL AND baja_motivo IS NOT NULL))` |
+| `estado = 'SUSPENDIDO'` ⇔ motivo y fecha | `CHECK ((estado = 'SUSPENDIDO') = (suspension_en IS NOT NULL AND suspension_motivo IS NOT NULL))` |
+
+### 3.2 `sesion`
+
+`id uuid` PK · `usuario_id uuid` NOT NULL (FK `usuario(id)` **ON DELETE CASCADE**) · `token_hash text` NOT NULL
+**UNIQUE** · `dispositivo text` · `ip inet` · `creado_en`, `expira_en` NOT NULL · `revocada_en` NULL.
+Índice: `idx_sesion_usuario ON sesion (usuario_id) WHERE revocada_en IS NULL`.
+
+### 3.3 `codigo_acceso`
+
+`id uuid` PK · `usuario_id uuid` NOT NULL (FK, `ON DELETE CASCADE`) · `tipo text` NOT NULL con `CHECK` en
+(`LOGIN`,`VERIFICAR_CORREO`,`VERIFICAR_TELEFONO`,`RECUPERAR`,`AUTORIZAR_ACCESO`) · `hash text` NOT NULL ·
+`expira_en timestamptz` NOT NULL · `usado_en timestamptz` NULL · `intentos smallint` NOT NULL DEFAULT 0
+`CHECK (intentos >= 0)` · `creado_en timestamptz` NOT NULL.
+Índice: `idx_codigo_vigente ON codigo_acceso (usuario_id, tipo, creado_en DESC) WHERE usado_en IS NULL`.
+
+### 3.4 `intento_login`
+
+`id uuid` PK · `correo citext` NOT NULL · `ip inet` NULL · `exito boolean` NOT NULL · `creado_en timestamptz`
+NOT NULL. Índice: `idx_intento_login_correo ON intento_login (correo, creado_en DESC)`.
+**Se limpia sola a las 24 h** (tarea programada; en esta entrega solo se deja el índice y se anota).
+
+### 3.5 Qué **no** lleva la V1
+
+Roles/permisos (`usuario_rol`, `rol_plantilla`…), `verificacion_identidad`, `direccion`, `consentimiento`,
+`api_key`, `auditoria`. Van en `V2` cuando entren esos módulos, con su propia ficha.
+
+---
+
+## 4. Mapeo dominio ↔ tabla
+
+| Dominio (puro) | Tabla (JPA) | Nota |
+|---|---|---|
+| `Usuario` | `UsuarioJpa` | Clase **distinta** en `adapter/out/persistencia` (decisión 97) |
+| `EstadoUsuario` (enum) | `estado text` | Se guarda el **nombre** (`ACTIVO`), no el ordinal: si mañana se reordena el enum, la base no se corrompe |
+| `NivelConfianza` (enum) | `nivel_confianza smallint` | Se guarda el número (0–3) |
+| `Dinero` | `numeric(12,2)` | Escala 2 obligatoria; el mapeador rechaza más decimales |
+| `Correo` / `Telefono` / `NombrePersona` | `text` / `citext` | Los objetos de valor validan al construirse |
+| `Instant` | `timestamptz` | Se guarda en UTC; sin zona local |
+
+**Regla del mapeador:** `aDominio(fila)` usa `Usuario.reconstruir(...)`; **nunca** `registrar(...)` ni setters.
+`aFila(dominio)` lee con los accesores.
+
+### Decisión 142 aplicada aquí: fin de los 25 parámetros
+
+`Usuario.reconstruir(...)` recibe hoy 25 parámetros posicionales (fácil equivocarse de orden). Antes de
+escribir el mapeador se cambia a **un objeto de parámetros**:
+
+```java
+public record DatosPersistidosUsuario(
+        UsuarioId id, NombrePersona nombre, Correo correo, Telefono telefono, String contrasenaHash,
+        Instant correoVerificadoEn, Instant telefonoVerificadoEn, EstadoUsuario estado,
+        NivelConfianza nivelConfianza, int pedidosEntregados, Dinero montoCompradoTotal,
+        BigDecimal calificacionInterna, LocalDate fechaNacimiento, boolean aceptaMarketing,
+        Instant creadoEn, Instant actualizadoEn, Instant contrasenaActualizadaEn,
+        Correo correoPendiente, Instant correoPendienteVerificacionEn,
+        Instant bloqueadoEn, String bloqueoMotivo,
+        Instant suspensionEn, String suspensionMotivo,
+        Instant bajaEn, String bajaMotivo) { }
+
+public static Usuario reconstruir(DatosPersistidosUsuario datos)
+```
+
+Las 12 pruebas que llaman a `reconstruir` se actualizan; el comportamiento no cambia.
+
+---
+
+## 5. Entregas (para cerrar cada una con revisión)
+
+| # | Contenido | Criterio de terminado |
+|---|---|---|
+| **5a** | `pom.xml`, `mvnw`, `docker-compose.yml` de `infra/`, migración `V1`, script `scripts/test-persistencia.sh` | `./mvnw -q flyway:migrate` aplica la V1 en un PostgreSQL real y las 232 pruebas del núcleo siguen verdes |
+| **5b** | `UsuarioJpa` + `MapeadorUsuario` + `RepositorioUsuariosJpa` + decisión 142 | Pruebas de integración: guardar y leer de vuelta **todo** el estado, correo único sin distinguir mayúsculas, teléfono único parcial, enums y `timestamptz` |
+| **5c** | `SesionJpa`, `CodigoAccesoJpa`, `IntentoLoginJpa` y sus repositorios | Pruebas: token único, código vigente por tipo, conteo de intentos por correo + IP |
+
+---
+
+## 6. Pruebas de integración obligatorias (5b y 5c)
+
+| Prueba | Por qué |
+|---|---|
+| Guardar un usuario y leerlo: **los 25 campos vuelven iguales** | El mapeador es el punto donde se pierden datos en silencio |
+| Insertar `ANA@Correo.com` y luego `ana@correo.com` | `citext` debe rechazar el duplicado |
+| Dos usuarios `BAJA` con el **mismo teléfono** | El índice parcial debe permitirlo |
+| Un `ACTIVO` con el mismo teléfono de un `BAJA` | Debe permitirlo; con otro `ACTIVO`, rechazarlo |
+| Guardar `estado` y leerlo | El enum viaja por nombre, no por posición |
+| Fecha con microsegundos | `timestamptz` conserva el instante |
+| Sesión: dos con el mismo `token_hash` | Rechaza (UNIQUE) al segundo |
+| Código: `buscarVigente` con dos códigos del mismo tipo | Devuelve el más reciente y **no usado** |
+| Intentos: contar por correo **+ IP** | Un ataque desde otra IP no frena a la persona legítima |
+
+**Sobre la base de pruebas:** Testcontainers levanta un PostgreSQL 16 desechable. Si Docker no está
+encendido, la prueba se **salta** y el script lo dice en grande; nunca se reporta como aprobada.
+
+---
+
+## 7. Reglas que no se rompen
+
+| Regla | Cómo se vigila |
+|---|---|
+| `domain/` y `application/` sin Spring ni JPA | `./scripts/check-arquitectura.sh` (ya lo verifica) |
+| El adaptador **sí** puede usar Spring y JPA | Es su capa; se anota para que nadie lo "arregle" |
+| Ningún `@Entity` fuera de `adapter/out/persistencia` | `grep` en el script de arquitectura (se amplía en 5a) |
+| La contraseña y el token se guardan como **hash** | Prueba de integración que lee la fila y comprueba que no está el valor en claro |
+| La base **no** inventa reglas | Los `CHECK` son una red de seguridad; la verdad está en el dominio |
