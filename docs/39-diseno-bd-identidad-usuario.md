@@ -117,6 +117,19 @@ CREATE UNIQUE INDEX uq_usuario_telefono_activo
 | `creado_en` / `expira_en` | `timestamptz` | Vigencia | 12 h; 30 días con "recordarme" |
 | `revocada_en` | `timestamptz` | Si se cerró | Al cambiar contraseña se revocan todas |
 
+### 4.1 bis `intento_login` — para frenar la fuerza bruta
+
+| Columna | Tipo | Regla |
+|---|---|---|
+| `id` | `uuid` | PK |
+| `correo` | `citext` | Tal como lo escribió la persona (puede no existir cuenta) |
+| `ip` | `inet` | Origen |
+| `exito` | `boolean` | Si entró o no |
+| `creado_en` | `timestamptz` | Ventanas de 15 min y 1 h |
+
+**No es auditoría:** se borra sola a las **24 h**. Se cuenta **por correo + IP** para que nadie pueda
+bloquear la cuenta de otra persona a propósito (`docs/55` §3).
+
 ### 4.2 `codigo_acceso` — el código de 6 dígitos
 
 | Columna | Tipo | Qué guarda | Regla |

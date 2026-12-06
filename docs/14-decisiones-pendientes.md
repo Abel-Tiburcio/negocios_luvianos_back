@@ -257,3 +257,4 @@ Se conservan aquí como historial, **ya resueltas**:
 **Estado: 🟡 ABIERTO por diseño** — es el registro vivo; se actualiza con cada decisión nueva.
 | 133 | Código de verificación | `docs/54` §6 | **Opción A aprobada 05-12-2026**: agregado `CodigoAcceso` + puerto `RepositorioCodigos`, vigencia por tipo (10 min login, 24 h correo, 30 min recuperar, 15 min código del dueño), 5 intentos | ✅ CERRADA |
 | 134 | **Código del teléfono en el registro** | `docs/54` §6.9 | **Opción B aprobada 05-12-2026**: al registrar solo correo; el SMS se manda con el caso de uso `SolicitarCodigo`, con límite de 3 por hora y 10 por día por usuario y tipo | ✅ CERRADA |
+| 135 | **Tabla `intento_login`** | `docs/55` §8 · `docs/39` §4.1 bis | Se crea tabla propia (no se usa la auditoría): se borra a las 24 h y se cuenta por **correo + IP** para que nadie bloquee la cuenta de otro | ✅ CERRADA (propuesta en doc 55, pendiente de tu visto bueno al programar) |
