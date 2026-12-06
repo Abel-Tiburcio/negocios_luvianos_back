@@ -60,6 +60,9 @@ class EnmascaradorTest {
                 () -> assertEquals("ma***@correo.com",
                         Enmascarador.identificador("maria@correo.com")),
                 () -> assertEquals("78***67", Enmascarador.identificador("7891234567")),
-                () -> assertEquals("(oculto)", Enmascarador.identificador(null)));
+                () -> assertEquals("(oculto)", Enmascarador.identificador(null)),
+                () -> assertEquals("(oculto)", Enmascarador.identificador("")),
+                () -> assertEquals("(oculto)", Enmascarador.identificador("ab"),
+                        "con dos caracteres el teléfono no se puede enmascarar sin mostrarlo entero"));
     }
 }

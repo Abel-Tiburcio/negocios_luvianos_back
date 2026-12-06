@@ -268,3 +268,7 @@ Se conservan aquí como historial, **ya resueltas**:
 | 143 | **Herramientas de la capa de datos** | `docs/56` §2 · `docs/23` | Maven con wrapper (`./mvnw`), Spring Boot 3.x **solo en adaptadores**, Flyway, PostgreSQL 16 y Testcontainers | ✅ CERRADA |
 | 144 | **Pruebas contra PostgreSQL real** | `docs/56` §6 | Testcontainers; si Docker está apagado la prueba **se salta y se avisa**, nunca se finge que pasó | ✅ CERRADA |
 | 145 | **Eventos de dominio y datos personales** | `docs/50` §14 | Llevan correo/teléfono; al construir el publicador (outbox) se enmascaran o no se registran en logs | 🔴 ABIERTA (espera outbox) |
+| 146 | **`ultimo_acceso_en`** | `docs/56` §8 | Se crea cuando `IniciarSesion` lo escriba (requiere campo en `Usuario`); no antes, para no tener columnas que nadie llena | 🔴 ABIERTA |
+| 147 | **Amendar `V1` solo antes de producción** | `docs/56` §8 | Una migración ya aplicada en producción **jamás** se edita: se corrige con `V2` | ✅ CERRADA |
+| 148 | **`BLOQUEADO` exige motivo y `BAJA` no puede tener correo pendiente** | `docs/39` §2 · `docs/50` §3.3 · revisor 5a | Se añaden dos `CHECK` a la base: `chk_usuario_bloqueo_motivo` y `chk_usuario_baja_sin_correo_pendiente` | ✅ CERRADA |
+| 149 | **Flyway con esquema fijo** | revisor 5a | `search_path` en `V1` **no sobrevive** a la migración siguiente: se fija `schemas`/`defaultSchema = identidad` en el plugin y en `Flyway.configure()`, o la V2 caería en `public` sin avisar | ✅ CERRADA |

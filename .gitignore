@@ -1,9 +1,12 @@
-# Java
+# Java / Maven
 .build/
-*.class
 target/
+*.class
 build/
 out/
+
+# Maven que descarga ./mvnw: nunca se versiona
+.tools/apache-maven*
 
 # Herramientas locales (no se versiona el jar)
 .tools/
@@ -11,3 +14,7 @@ out/
 # Sistema
 .DS_Store
 *.log
+
+# El sello de revisión SÍ se versiona: es la prueba de que docs/ fue aprobado
+# (docs/99-registro-de-revisiones.md). No se ignora.
+!docs/.revision-aprobada.json

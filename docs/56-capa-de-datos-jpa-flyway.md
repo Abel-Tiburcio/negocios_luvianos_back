@@ -50,6 +50,7 @@ Esquema `identidad`. Extensiones: `citext` (correo sin distinguir mayúsculas).
 | `correo` | `citext` | **UNIQUE**, NOT NULL |
 | `telefono` | `text` | NOT NULL; único **parcial** (ver índice) |
 | `nombre` | `text` | NOT NULL |
+| `apellidos` | `text` | NOT NULL (decisión 107: obligatorio desde el registro). **`NombrePersona` los guarda separados**; colapsarlos en un solo campo haría perder el apellido al mapear |
 | `contrasena_hash` | `text` | **NULL permitido** (cuenta que solo entra con código) |
 | `correo_verificado_en` | `timestamptz` | NULL hasta verificar |
 | `telefono_verificado_en` | `timestamptz` | NULL hasta confirmar |
@@ -190,3 +191,25 @@ encendido, la prueba se **salta** y el script lo dice en grande; nunca se report
 | Ningún `@Entity` fuera de `adapter/out/persistencia` | `grep` en el script de arquitectura (se amplía en 5a) |
 | La contraseña y el token se guardan como **hash** | Prueba de integración que lee la fila y comprueba que no está el valor en claro |
 | La base **no** inventa reglas | Los `CHECK` son una red de seguridad; la verdad está en el dominio |
+
+---
+
+## 8. Correcciones de la revisión de 5a (05-12-2026)
+
+| # | Qué pasó | Corrección |
+|---|---|---|
+| 1 | **Faltaba `apellidos`** en la ficha (y por tanto en la migración): `docs/39` y el dominio `NombrePersona` lo tienen separado | Añadido a `V1`. Se permite tocar `V1` **porque nunca ha estado en producción**; a partir de la primera instalación real, todo cambio va en `V2`, `V3`… |
+| 2 | **`ultimo_acceso_en`** existe en `docs/39` pero no en el dominio ni en la migración | **Decisión 146:** entra cuando `IniciarSesion` lo escriba (necesita campo en `Usuario`); hasta entonces no se crea la columna para no tener datos que nadie llena |
+| 3 | **Testcontainers se saltaba en silencio** con Docker 29 (exige API ≥1.40 y el cliente negociaba 1.32) | `api.version=1.41` en surefire, y **los scripts tratan cualquier prueba saltada como "no verificado"**, no como éxito |
+
+**Regla nueva del proyecto:** una prueba **saltada** nunca cuenta como aprobada. Si el entorno no permite
+correrla, se dice en voz alta y queda registrado.
+
+### 8.1 Correcciones obligatorias detectadas al revisar 5a
+
+| # | Problema | Corrección |
+|---|---|---|
+| 1 | **La `V2` habría caído en `public`**: el `SET search_path` de `V1` no sobrevive porque Flyway abre otra conexión | Fijar `schemas` y `defaultSchema = identidad` en el plugin de Maven **y** en `Flyway.configure()` de las pruebas (decisión 149). Una migración futura ya no depende de repetir el `SET` |
+| 2 | **`chk_usuario_baja_coherente` sin prueba**: quitar el `CHECK` dejaba las 6 pruebas en verde | Añadir la prueba que lo cubre, y también para los dos `CHECK` nuevos |
+| 3 | Faltaban dos reglas que sí están en los documentos: `BLOQUEADO` sin motivo y `BAJA` con correo pendiente | Nuevos `CHECK`: `chk_usuario_bloqueo_motivo`, `chk_usuario_baja_sin_correo_pendiente` (decisión 148) |
+| 4 | `test-persistencia.sh` sale con **0** cuando no ejecutó nada | Sale con **3** = "no verificado", para que un CI no lo confunda con éxito |

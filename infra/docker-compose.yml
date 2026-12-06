@@ -1,0 +1,25 @@
+# PostgreSQL de desarrollo para el servicio `identidad` (docs/56 §2).
+# No es la base de producción: solo permite probar la migración a mano y,
+# más adelante, levantar el adaptador JPA contra datos reales.
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: rutaluvianos-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: rutaluvianos
+      POSTGRES_USER: rutaluvianos
+      POSTGRES_PASSWORD: rutaluvianos_dev
+    ports:
+      # 5433 en la máquina para no chocar con un PostgreSQL instalado en 5432.
+      - "5433:5432"
+    volumes:
+      - datos_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rutaluvianos -d rutaluvianos"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  datos_postgres:

@@ -31,5 +31,16 @@ if grep -rn "org.springframework\|jakarta\|java.sql" "$SRC/application/port" 2>/
   echo "  ✗ un puerto expone tecnologia"; fallos=$((fallos+1))
 else echo "  ✓ puertos limpios"; fi
 
+echo "== 6) @Entity/@Table/jakarta.persistence solo dentro de adapter/ =="
+# Las entidades JPA son un detalle del adaptador de salida (decisión 97): si
+# aparecen en domain/ o application/, el núcleo ya depende de la base de datos.
+fuera_jpa=$(grep -rln "@Entity\|@Table\|jakarta\.persistence" "$SRC" 2>/dev/null | grep -v "/adapter/" || true)
+if [ -n "$fuera_jpa" ]; then
+  echo "  ✗ JPA fuera de adapter/: $fuera_jpa"; fallos=$((fallos+1))
+else echo "  ✓ las entidades JPA viven solo en el adaptador"; fi
+
+# El pom es de un solo módulo Maven y no puede limitar dependencias por paquete:
+# que Spring/JPA no entren a domain/ ni application/ lo vigilan las reglas 3 y 6.
+
 echo
 [ "$fallos" -eq 0 ] && echo "RESULTADO: arquitectura respetada ✅" || echo "RESULTADO: $fallos violacion(es) ❌"

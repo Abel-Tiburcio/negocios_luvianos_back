@@ -170,6 +170,7 @@ class SolicitarCodigoTest {
         Usuario baja = contexto.usuario(creado.id());
         baja.darDeBaja("ya no la quiero", contexto.reloj.ahora());
         contexto.usuarios.guardar(baja);
+        int codigosAntes = contexto.codigos.cuantos();
         int enviosAntes = contexto.enviador.porCorreo().size() + contexto.enviador.porSms().size();
 
         CodigoEnviado neutra = contexto.solicitarCodigo().ejecutar(
@@ -178,6 +179,7 @@ class SolicitarCodigoTest {
         assertAll(
                 () -> assertTrue(neutra.enviado()),
                 () -> assertEquals(CanalEnvio.CORREO, neutra.canal()),
+                () -> assertEquals(codigosAntes, contexto.codigos.cuantos()),
                 () -> assertEquals(enviosAntes,
                         contexto.enviador.porCorreo().size() + contexto.enviador.porSms().size()));
     }

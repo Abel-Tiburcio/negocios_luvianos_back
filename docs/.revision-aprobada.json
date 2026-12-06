@@ -1,8 +1,8 @@
 {
-  "veredicto": "APROBADO — entrega 4: enmascarado de datos personales, pruebas de toString, puedeRecibirCodigo (232 pruebas)",
-  "fecha": "2026-12-06T03:29:34Z",
-  "commit": "5cf270e",
-  "huella_codigo": "9fc050fc89fc49727c4f0086c200dc3df498dcdf9938395e9e1be0ac5023ddf8",
-  "archivos_revisados": 118,
+  "veredicto": "APROBADO — entrega 5a: Maven wrapper, migracion V1, Testcontainers contra PostgreSQL real (232 nucleo + 6 migracion)",
+  "fecha": "2026-12-06T03:41:51Z",
+  "commit": "e04e0b9",
+  "huella_codigo": "e870ad08187810aaefa37ea0da51b9836cd5b321644f5645df4b79fb7c46d523",
+  "archivos_revisados": 123,
   "alcance": "services/"
 }

@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Servicio `identidad` — capa de datos (entrega 5a, docs/56).
+
+  El núcleo (`domain/` y `application/`) sigue siendo Java puro: Spring y JPA
+  solo entran por los adaptadores. Por eso este pom NO declara
+  `spring-boot-starter-web`; el REST llega en su propia entrega.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-parent</artifactId>
+    <version>3.4.5</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>mx.rutaluvianos</groupId>
+  <artifactId>identidad</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <name>identidad</name>
+  <description>Identidad de personas de Ruta Luvianos: dominio puro y adaptadores de persistencia</description>
+
+  <properties>
+    <java.version>21</java.version>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <!-- Versión de Testcontainers fijada aquí para que las pruebas de
+         persistencia no dependan de la que arrastre Spring Boot. -->
+    <testcontainers.version>1.21.3</testcontainers.version>
+  </properties>
+
+  <dependencies>
+    <!-- Persistencia: solo la usan los adaptadores de salida. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-data-jpa</artifactId>
+    </dependency>
+
+    <!-- Migraciones versionadas en SQL (docs/56 §3). -->
+    <dependency>
+      <groupId>org.flywaydb</groupId>
+      <artifactId>flyway-core</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.flywaydb</groupId>
+      <artifactId>flyway-database-postgresql</artifactId>
+    </dependency>
+
+    <dependency>
+      <groupId>org.postgresql</groupId>
+      <artifactId>postgresql</artifactId>
+      <scope>runtime</scope>
+    </dependency>
+
+    <!-- Pruebas: JUnit 5, AssertJ/Mockito de Spring Boot y PostgreSQL real. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.testcontainers</groupId>
+      <artifactId>postgresql</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.testcontainers</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <!-- Docker 29 rechaza clientes con API < 1.40 y el docker-java que trae
+           Testcontainers 1.21.3 negocia por defecto 1.32. Se fija 1.41, la
+           versión más antigua que entienden tanto Docker 20.10+ como el motor
+           actual. Es una propiedad de las PRUEBAS: no afecta al servicio. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <systemPropertyVariables>
+            <api.version>1.41</api.version>
+          </systemPropertyVariables>
+        </configuration>
+      </plugin>
+
+      <!-- Permite `./mvnw flyway:migrate` contra el PostgreSQL de infra/
+           (docs/56 §5). En pruebas se usa Testcontainers, no esta URL. -->
+      <plugin>
+        <groupId>org.flywaydb</groupId>
+        <artifactId>flyway-maven-plugin</artifactId>
+        <version>${flyway.version}</version>
+        <configuration>
+          <url>jdbc:postgresql://localhost:5433/rutaluvianos</url>
+          <user>rutaluvianos</user>
+          <password>rutaluvianos_dev</password>
+          <locations>
+            <location>filesystem:src/main/resources/db/migration</location>
+          </locations>
+        </configuration>
+        <dependencies>
+          <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <version>${postgresql.version}</version>
+          </dependency>
+        </dependencies>
+      </plugin>
+    </plugins>
+  </build>
+</project>

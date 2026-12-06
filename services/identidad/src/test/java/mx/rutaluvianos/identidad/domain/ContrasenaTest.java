@@ -83,7 +83,7 @@ class ContrasenaTest {
 
     @Test
     @DisplayName("La contrasena en claro nunca aparece al imprimir el objeto")
-    void noRevelaElTextoEnClaro() {
+    void toStringNoLlevaLaContrasena() {
         Contrasena contrasena = new Contrasena("secreto-largo-2026");
         assertFalse(contrasena.toString().contains("secreto"));
     }
