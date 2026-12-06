@@ -234,3 +234,21 @@ correrla, se dice en voz alta y queda registrado.
 | 1 | **`guardar` resucita lo cerrado**: guardar una sesión que ya se había revocado la **reactiva** (`revocada_en = NULL`); lo mismo borraría `usado_en` de un código ya usado. Hoy es latente porque nadie llama a `revocarTodasDe` todavía — pero **se activaría al implementar el cambio de contraseña** (que revoca todas las sesiones) | `guardar` **no pisa** un `revocada_en`/`usado_en` que ya tenga valor en la fila: si en la base está cerrado y el objeto llega abierto, se conserva cerrado (decisión 156) |
 | 2 | El truncado a microsegundos estaba probado en 2 de los 4 mapeadores; quitarlo en `MapeadorCodigoAcceso` y `MapeadorIntentoLogin` no tumbaba ninguna prueba | Pruebas con `.123456789` también para código e intentos (decisión 157) |
 | 3 | La entrega decía 19 pruebas nuevas; eran 20 | corregido |
+
+### 10.1 La red quedó, pero hay una pregunta de fondo (decisión 158)
+
+Al cerrar la 156 se añadió `conservarCierres(...)`: el adaptador **impide** que una copia vieja borre una baja,
+un bloqueo, una revocación o un "usado". Funciona y está probado.
+
+**Pero eso es una red, no un diseño.** El adaptador está decidiendo cosas del negocio ("una baja es terminal",
+"un bloqueo no se borra") que ya viven en el dominio. Dos caminos:
+
+| | Opción A — `@Version` (bloqueo optimista) | Opción B — puertos con operaciones explícitas |
+|---|---|---|
+| Cómo | La fila guarda una versión; si alguien la cambió mientras tanto, el guardado **falla** (`OptimisticLockException`) y el caso de uso reintenta con datos frescos | En vez de `guardar(agregado)` para todo, el puerto expone `revocar`, `marcarUsado`, `darDeBaja`… y cada uno escribe **solo** sus columnas |
+| Ventaja | Una línea en la entidad; detecta **cualquier** escritura concurrente, no solo los cierres | Es lo más limpio: imposible pisar lo que no te toca |
+| Desventaja | Obliga a manejar el reintento en los casos de uso | Cambia los puertos y varias pruebas; más trabajo |
+| Cuándo | Al haber **dos usuarios editando el mismo dato** (negocios, catálogo, inventario) | Si aparecen más casos como este |
+
+**Decisión 158 — `[POR APROBAR]`:** se mantiene `conservarCierres` como red **y** se adopta `@Version` cuando
+exista edición concurrente (catálogo/inventario). Se descarta por ahora la opción B para no rehacer los puertos.

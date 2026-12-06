@@ -1,0 +1,234 @@
+# 59 — API REST de `identidad` (entrega 6)
+
+> **Qué es:** la puerta por donde la app (web, móvil, bot) habla con el servidor. Los casos de uso ya existen y
+> están probados; aquí solo se **exponen** por HTTP.
+>
+> **Estado:** 📝 documento listo para programar. Nada de esto existe todavía.
+
+---
+
+## 1. Reglas que rigen toda la API
+
+| Regla | Por qué |
+|---|---|
+| Todo va bajo **`/v1`** | Si algún día cambia algo que rompe, se publica `/v2` y los clientes viejos siguen vivos |
+| Formato **JSON**, UTF-8 | — |
+| Errores con **RFC 7807** (`application/problem+json`) | Un solo formato de error para toda la plataforma |
+| **Nunca** se devuelve contraseña, hash ni token ajeno | La respuesta de error tampoco revela si un correo existe |
+| Los **precios y totales jamás** vienen del cliente | Vale para el resto de la plataforma (ya está en `AGENTS.md`) |
+| Toda entrada se **valida dos veces**: en el borde (formato) y en el dominio (regla) | El borde da mensajes claros; el dominio es la verdad |
+| Los **ids son UUID** y no se reutilizan | — |
+| Tiempos en **ISO-8601 UTC** (`2026-12-05T22:15:00Z`) | — |
+| Cada endpoint tiene **límite de peticiones** | Un SMS cuesta dinero; un login se puede atacar |
+
+---
+
+## 2. Formato de error (uno solo para todos)
+
+```json
+{
+  "type": "https://rutaluvianos.com/errores/correo-invalido",
+  "title": "El correo no es válido",
+  "status": 400,
+  "detail": "Revisa tu correo e intenta de nuevo",
+  "codigo": "CORREO_INVALIDO",
+  "traza": "3f2a1c9e"
+}
+```
+
+- **`detail`** es lo que se puede mostrar al usuario tal cual (ya viene en español del dominio).
+- **`traza`** es el identificador de la petición en los registros: sirve para que soporte encuentre el caso sin
+  pedirle capturas al cliente.
+- **`codigo`** es estable y en mayúsculas: la app decide qué pantalla mostrar sin leer el texto.
+
+### Tabla de traducción: error de negocio → HTTP
+
+| Error del dominio | HTTP | `codigo` |
+|---|---|---|
+| `NombreInvalido`, `CorreoInvalido`, `TelefonoInvalido`, `ContrasenaDebil`, `MontoInvalido`, `CalificacionInvalida` | **400** | igual, en mayúsculas |
+| `CorreoYaRegistrado`, `TelefonoYaRegistrado` | **409** | `CORREO_YA_REGISTRADO`, `TELEFONO_YA_REGISTRADO` |
+| `CredencialesInvalidas` | **401** | `CREDENCIALES_INVALIDAS` |
+| `CuentaBloqueada`, `UsuarioNoActivo` | **403** | `CUENTA_BLOQUEADA` |
+| `SesionVencida`, `SesionRevocada`, `SesionInvalida` | **401** | `SESION_INVALIDA` |
+| `CodigoInvalido`, `CodigoVencido`, `CodigoAgotado`, `CodigoYaUsado` | **400** | `CODIGO_INVALIDO` (siempre el mismo mensaje) |
+| `DemasiadosIntentos`, `DemasiadosEnvios` | **429** | `DEMASIADOS_INTENTOS` / `DEMASIADOS_ENVIOS` |
+| `TransicionInvalida`, `MotivoRequerido`, `HashInvalido` | **409** | `ESTADO_INVALIDO` |
+| `IllegalArgumentException` (error de programación) | **500** | `ERROR_INTERNO` (**sin** detalle técnico al cliente) |
+| Cualquier otra excepción | **500** | `ERROR_INTERNO` + alerta |
+
+**Regla de oro del 500:** al cliente se le dice "algo salió mal, intenta de nuevo"; el detalle real va **solo** al
+registro del servidor, con la traza.
+
+---
+
+## 3. Los 7 endpoints
+
+### 3.1 `POST /v1/usuarios` — registrarse
+
+```json
+{
+  "nombre": "María",
+  "apellidos": "López Ramírez",
+  "correo": "maria@correo.com",
+  "telefono": "+527891234567",
+  "contrasena": "una frase larga y fácil de recordar",
+  "aceptaMarketing": false
+}
+```
+
+**201 Created**
+```json
+{
+  "id": "6f1c…",
+  "estado": "PENDIENTE",
+  "correo": "ma***@correo.com",
+  "mensaje": "Te enviamos un código a tu correo para activar la cuenta"
+}
+```
+
+- Nunca devuelve la contraseña ni el hash.
+- Si el correo o el teléfono ya existen → **409**.
+- Límite: **5 registros por IP por hora**.
+
+### 3.2 `POST /v1/codigos` — pedir un código (correo o SMS)
+
+```json
+{ "identificador": "maria@correo.com", "tipo": "VERIFICAR_CORREO" }
+```
+
+**202 Accepted** · `{ "enviado": true, "canal": "CORREO" }`
+
+- **Siempre la misma respuesta**, exista o no la cuenta (decisión 136). Sin contadores que delaten nada.
+- Límite: 3 por hora y 10 por día por usuario y tipo; 20 por IP por hora (este último en la puerta).
+
+### 3.3 `POST /v1/usuarios/correo/verificacion`
+
+```json
+{ "correo": "maria@correo.com", "codigo": "123456" }
+```
+
+**200** · `{ "estado": "ACTIVO" }` o `{ "estado": "PENDIENTE" }` (si aún falta el teléfono).
+
+### 3.4 `POST /v1/usuarios/telefono/verificacion`
+
+Igual que el anterior, con `telefono` en lugar de `correo`.
+
+### 3.5 `POST /v1/sesiones` — entrar
+
+```json
+{
+  "correo": "maria@correo.com",
+  "contrasena": "…",
+  "recordarme": false,
+  "dispositivo": "Chrome en Android"
+}
+```
+
+**200**
+```json
+{
+  "token": "…",                       // se muestra UNA vez
+  "expiraEn": "2026-12-06T10:15:00Z",
+  "estado": "ACTIVO",
+  "puedeComprar": true,
+  "puedeVender": false,
+  "motivoSuspension": null
+}
+```
+
+- **401** con el **mismo** mensaje para correo inexistente y contraseña equivocada.
+- **403** si la cuenta está bloqueada.
+- **429** con `reintentarEnSegundos` si hubo 5 fallos (15 min) o 10 fallos (1 h + captcha).
+- Límite por IP: **10 intentos por minuto**.
+
+### 3.6 `DELETE /v1/sesiones/actual` — cerrar sesión
+
+Cabecera `Authorization: Bearer <token>` → **204 No Content**.
+
+- Cerrar dos veces no es error (204 igual).
+- No cierra las demás sesiones de la persona.
+
+### 3.7 `GET /v1/usuarios/yo` — mi perfil
+
+Cabecera `Authorization: Bearer <token>` → **200** con los datos del usuario (correo y teléfono **completos**,
+porque es su propia cuenta), estado, nivel de confianza y qué puede hacer.
+
+- **401** si el token no sirve o venció.
+
+---
+
+## 4. Seguridad de la propia API
+
+| Medida | Detalle |
+|---|---|
+| **HTTPS obligatorio** | Redirección 301 de HTTP a HTTPS |
+| **Cabeceras** | `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Strict-Transport-Security` |
+| **CORS** | Solo el dominio de la tienda y el panel; nunca `*` |
+| **Límite de peticiones** | En la puerta (Nginx) por IP y por ruta; los de negocio, en el caso de uso |
+| **Tamaño máximo de cuerpo** | 16 KB (ningún endpoint necesita más) |
+| **Tiempo máximo** | 10 s por petición |
+| **Token** | `Bearer`; viaja **solo** por cabecera, nunca en la URL |
+| **Registro** | Se registra la petición **sin** cuerpo, sin contraseña y sin token |
+| **Traza** | Cada respuesta lleva `traza` para cruzar con el registro |
+
+---
+
+## 5. Estructura de archivos
+
+```
+adapter/in/rest/
+├── UsuarioControlador.java        ← POST /v1/usuarios
+├── CodigoControlador.java         ← POST /v1/codigos
+├── SesionControlador.java         ← POST/DELETE /v1/sesiones
+├── PerfilControlador.java         ← GET /v1/usuarios/yo
+├── ManejadorDeErrores.java        ← @RestControllerAdvice: dominio → HTTP
+├── dto/                            ← los JSON de entrada y salida
+└── seguridad/
+    ├── FiltroDeToken.java          ← valida el Bearer y resuelve la sesión
+    └── ConfiguracionDeSeguridad.java
+```
+
+**Los controladores no tienen lógica:** reciben, llaman al caso de uso y devuelven. Si aparece un `if` de
+negocio ahí, está mal puesto.
+
+---
+
+## 6. Pruebas (obligatorias antes de dar la entrega por buena)
+
+| Prueba | Qué comprueba |
+|---|---|
+| Registro correcto | 201, sin contraseña en la respuesta, y el usuario **existe en la base** |
+| Correo repetido | 409 con `CORREO_YA_REGISTRADO` |
+| Validación de formato | 400 con el campo señalado |
+| Código inválido / vencido / agotado | 400 con **el mismo** mensaje en los tres |
+| Pedir código a correo inexistente | 202 idéntico al caso real (no filtra existencia) |
+| Login correcto | 200 con token; el token **no** está en la base |
+| Contraseña mala vs correo inexistente | **mismo** 401 y mismo texto |
+| 5 fallos | 429 con `reintentarEnSegundos` |
+| Token vencido/revocado | 401 en `GET /v1/usuarios/yo` |
+| Cerrar sesión | 204 y el token deja de servir |
+| Error inesperado | 500 **sin** detalle técnico, con traza |
+| Cabeceras y CORS | presentes y restringidos |
+
+Se harán con **MockMvc sobre PostgreSQL real** (Testcontainers), no contra una base falsa: las pruebas de
+contrato son obligatorias según `docs/40`.
+
+---
+
+## 7. Entregas
+
+| # | Contenido | Criterio |
+|---|---|---|
+| **6a** | Esqueleto: `spring-boot-starter-web`, `ManejadorDeErrores`, `/actuador/salud`, CORS, límites y pruebas del manejador | Un error de dominio sale con el HTTP correcto |
+| **6b** | `POST /v1/usuarios` y `POST /v1/codigos` + pruebas de contrato | El registro funciona por HTTP y guarda en la base |
+| **6c** | Verificaciones de correo y teléfono | La cuenta se activa por HTTP |
+| **6d** | `POST /v1/sesiones`, `DELETE /v1/sesiones/actual`, `GET /v1/usuarios/yo` + `FiltroDeToken` | Se puede entrar, consultar el perfil y salir |
+
+---
+
+## 8. Lo que **no** entra aquí
+
+- Panel de administración, roles y permisos (van con su propio servicio).
+- Recuperación de contraseña (es la entrega 3 de casos de uso).
+- Segundo factor del admin.
+- Documentación interactiva (Swagger/OpenAPI) — se puede añadir después, no bloquea.

@@ -280,3 +280,4 @@ Se conservan aquí como historial, **ya resueltas**:
 | 155 | **Bloqueo optimista** | `docs/56` §9 | Sin `@Version` por ahora: no hay operación concurrente que lo necesite; se añade cuando exista edición simultánea | 🔴 ABIERTA |
 | 156 | **`guardar` no resucita lo cerrado** | `docs/56` §10 | Si la fila ya tiene `revocada_en`/`usado_en`, el adaptador **no los borra** aunque el objeto llegue abierto. Cierra el riesgo de que una sesión revocada vuelva a servir | ✅ CERRADA |
 | 157 | **Cobertura del truncado a microsegundos** | `docs/56` §10 | Pruebas en los 4 mapeadores, no solo en 2 | ✅ CERRADA |
+| 158 | **Red de cierres vs diseño de fondo** | `docs/56` §10.1 | Se mantiene `conservarCierres` como protección y se adoptará `@Version` cuando haya edición concurrente (catálogo/inventario); se descarta rehacer los puertos por ahora | 🔴 POR APROBAR |
