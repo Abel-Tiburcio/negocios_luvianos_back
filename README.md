@@ -28,6 +28,10 @@ Dos caras del mismo sistema:
 | Otros servicios (catálogo, pedidos, envíos, pagos) | ⏳ pendientes |
 | Cuentas y conexiones (dominio, correo, pagos) | ⏳ ver `docs/58` (depende de trámites del dueño) |
 
+### Versión de la API
+
+Hoy: **`/v1`** — ver [CHANGELOG.md](CHANGELOG.md) y la política en `docs/63`.
+
 ### Pruebas
 
 | Suite | Qué cubre | Cómo se corre |

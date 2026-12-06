@@ -31,6 +31,16 @@ y no quedó claro dónde vive cada quién. Reglas para todas las explicaciones y
 Corolario: el agente que escribe nunca se autoproclama terminado, y el que revisa nunca aprueba sin
 evidencia.
 
+## API: versión y contrato (decisión 176)
+
+- Todas las rutas nacen en **`/v1`**. La versión va **en la ruta**, no en una cabecera.
+- **Nunca** se rompe el contrato dentro de la misma versión: un campo que se quiere renombrar se **añade** y el
+  viejo se marca obsoleto; el `/v2` llega cuando ya no queden clientes.
+- El **dominio y los casos de uso no se versionan**; el adaptador REST es el que tiene `v1/` y, algún día, `v2/`.
+- **Un DTO por versión**; no se reutilizan.
+- Todo cambio visible se anota en **`CHANGELOG.md`** antes de publicarse.
+- Política completa: `docs/63-versionado-de-la-api.md`.
+
 ## README de arranque (decisión 174)
 
 Todo proyecto debe poder levantarse con **tres comandos copiados del README**: base de datos, aplicación y una
