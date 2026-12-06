@@ -647,6 +647,95 @@ class UsuarioRepositorioTest {
     }
 
     // ------------------------------------------------------------------
+    // Decisión 156: guardar no borra los cierres de una cuenta
+    // ------------------------------------------------------------------
+
+    @Test
+    @DisplayName("guardar una copia obsoleta no borra la baja de una cuenta cerrada (decisión 156)")
+    void guardarNoBorraLaBaja() {
+        Usuario pendiente = usuarioPendiente("ana@correo.com", TELEFONO);
+        repositorio.guardar(pendiente);
+        // Copia leída antes de la baja: para el objeto, la cuenta sigue viva.
+        Usuario obsoleto = repositorio.buscarPorId(pendiente.id()).orElseThrow();
+
+        pendiente.darDeBaja("Baja voluntaria", ACTUALIZADO);
+        repositorio.guardar(pendiente);
+
+        // Guardar la copia obsoleta no puede escribir NULL sobre baja_en.
+        repositorio.guardar(obsoleto);
+
+        Usuario leido = repositorio.buscarPorId(pendiente.id()).orElseThrow();
+        assertAll(
+                () -> assertEquals(EstadoUsuario.BAJA, leido.estado()),
+                () -> assertEquals(ACTUALIZADO, leido.bajaEn().orElseThrow(),
+                        "guardar borró la fecha de baja"),
+                () -> assertEquals("Baja voluntaria", leido.bajaMotivo().orElseThrow()));
+    }
+
+    @Test
+    @DisplayName("guardar una copia obsoleta no borra el bloqueo de una cuenta cerrada (decisión 156)")
+    void guardarNoBorraElBloqueo() {
+        Usuario pendiente = usuarioPendiente("beto@correo.com", TELEFONO);
+        repositorio.guardar(pendiente);
+        Usuario obsoleto = repositorio.buscarPorId(pendiente.id()).orElseThrow();
+
+        pendiente.bloquear("Orden judicial", ACTUALIZADO);
+        repositorio.guardar(pendiente);
+
+        repositorio.guardar(obsoleto);
+
+        Usuario leido = repositorio.buscarPorId(pendiente.id()).orElseThrow();
+        assertAll(
+                () -> assertEquals(EstadoUsuario.BLOQUEADO, leido.estado()),
+                () -> assertEquals(ACTUALIZADO, leido.bloqueadoEn().orElseThrow(),
+                        "guardar borró la fecha de bloqueo"),
+                () -> assertEquals("Orden judicial", leido.bloqueoMotivo().orElseThrow()));
+    }
+
+    @Test
+    @DisplayName("reactivar sí limpia la suspensión: se guarda ACTIVO sin suspension_en")
+    void reactivarLimpiaLaSuspension() {
+        // La suspensión es el único cierre reversible del dominio: por eso NO se conserva.
+        UsuarioId id = UsuarioId.generar();
+        Usuario suspendido = Usuario.reconstruir(new DatosPersistidosUsuario(
+                id,
+                new NombrePersona("Carla", "Soto"),
+                new Correo("carla@correo.com"),
+                new Telefono(TELEFONO),
+                HASH_ARGON2,
+                CREADO,
+                CREADO,
+                EstadoUsuario.SUSPENDIDO,
+                NivelConfianza.NUEVO,
+                0,
+                Dinero.cero(),
+                null,
+                null,
+                false,
+                CREADO,
+                CREADO,
+                null,
+                null,
+                null,
+                null,
+                null,
+                CREADO,
+                "Documentos vencidos",
+                null,
+                null));
+        repositorio.guardar(suspendido);
+
+        suspendido.reactivar(ACTUALIZADO);
+        repositorio.guardar(suspendido);
+
+        Usuario leido = repositorio.buscarPorId(id).orElseThrow();
+        assertAll(
+                () -> assertEquals(EstadoUsuario.ACTIVO, leido.estado()),
+                () -> assertTrue(leido.suspensionEn().isEmpty()),
+                () -> assertTrue(leido.suspensionMotivo().isEmpty()));
+    }
+
+    // ------------------------------------------------------------------
     // Decisión 154: la violación de unicidad se traduce a error de negocio
     // ------------------------------------------------------------------
 

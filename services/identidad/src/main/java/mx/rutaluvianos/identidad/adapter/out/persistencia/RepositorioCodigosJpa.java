@@ -54,13 +54,30 @@ public class RepositorioCodigosJpa implements RepositorioCodigos {
                 .map(mapeador::aDominio);
     }
 
+    /**
+     * Inserta el codigo o lo actualiza si el id ya existe.
+     *
+     * <p><strong>Decision 156: guardar no reabre lo cerrado.</strong> Si la fila ya tiene
+     * {@code usado_en}, se conserva aunque el objeto que llega venga sin usar: un codigo usado no
+     * vuelve a servir jamas. Ademas {@code intentos} nunca retrocede: se guarda el mayor entre lo
+     * que hay en la base y lo que trae el objeto, para que una copia obsoleta no borre fallos ya
+     * contados (que permitirian mas tiros de fuerza bruta de los permitidos).</p>
+     */
     @Override
     @Transactional
     public void guardar(CodigoAcceso codigo) {
         CodigoAccesoJpa fila = mapeador.aFila(codigo);
-        if (em.find(CodigoAccesoJpa.class, fila.getId()) == null) {
+        CodigoAccesoJpa existente = em.find(CodigoAccesoJpa.class, fila.getId());
+        if (existente == null) {
             em.persist(fila);
         } else {
+            // Uso y conteo son historia: no se pierden por guardar una copia leida antes.
+            if (existente.getUsadoEn() != null) {
+                fila.setUsadoEn(existente.getUsadoEn());
+            }
+            if (existente.getIntentos() > fila.getIntentos()) {
+                fila.setIntentos(existente.getIntentos());
+            }
             em.merge(fila);
         }
         // Se vacia dentro de guardar para que el CHECK de tipo/intentos falle aqui y no en el commit.

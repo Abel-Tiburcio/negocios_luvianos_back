@@ -2,6 +2,7 @@ package mx.rutaluvianos.identidad.persistencia;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -160,6 +161,18 @@ class IntentoLoginRepositorioTest {
                         "no.existe@correo.com", IP, AHORA.minus(Duration.ofHours(1)))));
     }
 
+    @Test
+    @DisplayName("creado_en del intento viaja truncado a microsegundos (decisión 157)")
+    void elCreadoEnSeGuardaTruncado() throws SQLException {
+        // .123456789 se trunca, no se redondea a .123457.
+        Instant conNanosegundos = Instant.parse("2026-05-01T10:00:00.123456789Z");
+
+        repositorio.registrar(CORREO, IP, false, conNanosegundos);
+
+        assertEquals(Instant.parse("2026-05-01T10:00:00.123456Z"),
+                unicoInstant("SELECT creado_en FROM identidad.intento_login"));
+    }
+
     // ------------------------------------------------------------------
     // Utilidades
     // ------------------------------------------------------------------
@@ -176,5 +189,14 @@ class IntentoLoginRepositorioTest {
     private static Connection conectar() throws SQLException {
         return DriverManager.getConnection(
                 POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+    }
+
+    private static Instant unicoInstant(String sql) throws SQLException {
+        try (Connection conexion = conectar();
+             var sentencia = conexion.createStatement();
+             ResultSet filas = sentencia.executeQuery(sql)) {
+            assertTrue(filas.next(), "La consulta no devolvió filas: " + sql);
+            return filas.getObject(1, java.time.OffsetDateTime.class).toInstant();
+        }
     }
 }

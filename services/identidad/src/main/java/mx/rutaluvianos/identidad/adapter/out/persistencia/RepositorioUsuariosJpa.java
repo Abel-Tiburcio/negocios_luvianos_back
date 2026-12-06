@@ -105,21 +105,62 @@ public class RepositorioUsuariosJpa implements RepositorioUsuarios {
      * en un error 500. La violacion de unicidad se traduce a {@link CorreoYaRegistrado} o
      * {@link TelefonoYaRegistrado}, que son errores de negocio; cualquier otra violacion se
      * relanza sin tocar.</p>
+     *
+     * <p><strong>Decision 156 aplicada a la cuenta:</strong> guardar una copia obsoleta no puede
+     * resucitar una cuenta cerrada. Si la fila ya esta {@code BAJA}, se conserva el estado y todo
+     * su rastro (fecha, motivo y la anonimizacion de nombre y telefono): la baja es terminal
+     * ({@link EstadoUsuario#esTerminal()}). Si esta {@code BLOQUEADO} y el objeto que llega no la
+     * esta dando de baja, se conserva el bloqueo con su fecha y motivo. <strong>La
+     * {@code suspension} no se conserva</strong>: {@code reactivar} la borra a proposito y
+     * conservarla impediria reactivar (ademas de romper
+     * {@code chk_usuario_suspension_coherente}).</p>
      */
     @Override
     @Transactional
     public void guardar(Usuario usuario) {
         UsuarioJpa fila = mapeador.aFila(usuario);
         try {
-            if (em.find(UsuarioJpa.class, fila.getId()) == null) {
+            UsuarioJpa existente = em.find(UsuarioJpa.class, fila.getId());
+            if (existente == null) {
                 em.persist(fila);
             } else {
+                conservarCierres(existente, fila);
                 em.merge(fila);
             }
             // Se vacia aqui para que un CHECK de la base falle dentro de guardar y no en el commit.
             em.flush();
         } catch (PersistenceException | DataIntegrityViolationException error) {
             throw traducirViolacionDeUnicidad(error);
+        }
+    }
+
+    /**
+     * Devuelve al objeto entrante lo que ya estaba cerrado en la base y el no puede reabrir.
+     *
+     * <p>En una {@code BAJA} se copia tambien el nombre y el telefono anonimizados: si solo se
+     * conservara la fecha, la fila quedaria dada de baja con los datos reales de la persona y el
+     * telefono volveria a chocar con el indice parcial. En un {@code BLOQUEADO} se conserva el
+     * estado salvo que la transicion legitima sea la baja ({@code BLOQUEADO -> BAJA}).</p>
+     */
+    private static void conservarCierres(UsuarioJpa existente, UsuarioJpa entrante) {
+        if (existente.getEstado() == EstadoUsuario.BAJA
+                && entrante.getEstado() != EstadoUsuario.BAJA) {
+            entrante.setEstado(EstadoUsuario.BAJA);
+            entrante.setBajaEn(existente.getBajaEn());
+            entrante.setBajaMotivo(existente.getBajaMotivo());
+            entrante.setNombre(existente.getNombre());
+            entrante.setApellidos(existente.getApellidos());
+            entrante.setTelefono(existente.getTelefono());
+            entrante.setCorreoPendiente(existente.getCorreoPendiente());
+            entrante.setCorreoPendienteVerificacionEn(
+                    existente.getCorreoPendienteVerificacionEn());
+        }
+        if (existente.getBloqueadoEn() != null
+                && entrante.getEstado() != EstadoUsuario.BAJA
+                && entrante.getBloqueadoEn() == null) {
+            entrante.setEstado(EstadoUsuario.BLOQUEADO);
+            entrante.setBloqueadoEn(existente.getBloqueadoEn());
+            entrante.setBloqueoMotivo(existente.getBloqueoMotivo());
         }
     }
 

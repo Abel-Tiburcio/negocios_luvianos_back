@@ -254,6 +254,50 @@ class SesionRepositorioTest {
         assertEquals(0, contarSesiones());
     }
 
+    @Test
+    @DisplayName("guardar no resucita una sesión ya revocada por revocarTodasDe (decisión 156)")
+    void guardarNoResucitaUnaSesionYaRevocada() {
+        UsuarioId usuarioId = crearUsuario();
+        Sesion sesion = Sesion.abrir(SesionId.generar(), usuarioId, "hash-que-no-resucita",
+                "Chrome", IP, false, AHORA);
+        repositorio.guardar(sesion);
+        // Copia leída antes del cierre: para el objeto, la sesión sigue abierta.
+        Sesion obsoleta = repositorio.buscarPorId(sesion.id()).orElseThrow();
+        assertTrue(obsoleta.revocadaEn().isEmpty());
+
+        Instant revocacion = AHORA.plusSeconds(3600);
+        repositorio.revocarTodasDe(usuarioId, revocacion);
+
+        // Guardar la copia obsoleta no puede borrar revocada_en.
+        repositorio.guardar(obsoleta);
+
+        Sesion leida = repositorio.buscarPorTokenHash(obsoleta.tokenHash()).orElseThrow();
+        assertAll(
+                () -> assertEquals(revocacion.truncatedTo(java.time.temporal.ChronoUnit.MICROS),
+                        leida.revocadaEn().orElseThrow(),
+                        "guardar escribió NULL sobre una revocación"),
+                () -> assertFalse(leida.estaVigente(revocacion.plusSeconds(1))),
+                () -> assertFalse(leida.estaVigente(AHORA)));
+    }
+
+    @Test
+    @DisplayName("CerrarSesion (revocar y guardar) persiste la revocación sobre una fila abierta")
+    void cerrarSesionPersisteLaRevocacion() {
+        UsuarioId usuarioId = crearUsuario();
+        Sesion sesion = Sesion.abrir(SesionId.generar(), usuarioId, "hash-cierre-normal",
+                "Chrome", IP, false, AHORA);
+        repositorio.guardar(sesion);
+
+        // El camino normal: el objeto se revoca y se guarda; el cierre sí debe persistirse.
+        sesion.revocar(CIERRE);
+        repositorio.guardar(sesion);
+
+        Sesion leida = repositorio.buscarPorTokenHash(sesion.tokenHash()).orElseThrow();
+        assertAll(
+                () -> assertEquals(CIERRE_MICROS, leida.revocadaEn().orElseThrow()),
+                () -> assertFalse(leida.estaVigente(CIERRE.plusSeconds(1))));
+    }
+
     // ------------------------------------------------------------------
     // Utilidades
     // ------------------------------------------------------------------

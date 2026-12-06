@@ -250,5 +250,18 @@ un bloqueo, una revocación o un "usado". Funciona y está probado.
 | Desventaja | Obliga a manejar el reintento en los casos de uso | Cambia los puertos y varias pruebas; más trabajo |
 | Cuándo | Al haber **dos usuarios editando el mismo dato** (negocios, catálogo, inventario) | Si aparecen más casos como este |
 
-**Decisión 158 — `[POR APROBAR]`:** se mantiene `conservarCierres` como red **y** se adopta `@Version` cuando
-exista edición concurrente (catálogo/inventario). Se descarta por ahora la opción B para no rehacer los puertos.
+**Decisión 158 — APROBADA (opción C del revisor, 05-12-2026):** se mantiene `conservarCierres` como cinturón
+**y** se añade `@Version` a `usuario`, `sesion` y `codigo_acceso` **antes** de escribir el cambio de contraseña.
+
+### Por qué la red no alcanza (lo que demostró el revisor con sondas)
+
+`conservarCierres` solo protege **cierres** (baja, bloqueo, revocación, usado). Una copia obsoleta **sí** puede
+revertir:
+
+| Dato | Qué pasaría |
+|---|---|
+| `contrasena_hash` | **La contraseña vieja volvería a servir** — es exactamente lo que la 156 quería evitar |
+| `pedidos_entregados` y `monto_comprado_total` | Rompería la invariante 5 ("el monto nunca disminuye") |
+| `suspension_en` | Se perdería el castigo del admin (el adaptador no puede distinguir "reactivar" de "copia vieja") |
+
+Con `@Version`, la escritura obsoleta **falla** en vez de adivinar.

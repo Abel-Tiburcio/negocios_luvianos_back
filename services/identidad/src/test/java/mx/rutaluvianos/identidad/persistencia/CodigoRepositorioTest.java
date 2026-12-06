@@ -61,6 +61,10 @@ class CodigoRepositorioTest {
     private static final Instant AHORA = Instant.parse("2026-05-01T10:00:00.123456Z").truncatedTo(
             ChronoUnit.MICROS);
 
+    /** Nanosegundos a proposito: la decision 153/157 los trunca a microsegundos. */
+    private static final Instant NANOS = Instant.parse("2026-05-01T09:00:00.123456789Z");
+    private static final Instant NANOS_MICROS = Instant.parse("2026-05-01T09:00:00.123456Z");
+
     @Container
     private static final PostgreSQLContainer<?> POSTGRES =
             new PostgreSQLContainer<>("postgres:16-alpine")
@@ -272,6 +276,97 @@ class CodigoRepositorioTest {
                 () -> assertEquals(codigo.id(), leido.id()));
     }
 
+    @Test
+    @DisplayName("guardar no reabre un código ya usado (decisión 156)")
+    void guardarNoReabreUnCodigoYaUsado() {
+        UsuarioId usuarioId = crearUsuario();
+        CodigoAcceso codigo = CodigoAcceso.reconstruir(CodigoId.generar(), usuarioId,
+                TipoCodigo.RECUPERAR, "hash-que-no-se-reabre",
+                AHORA.plus(Duration.ofMinutes(10)), null, 0, AHORA.minus(Duration.ofMinutes(1)));
+        repositorio.guardar(codigo);
+        // Copia leída antes de usarlo: para el objeto, todavía sirve.
+        CodigoAcceso obsoleto = repositorio.buscarVigente(usuarioId, TipoCodigo.RECUPERAR)
+                .orElseThrow();
+        assertTrue(obsoleto.usadoEn().isEmpty());
+
+        // Camino real del dominio: validar marca usado_en.
+        codigo.validar("hash-que-no-se-reabre", AHORA);
+        repositorio.guardar(codigo);
+
+        // Guardar la copia obsoleta no puede borrar usado_en.
+        repositorio.guardar(obsoleto);
+
+        assertAll(
+                () -> assertEquals(1, contarUsados(usuarioId, TipoCodigo.RECUPERAR)),
+                () -> assertTrue(repositorio.buscarVigente(usuarioId, TipoCodigo.RECUPERAR)
+                        .isEmpty()),
+                () -> assertEquals(AHORA, unicoInstant(
+                        "SELECT usado_en FROM identidad.codigo_acceso WHERE id = ?",
+                        codigo.id().valor())));
+    }
+
+    @Test
+    @DisplayName("los intentos nunca retroceden al guardar una copia vieja (decisión 156)")
+    void losIntentosNoRetroceden() {
+        UsuarioId usuarioId = crearUsuario();
+        CodigoAcceso conTres = CodigoAcceso.reconstruir(CodigoId.generar(), usuarioId,
+                TipoCodigo.LOGIN, "hash-con-tres", AHORA.plus(Duration.ofMinutes(10)),
+                null, 3, AHORA.minus(Duration.ofMinutes(1)));
+        repositorio.guardar(conTres);
+
+        // El mismo código con un conteo anterior (por ejemplo, leído antes de dos fallos).
+        CodigoAcceso obsoletoConUno = CodigoAcceso.reconstruir(conTres.id(), usuarioId,
+                conTres.tipo(), conTres.hash(), conTres.expiraEn(), null, 1, conTres.creadoEn());
+        repositorio.guardar(obsoletoConUno);
+
+        assertAll(
+                () -> assertEquals(3, unicoEntero(
+                        "SELECT intentos FROM identidad.codigo_acceso WHERE id = ?",
+                        conTres.id().valor())),
+                () -> assertEquals(3, repositorio.buscarVigente(usuarioId, TipoCodigo.LOGIN)
+                        .orElseThrow().intentos()));
+    }
+
+    @Test
+    @DisplayName("un código nuevo se guarda abierto y sin intentos")
+    void unCodigoNuevoSeGuardaAbierto() {
+        UsuarioId usuarioId = crearUsuario();
+        CodigoAcceso nuevo = codigo(usuarioId, TipoCodigo.VERIFICAR_CORREO, "hash-nuevo-abierto",
+                AHORA.minus(Duration.ofMinutes(1)), null);
+
+        repositorio.guardar(nuevo);
+
+        CodigoAcceso leido = repositorio.buscarVigente(usuarioId, TipoCodigo.VERIFICAR_CORREO)
+                .orElseThrow();
+        assertAll(
+                () -> assertEquals(nuevo.id(), leido.id()),
+                () -> assertTrue(leido.usadoEn().isEmpty()),
+                () -> assertEquals(0, leido.intentos()));
+    }
+
+    @Test
+    @DisplayName("creadoEn y expiraEn del código viajan truncados a microsegundos (decisión 157)")
+    void elCodigoSeGuardaConMicrosegundos() throws SQLException {
+        UsuarioId usuarioId = crearUsuario();
+        CodigoAcceso codigo = CodigoAcceso.reconstruir(CodigoId.generar(), usuarioId,
+                TipoCodigo.LOGIN, "hash-nanosegundos",
+                NANOS.plus(Duration.ofMinutes(10)), null, 0, NANOS);
+        repositorio.guardar(codigo);
+
+        CodigoAcceso leido = repositorio.buscarVigente(usuarioId, TipoCodigo.LOGIN)
+                .orElseThrow();
+        assertAll(
+                // .123456789 se trunca, no se redondea a .123457.
+                () -> assertEquals(NANOS_MICROS, leido.creadoEn()),
+                () -> assertEquals(NANOS_MICROS.plus(Duration.ofMinutes(10)), leido.expiraEn()),
+                () -> assertEquals(NANOS_MICROS, unicoInstant(
+                        "SELECT creado_en FROM identidad.codigo_acceso WHERE id = ?",
+                        codigo.id().valor())),
+                () -> assertEquals(NANOS_MICROS.plus(Duration.ofMinutes(10)), unicoInstant(
+                        "SELECT expira_en FROM identidad.codigo_acceso WHERE id = ?",
+                        codigo.id().valor())));
+    }
+
     // ------------------------------------------------------------------
     // Utilidades
     // ------------------------------------------------------------------
@@ -379,6 +474,17 @@ class CodigoRepositorioTest {
             try (ResultSet filas = sentencia.executeQuery()) {
                 assertTrue(filas.next(), "La consulta no devolvió filas: " + sql);
                 return filas.getObject(1, OffsetDateTime.class).toInstant();
+            }
+        }
+    }
+
+    private static int unicoEntero(String sql, Object parametro) throws SQLException {
+        try (Connection conexion = conectar();
+             PreparedStatement sentencia = conexion.prepareStatement(sql)) {
+            sentencia.setObject(1, parametro);
+            try (ResultSet filas = sentencia.executeQuery()) {
+                assertTrue(filas.next(), "La consulta no devolvió filas: " + sql);
+                return filas.getInt(1);
             }
         }
     }

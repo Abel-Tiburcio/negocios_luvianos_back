@@ -1,8 +1,8 @@
 {
-  "veredicto": "APROBADO — entrega 5c: adaptadores de sesion, codigo e intentos, y cierre de 152/153/154 (232 nucleo + 44 persistencia)",
-  "fecha": "2026-12-06T04:16:02Z",
-  "commit": "279f374",
-  "huella_codigo": "a4c5a5925630a0cb1623f59dd38b92178b4e09b13ee9cc128310b4001e5190b8",
+  "veredicto": "APROBADO — 5c-bis: guardar no resucita lo cerrado (156), microsegundos en los 4 mapeadores (157) (232 nucleo + 54 persistencia)",
+  "fecha": "2026-12-06T04:26:22Z",
+  "commit": "f278be3",
+  "huella_codigo": "a89d79d3f9b822bbe55466392067afbc7d733fd676768a2941bbf92df025cd48",
   "archivos_revisados": 144,
   "alcance": "services/"
 }

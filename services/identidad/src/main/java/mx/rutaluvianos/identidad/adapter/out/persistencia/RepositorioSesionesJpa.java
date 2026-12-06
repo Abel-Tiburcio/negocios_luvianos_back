@@ -35,13 +35,27 @@ public class RepositorioSesionesJpa implements RepositorioSesiones {
     @PersistenceContext
     private EntityManager em;
 
+    /**
+     * Inserta la sesion o la actualiza si el id ya existe.
+     *
+     * <p><strong>Decision 156: guardar no resucita lo cerrado.</strong> Un cierre es un hecho y no
+     * se deshace. Si la fila que ya esta en la base tiene {@code revocada_en}, ese valor se conserva
+     * aunque el objeto que llega venga "abierto" (por ejemplo, una copia leida antes de
+     * {@link #revocarTodasDe}): nunca se escribe {@code NULL} encima de una revocacion. Sin esta
+     * regla, guardar una sesion obsoleta la reviviria y el token volveria a servir.</p>
+     */
     @Override
     @Transactional
     public void guardar(Sesion sesion) {
         SesionJpa fila = mapeador.aFila(sesion);
-        if (em.find(SesionJpa.class, fila.getId()) == null) {
+        SesionJpa existente = em.find(SesionJpa.class, fila.getId());
+        if (existente == null) {
             em.persist(fila);
         } else {
+            // La fecha de cierre, una vez escrita, es historia: gane la que gane, no se pierde.
+            if (existente.getRevocadaEn() != null) {
+                fila.setRevocadaEn(existente.getRevocadaEn());
+            }
             em.merge(fila);
         }
         // Se vacia dentro de guardar: si el token_hash se repite, el UNIQUE falla aqui y no en el
