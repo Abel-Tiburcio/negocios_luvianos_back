@@ -149,7 +149,7 @@ public record DatosPersistidosUsuario(
 public static Usuario reconstruir(DatosPersistidosUsuario datos)
 ```
 
-Las 12 pruebas que llaman a `reconstruir` se actualizan; el comportamiento no cambia.
+Las **4** llamadas que había en pruebas se actualizan; el comportamiento no cambia.
 
 ---
 
@@ -213,3 +213,14 @@ correrla, se dice en voz alta y queda registrado.
 | 2 | **`chk_usuario_baja_coherente` sin prueba**: quitar el `CHECK` dejaba las 6 pruebas en verde | Añadir la prueba que lo cubre, y también para los dos `CHECK` nuevos |
 | 3 | Faltaban dos reglas que sí están en los documentos: `BLOQUEADO` sin motivo y `BAJA` con correo pendiente | Nuevos `CHECK`: `chk_usuario_bloqueo_motivo`, `chk_usuario_baja_sin_correo_pendiente` (decisión 148) |
 | 4 | `test-persistencia.sh` sale con **0** cuando no ejecutó nada | Sale con **3** = "no verificado", para que un CI no lo confunda con éxito |
+
+---
+
+## 9. Correcciones de la revisión de 5b (05-12-2026)
+
+| # | Qué encontró el revisor | Corrección |
+|---|---|---|
+| 1 | El marcador de teléfono anonimizado del dominio es **`+520****0000`**, pero `docs/39` decía solo `0000000000`. Una fila vieja con `0000000000` haría que el mapeador **lance `TelefonoInvalido` al leerla** | `docs/39` corregido con las dos formas; el mapeador aceptará **ambas** (decisión 152) |
+| 2 | `Instant` con nanosegundos se **redondea** a microsegundos al guardar | Se trunca explícitamente a microsegundos en el mapeador, para que el valor sea predecible y no dependa de la base (decisión 153) |
+| 3 | Una carrera de dos registros con el mismo correo acaba en **error 500** (`DataIntegrityViolationException`), no en error de negocio | El adaptador traduce la violación de unicidad a `CorreoYaRegistrado` / `TelefonoYaRegistrado` (decisión 154) |
+| 4 | `guardar` no tiene `@Version`: dos escrituras simultáneas, gana la última | Se anota (decisión 155); hoy no hay operación que lo necesite |

@@ -161,61 +161,44 @@ public final class Usuario {
      * {@code contrasenaHash} puede ser nulo: hay cuentas que solo entran con codigo por correo
      * (docs/39 seccion 2).</p>
      *
+     * <p>Recibe un {@link DatosPersistidosUsuario} y no 25 parametros posicionales (decision 142,
+     * docs/50 seccion 15): asi el orden de los datos no se puede intercambiar sin que el
+     * compilador se queje. Las validaciones son las mismas de siempre.</p>
+     *
      * <p>Sin este factory el repositorio tendria que usar reflexion.</p>
      */
-    public static Usuario reconstruir(UsuarioId id,
-                                     NombrePersona nombre,
-                                     Correo correo,
-                                     Telefono telefono,
-                                     String contrasenaHash,
-                                     Instant correoVerificadoEn,
-                                     Instant telefonoVerificadoEn,
-                                     EstadoUsuario estado,
-                                     NivelConfianza nivelConfianza,
-                                     int pedidosEntregados,
-                                     Dinero montoCompradoTotal,
-                                     BigDecimal calificacionInterna,
-                                     LocalDate fechaNacimiento,
-                                     boolean aceptaMarketing,
-                                     Instant creadoEn,
-                                     Instant actualizadoEn,
-                                     Instant contrasenaActualizadaEn,
-                                     Correo correoPendiente,
-                                     Instant correoPendienteVerificacionEn,
-                                     Instant bloqueadoEn,
-                                     String bloqueoMotivo,
-                                     Instant bajaEn,
-                                     String bajaMotivo,
-                                     Instant suspensionEn,
-                                     String suspensionMotivo) {
-        String hash = contrasenaHash == null ? null : contrasenaHash.trim();
+    public static Usuario reconstruir(DatosPersistidosUsuario datos) {
+        exigir(datos, "Los datos del usuario son obligatorios");
+        String hash = datos.contrasenaHash() == null ? null : datos.contrasenaHash().trim();
         if (hash != null && hash.isEmpty()) {
             throw new HashInvalido("La contraseña debe guardarse cifrada");
         }
-        exigirPersistido(id, nombre, correo, telefono, estado, nivelConfianza,
-                montoCompradoTotal, creadoEn, actualizadoEn, pedidosEntregados);
-        exigirCoherenciaDeEstado(estado, correoVerificadoEn, telefonoVerificadoEn,
-                correoPendiente, bajaEn, bajaMotivo, suspensionEn, suspensionMotivo);
+        exigirPersistido(datos.id(), datos.nombre(), datos.correo(), datos.telefono(), datos.estado(),
+                datos.nivelConfianza(), datos.montoCompradoTotal(), datos.creadoEn(),
+                datos.actualizadoEn(), datos.pedidosEntregados());
+        exigirCoherenciaDeEstado(datos.estado(), datos.correoVerificadoEn(),
+                datos.telefonoVerificadoEn(), datos.correoPendiente(), datos.bajaEn(),
+                datos.bajaMotivo(), datos.suspensionEn(), datos.suspensionMotivo());
 
-        Usuario usuario = new Usuario(id, nombre, correo, telefono, hash,
-                fechaNacimiento, aceptaMarketing, creadoEn);
-        usuario.correoVerificadoEn = correoVerificadoEn;
-        usuario.telefonoVerificadoEn = telefonoVerificadoEn;
-        usuario.estado = estado;
-        usuario.nivelConfianza = nivelConfianza;
-        usuario.pedidosEntregados = pedidosEntregados;
-        usuario.montoCompradoTotal = montoCompradoTotal;
-        usuario.calificacionInterna = calificacionInterna;
-        usuario.actualizadoEn = actualizadoEn;
-        usuario.contrasenaActualizadaEn = contrasenaActualizadaEn;
-        usuario.correoPendiente = correoPendiente;
-        usuario.correoPendienteVerificacionEn = correoPendienteVerificacionEn;
-        usuario.bloqueadoEn = bloqueadoEn;
-        usuario.bloqueoMotivo = bloqueoMotivo;
-        usuario.suspensionEn = suspensionEn;
-        usuario.suspensionMotivo = suspensionMotivo;
-        usuario.bajaEn = bajaEn;
-        usuario.bajaMotivo = bajaMotivo;
+        Usuario usuario = new Usuario(datos.id(), datos.nombre(), datos.correo(), datos.telefono(), hash,
+                datos.fechaNacimiento(), datos.aceptaMarketing(), datos.creadoEn());
+        usuario.correoVerificadoEn = datos.correoVerificadoEn();
+        usuario.telefonoVerificadoEn = datos.telefonoVerificadoEn();
+        usuario.estado = datos.estado();
+        usuario.nivelConfianza = datos.nivelConfianza();
+        usuario.pedidosEntregados = datos.pedidosEntregados();
+        usuario.montoCompradoTotal = datos.montoCompradoTotal();
+        usuario.calificacionInterna = datos.calificacionInterna();
+        usuario.actualizadoEn = datos.actualizadoEn();
+        usuario.contrasenaActualizadaEn = datos.contrasenaActualizadaEn();
+        usuario.correoPendiente = datos.correoPendiente();
+        usuario.correoPendienteVerificacionEn = datos.correoPendienteVerificacionEn();
+        usuario.bloqueadoEn = datos.bloqueadoEn();
+        usuario.bloqueoMotivo = datos.bloqueoMotivo();
+        usuario.suspensionEn = datos.suspensionEn();
+        usuario.suspensionMotivo = datos.suspensionMotivo();
+        usuario.bajaEn = datos.bajaEn();
+        usuario.bajaMotivo = datos.bajaMotivo();
         return usuario;
     }
 

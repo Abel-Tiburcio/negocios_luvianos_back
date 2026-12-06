@@ -195,6 +195,8 @@ class MigracionTest {
     @DisplayName("(j) un motivo de solo espacios no cuenta como motivo (simetría de los CHECK)")
     void unMotivoDeSoloEspaciosNoCuenta() {
         // Revisor 5a-bis: bloqueo usaba btrim pero suspensión y baja solo IS NOT NULL.
+        // 5b: el bloqueo también se prueba aquí con espacios, para que quitar su btrim
+        // tumbe esta prueba y no quede un CHECK sin vigilancia.
         afirmarRechazo("23514", "chk_usuario_baja_coherente",
                 () -> insertar("bajaespacios@correo.com", TELEFONO, "BAJA",
                         null, null, null, null, Instant.now(), "   "));
@@ -202,6 +204,9 @@ class MigracionTest {
         afirmarRechazo("23514", "chk_usuario_suspension_coherente",
                 () -> insertar("suspespacios@correo.com", TELEFONO, "SUSPENDIDO",
                         null, null, Instant.now(), "   ", null, null));
+
+        afirmarRechazo("23514", "chk_usuario_bloqueo_motivo",
+                () -> insertarBloqueado("bloqueoespacios@correo.com", "   "));
     }
 
     // ------------------------------------------------------------------
@@ -247,6 +252,30 @@ class MigracionTest {
             sentencia.setString(12, bajaMotivo);
             sentencia.setObject(13, fecha(ahora));
             sentencia.setObject(14, fecha(ahora));
+            sentencia.executeUpdate();
+        }
+    }
+
+    /** Inserta un BLOQUEADO con el motivo que se quiera probar (la fila exige uno no vacío). */
+    private static void insertarBloqueado(String correo, String motivo) throws SQLException {
+        String sql = """
+                INSERT INTO identidad.usuario (
+                    id, correo, telefono, nombre, apellidos, estado,
+                    bloqueado_en, bloqueo_motivo, creado_en, actualizado_en
+                ) VALUES (?, ?, ?, ?, ?, 'BLOQUEADO', ?, ?, ?, ?)
+                """;
+        try (Connection conexion = conectar();
+             PreparedStatement sentencia = conexion.prepareStatement(sql)) {
+            Instant ahora = Instant.now();
+            sentencia.setObject(1, UUID.randomUUID());
+            sentencia.setString(2, correo);
+            sentencia.setString(3, TELEFONO);
+            sentencia.setString(4, "Persona de prueba");
+            sentencia.setString(5, "De apellido prueba");
+            sentencia.setObject(6, fecha(ahora));
+            sentencia.setString(7, motivo);
+            sentencia.setObject(8, fecha(ahora));
+            sentencia.setObject(9, fecha(ahora));
             sentencia.executeUpdate();
         }
     }

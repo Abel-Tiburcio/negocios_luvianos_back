@@ -27,7 +27,7 @@ class UsuarioReconstruccionTest {
     void reconstruyeCuentaDadaDeBajaConTodoSuEstado() {
         UsuarioId id = UsuarioId.generar();
 
-        Usuario usuario = Usuario.reconstruir(
+        Usuario usuario = Usuario.reconstruir(new DatosPersistidosUsuario(
                 id,
                 new NombrePersona("Ana", "Pérez"),
                 new Correo("ana@correo.com"),
@@ -49,10 +49,10 @@ class UsuarioReconstruccionTest {
                 null,
                 CREADO.plusSeconds(300),
                 "Fraude",
-                ACTUALIZADO,
-                "Ya no quiero la cuenta",
                 null,
-                null);
+                null,
+                ACTUALIZADO,
+                "Ya no quiero la cuenta"));
 
         assertAll(
                 () -> assertEquals(id, usuario.id()),
@@ -81,7 +81,7 @@ class UsuarioReconstruccionTest {
     @Test
     @DisplayName("H-04: reconstruir NO emite eventos, ni siquiera al reconstruir una cuenta viva")
     void reconstruirNoEmiteEventos() {
-        Usuario usuario = Usuario.reconstruir(
+        Usuario usuario = Usuario.reconstruir(new DatosPersistidosUsuario(
                 UsuarioId.generar(),
                 new NombrePersona("Ana", "Pérez"),
                 new Correo("ana@correo.com"),
@@ -106,7 +106,7 @@ class UsuarioReconstruccionTest {
                 null,
                 null,
                 null,
-                null);
+                null));
 
         assertAll(
                 () -> assertTrue(usuario.eventosPendientes().isEmpty()),
@@ -128,7 +128,7 @@ class UsuarioReconstruccionTest {
     }
 
     private static Usuario reconstruyedaEnBaja() {
-        return Usuario.reconstruir(
+        return Usuario.reconstruir(new DatosPersistidosUsuario(
                 UsuarioId.generar(),
                 new NombrePersona("Ana", "Pérez"),
                 new Correo("ana@correo.com"),
@@ -150,10 +150,10 @@ class UsuarioReconstruccionTest {
                 null,
                 null,
                 null,
-                CREADO,
-                "Ya no quiero la cuenta",
                 null,
-                null);
+                null,
+                CREADO,
+                "Ya no quiero la cuenta"));
     }
 
     @Test
@@ -294,7 +294,7 @@ class UsuarioReconstruccionTest {
                                                 String bajaMotivo,
                                                 Instant suspensionEn,
                                                 String suspensionMotivo) {
-        return Usuario.reconstruir(
+        return Usuario.reconstruir(new DatosPersistidosUsuario(
                 UsuarioId.generar(),
                 new NombrePersona("Ana", "Pérez"),
                 new Correo("ana@correo.com"),
@@ -316,9 +316,9 @@ class UsuarioReconstruccionTest {
                 correoPendiente == null ? null : CREADO.plusSeconds(30),
                 null,
                 null,
-                bajaEn,
-                bajaMotivo,
                 suspensionEn,
-                suspensionMotivo);
+                suspensionMotivo,
+                bajaEn,
+                bajaMotivo));
     }
 }

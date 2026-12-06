@@ -1,8 +1,8 @@
 {
-  "veredicto": "APROBADO — 5a-bis: esquema fijo de Flyway, 3 CHECK con btrim y prueba, codigo 3 = no verificado (232 + 10)",
-  "fecha": "2026-12-06T03:49:01Z",
-  "commit": "14b32f4",
-  "huella_codigo": "aef622db3337913297e9e968f965bc5a88d8e71f068c9040d80bd2b5b590cfaa",
-  "archivos_revisados": 123,
+  "veredicto": "APROBADO — entrega 5b: adaptador de usuario, mapeador y 10 pruebas de integracion (232 nucleo + 20 persistencia)",
+  "fecha": "2026-12-06T04:00:56Z",
+  "commit": "7225eff",
+  "huella_codigo": "89d8bfe3582ca381f80c0b16d39b19bdf8a3dee21389d0d49980d9b11b2758d0",
+  "archivos_revisados": 129,
   "alcance": "services/"
 }

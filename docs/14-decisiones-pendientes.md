@@ -274,3 +274,7 @@ Se conservan aquí como historial, **ya resueltas**:
 | 149 | **Flyway con esquema fijo** | revisor 5a | `search_path` en `V1` **no sobrevive** a la migración siguiente: se fija `schemas`/`defaultSchema = identidad` en el plugin y en `Flyway.configure()`, o la V2 caería en `public` sin avisar | ✅ CERRADA |
 | 150 | **Proveedores para arrancar** | `docs/57` | Dominio y DNS en **Cloudflare** (al costo, SSL incluido) · correo transaccional **Resend** (100/día gratis) · buzón **Zoho** · pagos **Mercado Pago** · mapas **MapTiler** · imágenes **Cloudflare R2** · monitoreo **UptimeRobot** | ✅ CERRADA (precios verificados 05-12-2026) |
 | 151 | **Canal de mensajes** | `docs/07` · `docs/57` §6 | **Correo** por defecto; **WhatsApp** para lo urgente; **SMS solo como excepción** (cuesta $3.57 MXN por mensaje: los $300/mes son 84 mensajes) | ✅ CERRADA |
+| 152 | **Marcador de teléfono anonimizado** | `docs/39` §3 bis · `docs/56` §9 | El real es `+520****0000`; el mapeador acepta también `0000000000` para no romper filas viejas | ✅ CERRADA |
+| 153 | **Precisión de fechas** | `docs/56` §9 | Se trunca a microsegundos al mapear: PostgreSQL guarda µs y un `Instant` con ns cambiaría al ir y volver | ✅ CERRADA |
+| 154 | **Carrera al registrar** | `docs/56` §9 | La violación de unicidad se traduce a `CorreoYaRegistrado`/`TelefonoYaRegistrado` (409), nunca 500 | ✅ CERRADA |
+| 155 | **Bloqueo optimista** | `docs/56` §9 | Sin `@Version` por ahora: no hay operación concurrente que lo necesite; se añade cuando exista edición simultánea | 🔴 ABIERTA |

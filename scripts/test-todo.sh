@@ -17,7 +17,7 @@ estado_nucleo=$?
 
 echo
 echo "=============================================================="
-echo " 2/2  PERSISTENCIA: migración V1 contra PostgreSQL real"
+echo " 2/2  PERSISTENCIA: migración V1 + repositorio de usuarios en PostgreSQL real"
 echo "=============================================================="
 SALIDA_PERSISTENCIA="$(mktemp "${TMPDIR:-/tmp}/identidad-persistencia.XXXXXX")"
 ./scripts/test-persistencia.sh 2>&1 | tee "$SALIDA_PERSISTENCIA"

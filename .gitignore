@@ -1,9 +1,11 @@
 # Java / Maven
+# OJO: `out/` sin barra inicial ignoraba también adapter/out/ (el adaptador de
+# persistencia). Por eso va con barra: solo la carpeta out/ de la raíz.
 .build/
 target/
 *.class
 build/
-out/
+/out/
 
 # Maven que descarga ./mvnw: nunca se versiona
 .tools/apache-maven*

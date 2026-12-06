@@ -86,7 +86,8 @@ BLOQUEADO ──(baja forzada por el admin)──► BAJA
 
 ### 3 bis. Índice único de teléfono: **tiene que ser parcial**
 
-Al dar de baja, el teléfono se anonimiza con un **marcador reservado** (`0000000000`). Si el índice único
+Al dar de baja, el teléfono se anonimiza con un **marcador reservado**: `+520****0000` (forma nacional `0000000000`).
+Si el índice único
 fuera total, **el segundo usuario dado de baja fallaría** al guardar el mismo marcador.
 
 ```sql
@@ -96,7 +97,7 @@ CREATE UNIQUE INDEX uq_usuario_telefono_activo
 ```
 
 1. El índice único **excluye** a los dados de baja.
-2. El marcador está **reservado**: el registro normal **rechaza** `0000000000` (y variantes con +52, guiones
+2. El marcador está **reservado**: el registro normal **rechaza** `+520****0000` y `0000000000` (y variantes con +52, guiones
    o espacios).
 3. La búsqueda por teléfono en soporte **ignora** las cuentas dadas de baja.
 4. Si algún día se anonimiza el correo, aplica la misma regla.

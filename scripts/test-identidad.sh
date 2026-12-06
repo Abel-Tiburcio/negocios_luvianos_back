@@ -12,9 +12,12 @@ TEST="$ROOT/services/identidad/src/test/java"
 rm -rf "$OUT"; mkdir -p "$OUT"
 
 # macOS trae bash 3.2 (sin mapfile): se usa find + xargs, que funciona en las dos versiones.
-MAIN_COUNT=$(find "$MAIN" -name '*.java' 2>/dev/null | wc -l | tr -d ' ')
+# El núcleo (domain + application) se compila con javac pelado. El adaptador
+# (adapter/) NO: usa Spring y JPA, así que solo lo compila Maven en
+# scripts/test-persistencia.sh. Aquí se vigila que el núcleo siga siendo Java puro.
+MAIN_COUNT=$(find "$MAIN" -name '*.java' -not -path '*/adapter/*' 2>/dev/null | wc -l | tr -d ' ')
 [ "$MAIN_COUNT" -gt 0 ] || { echo "No hay fuentes en $MAIN"; exit 1; }
-find "$MAIN" -name '*.java' -print0 | xargs -0 javac -Xlint:all -d "$OUT"
+find "$MAIN" -name '*.java' -not -path '*/adapter/*' -print0 | xargs -0 javac -Xlint:all -d "$OUT"
 
 # Las pruebas de persistencia viven en src/test/java/.../persistencia y se
 # corren con Maven + Testcontainers (scripts/test-persistencia.sh), no con el

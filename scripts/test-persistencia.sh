@@ -17,7 +17,7 @@ aviso_saltadas() {
 #        PRUEBAS DE PERSISTENCIA SALTADAS — NO SE EJECUTÓ NINGUNA            #
 #                                                                            #
 #   $1
-#   La migración V1 NO quedó verificada contra PostgreSQL real.              #
+#   Las pruebas contra PostgreSQL NO quedaron verificadas.                     #
 #   Esto NO es un aprobado: es una prueba que no corrió.                     #
 #                                                                            #
 #   Enciende Docker (o revisa su conexión) y vuelve a correr:                #
@@ -34,26 +34,31 @@ if ! docker info >/dev/null 2>&1; then
 fi
 
 echo "Docker responde; levantando PostgreSQL 16 desechable con Testcontainers..."
-rm -f services/identidad/target/surefire-reports/*MigracionTest.txt 2>/dev/null
-(cd services/identidad && ./mvnw -q test -Dtest='MigracionTest')
+rm -f services/identidad/target/surefire-reports/*MigracionTest.txt \
+      services/identidad/target/surefire-reports/*UsuarioRepositorioTest.txt 2>/dev/null
+(cd services/identidad && ./mvnw -q test -Dtest='MigracionTest,UsuarioRepositorioTest')
 estado=$?
 
-INFORME=$(find services/identidad/target/surefire-reports -name '*MigracionTest.txt' 2>/dev/null | head -n 1)
+INFORMES=$(find services/identidad/target/surefire-reports -type f \
+  \( -name '*MigracionTest.txt' -o -name '*UsuarioRepositorioTest.txt' \) 2>/dev/null)
 SALTADAS=0
-if [ -n "$INFORME" ]; then
+if [ -n "$INFORMES" ]; then
   echo
-  echo "== Resumen de la prueba de migración =="
-  LINEA=$(grep -E '^Tests run:' "$INFORME" | tail -n 1)
-  echo "$LINEA"
-  SALTADAS=$(echo "$LINEA" | sed -n 's/.*Skipped: \([0-9][0-9]*\).*/\1/p')
-  SALTADAS=${SALTADAS:-0}
+  echo "== Resumen de las pruebas de persistencia =="
+  echo "$INFORMES" | while read -r informe; do
+    LINEA=$(grep -E '^Tests run:' "$informe" | tail -n 1)
+    echo "$(basename "$informe"): $LINEA"
+  done
+  SALTADAS=$(echo "$INFORMES" | xargs grep -hE '^Tests run:' \
+    | sed -n 's/.*Skipped: \([0-9][0-9]*\).*/\1/p' \
+    | awk '{total += $1} END {print total + 0}')
 else
   echo "No se encontró el informe de Surefire; revisa la salida de Maven de arriba." >&2
 fi
 
 if [ "$estado" -ne 0 ]; then
   echo
-  echo "RESULTADO: la migración FALLÓ contra PostgreSQL ❌"
+  echo "RESULTADO: las pruebas de persistencia FALLARON contra PostgreSQL ❌"
   exit "$estado"
 fi
 
@@ -63,4 +68,4 @@ if [ "$SALTADAS" -gt 0 ]; then
 fi
 
 echo
-echo "RESULTADO: migración V1 verificada contra PostgreSQL 16 real ✅"
+echo "RESULTADO: migración V1 y repositorio de usuarios verificados contra PostgreSQL 16 real ✅"
