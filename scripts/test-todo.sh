@@ -3,6 +3,7 @@
 #   1) las del núcleo (dominio + aplicación, Java puro)
 #   2) las de persistencia contra PostgreSQL real (Testcontainers)
 #   3) las de contrato de la API REST (MockMvc + PostgreSQL real)
+#   4) el candado de Java 21 (docs/65): 0 violaciones o falla
 #
 # Si Docker está apagado, persistencia y API se saltan con un aviso grande; el
 # resumen final dice que quedaron SIN VERIFICAR.
@@ -11,14 +12,14 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 echo "=============================================================="
-echo " 1/3  NÚCLEO: dominio + aplicación (Java puro)"
+echo " 1/4  NÚCLEO: dominio + aplicación (Java puro)"
 echo "=============================================================="
 ./scripts/test-identidad.sh
 estado_nucleo=$?
 
 echo
 echo "=============================================================="
-echo " 2/3  PERSISTENCIA: migración V1 + los 4 repositorios en PostgreSQL real"
+echo " 2/4  PERSISTENCIA: migración V1 + los 4 repositorios en PostgreSQL real"
 echo "=============================================================="
 SALIDA_PERSISTENCIA="$(mktemp "${TMPDIR:-/tmp}/identidad-persistencia.XXXXXX")"
 ./scripts/test-persistencia.sh 2>&1 | tee "$SALIDA_PERSISTENCIA"
@@ -26,11 +27,19 @@ estado_persistencia=${PIPESTATUS[0]}
 
 echo
 echo "=============================================================="
-echo " 3/3  API REST: contrato RFC 7807, traza, CORS y salud"
+echo " 3/4  API REST: contrato RFC 7807, traza, CORS y salud"
 echo "=============================================================="
 SALIDA_API="$(mktemp "${TMPDIR:-/tmp}/identidad-api.XXXXXX")"
 ./scripts/test-api.sh 2>&1 | tee "$SALIDA_API"
 estado_api=${PIPESTATUS[0]}
+
+echo
+echo "=============================================================="
+echo " 4/4  JAVA 21: que el código no sea Java 8 (docs/65)"
+echo "=============================================================="
+SALIDA_JAVA21="$(mktemp "${TMPDIR:-/tmp}/identidad-java21.XXXXXX")"
+./scripts/check-java21.sh 2>&1 | tee "$SALIDA_JAVA21"
+estado_java21=${PIPESTATUS[0]}
 
 echo
 echo "=============================================================="
@@ -59,13 +68,22 @@ else
   echo " API REST:      ✅ contrato, traza, CORS y salud verificados"
 fi
 
-rm -f "$SALIDA_PERSISTENCIA" "$SALIDA_API"
+# check-java21.sh devuelve 3 cuando no encuentra services/: tampoco es un aprobado.
+if [ "$estado_java21" -eq 3 ] || grep -q "NO VERIFICADO" "$SALIDA_JAVA21"; then
+  echo " Java 21:       ⚠️  NO VERIFICADO: el candado no pudo revisar el código (docs/65)"
+elif [ "$estado_java21" -ne 0 ]; then
+  echo " Java 21:       ❌ hay código Java 8 (ver docs/65)"
+else
+  echo " Java 21:       ✅ 0 violaciones (getFirst, text block, orElseThrow)"
+fi
+
+rm -f "$SALIDA_PERSISTENCIA" "$SALIDA_API" "$SALIDA_JAVA21"
 
 # Códigos: 0 = todo verificado · 1 = algo falló · 3 = algo no se pudo verificar
-if [ "$estado_nucleo" -ne 0 ]; then
+if [ "$estado_nucleo" -ne 0 ] || { [ "$estado_java21" -ne 0 ] && [ "$estado_java21" -ne 3 ]; }; then
   exit 1
 fi
-if [ "$estado_persistencia" -eq 3 ] || [ "$estado_api" -eq 3 ]; then
+if [ "$estado_persistencia" -eq 3 ] || [ "$estado_api" -eq 3 ] || [ "$estado_java21" -eq 3 ]; then
   exit 3
 fi
 if [ "$estado_persistencia" -ne 0 ] || [ "$estado_api" -ne 0 ]; then

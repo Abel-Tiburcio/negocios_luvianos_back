@@ -26,9 +26,10 @@ public record SesionIniciada(String token,
     /** El token en claro nunca se imprime: un log con el token es una sesion regalada (H-01). */
     @Override
     public String toString() {
-        return "SesionIniciada[sesionId=" + sesionId + ", expiraEn=" + expiraEn
-                + ", estado=" + estado + ", puedeComprar=" + puedeComprar
-                + ", puedeVender=" + puedeVender + ", motivoSuspension=" + motivoSuspension
-                + ", token=oculto]";
+        return """
+                SesionIniciada[sesionId=%s, expiraEn=%s, estado=%s, puedeComprar=%s, puedeVender=%s, \
+                motivoSuspension=%s, token=%s]\
+                """.formatted(sesionId, expiraEn, estado, puedeComprar,
+                        puedeVender, motivoSuspension, "oculto");
     }
 }

@@ -287,9 +287,9 @@ class ErroresDelFrameworkTest {
                 .flatMap(anotacion -> Arrays.stream(anotacion.value()))
                 .collect(Collectors.toSet());
 
-        assertEquals(Set.of(ErrorDominio.class, Exception.class), manejadas,
-                "los errores del framework van por la clase base: no se vuelve a un handler por "
-                        + "excepción (decisión 168)");
+        assertEquals(Set.of(ErrorDominio.class, Exception.class), manejadas, """
+                los errores del framework van por la clase base: no se vuelve a un handler por \
+                excepción (decisión 168)""");
     }
 
     @Test

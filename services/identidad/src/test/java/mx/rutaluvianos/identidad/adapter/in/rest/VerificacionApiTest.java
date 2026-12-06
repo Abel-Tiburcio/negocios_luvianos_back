@@ -186,9 +186,11 @@ class VerificacionApiTest {
     void codigoVencidoEs400() throws Exception {
         registrar();
         String codigo = enviador.ultimoCodigo(CanalEnvio.CORREO);
-        jdbc.update("UPDATE identidad.codigo_acceso "
-                + "SET expira_en = now() - interval '1 hour' "
-                + "WHERE tipo = 'VERIFICAR_CORREO'");
+        jdbc.update("""
+                UPDATE identidad.codigo_acceso
+                SET expira_en = now() - interval '1 hour'
+                WHERE tipo = 'VERIFICAR_CORREO'
+                """);
 
         verificarCorreo(CORREO, codigo)
                 .andExpect(status().isBadRequest())
@@ -239,9 +241,11 @@ class VerificacionApiTest {
     void cuentaBloqueadaEs403() throws Exception {
         registrar();
         String codigo = enviador.ultimoCodigo(CanalEnvio.CORREO);
-        jdbc.update("UPDATE identidad.usuario SET estado = 'BLOQUEADO', "
-                + "bloqueado_en = now(), bloqueo_motivo = 'Orden de la autoridad' "
-                + "WHERE correo = CAST(? AS citext)", CORREO);
+        jdbc.update("""
+                UPDATE identidad.usuario SET estado = 'BLOQUEADO',
+                bloqueado_en = now(), bloqueo_motivo = 'Orden de la autoridad'
+                WHERE correo = CAST(? AS citext)
+                """, CORREO);
 
         verificarCorreo(CORREO, codigo)
                 .andExpect(status().isForbidden())

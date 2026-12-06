@@ -44,6 +44,9 @@ public class ServicioHashArgon2id implements ServicioHash {
 
     private static final String PREFIJO = "$argon2id$";
     private static final String VERSION_ESPERADA = "v=19";
+    /** Formato exacto del hash guardado: mismo texto que antes, sin salto de línea final. */
+    private static final String FORMATO_HASH = """
+            %s%s$m=%d,t=%d,p=%d$%s$%s""";
 
     private final SecureRandom azar = new SecureRandom();
 
@@ -56,10 +59,8 @@ public class ServicioHashArgon2id implements ServicioHash {
         azar.nextBytes(sal);
         byte[] derivado = derivar(contrasena, sal, MEMORIA_KB, ITERACIONES, PARALELISMO);
         Base64.Encoder base64 = Base64.getEncoder().withoutPadding();
-        return PREFIJO + VERSION_ESPERADA
-                + "$m=" + MEMORIA_KB + ",t=" + ITERACIONES + ",p=" + PARALELISMO
-                + "$" + base64.encodeToString(sal)
-                + "$" + base64.encodeToString(derivado);
+        return FORMATO_HASH.formatted(PREFIJO, VERSION_ESPERADA, MEMORIA_KB, ITERACIONES,
+                PARALELISMO, base64.encodeToString(sal), base64.encodeToString(derivado));
     }
 
     @Override

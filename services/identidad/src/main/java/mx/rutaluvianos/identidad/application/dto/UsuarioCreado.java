@@ -21,9 +21,8 @@ public record UsuarioCreado(UsuarioId id,
 
     @Override
     public String toString() {
-        return "UsuarioCreado[id=" + id + ", estado=" + estado
-                + ", correo=" + Enmascarador.correo(correo == null ? null : correo.valor())
-                + ", telefono=" + Enmascarador.telefono(telefono == null ? null : telefono.valor())
-                + "]";
+        return "UsuarioCreado[id=%s, estado=%s, correo=%s, telefono=%s]"
+                .formatted(id, estado, Enmascarador.correo(correo == null ? null : correo.valor()),
+                        Enmascarador.telefono(telefono == null ? null : telefono.valor()));
     }
 }

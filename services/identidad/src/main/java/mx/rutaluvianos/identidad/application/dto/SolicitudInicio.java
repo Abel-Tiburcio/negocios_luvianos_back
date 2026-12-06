@@ -19,9 +19,8 @@ public record SolicitudInicio(String correo,
     /** La contrasena en claro nunca se imprime; correo e IP van enmascarados (H-01, docs/50 §14). */
     @Override
     public String toString() {
-        return "SolicitudInicio[correo=" + Enmascarador.correo(correo)
-                + ", recordarme=" + recordarme
-                + ", dispositivo=" + dispositivo + ", ip=" + Enmascarador.ip(ip)
-                + ", contrasena=oculta]";
+        return "SolicitudInicio[correo=%s, recordarme=%s, dispositivo=%s, ip=%s, contrasena=%s]"
+                .formatted(Enmascarador.correo(correo), recordarme, dispositivo,
+                        Enmascarador.ip(ip), "oculta");
     }
 }

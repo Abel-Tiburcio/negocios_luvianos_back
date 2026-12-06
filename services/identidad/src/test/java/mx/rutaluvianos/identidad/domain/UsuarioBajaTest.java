@@ -57,7 +57,7 @@ class UsuarioBajaTest {
         usuario.darDeBaja("Sin uso", AHORA);
 
         assertEquals(1, usuario.eventosPendientes().size());
-        UsuarioDadoDeBaja evento = (UsuarioDadoDeBaja) usuario.eventosPendientes().get(0);
+        UsuarioDadoDeBaja evento = (UsuarioDadoDeBaja) usuario.eventosPendientes().getFirst();
         assertAll(
                 () -> assertEquals(usuario.id(), evento.usuarioId()),
                 () -> assertEquals("Sin uso", evento.motivo()));

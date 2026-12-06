@@ -245,8 +245,8 @@ public final class CodigoAcceso {
     /** Nunca incluye el hash: los logs no llevan el secreto ni su derivado. */
     @Override
     public String toString() {
-        return "CodigoAcceso[" + id + ", " + tipo + ", " + estadoSinConsultarLaFecha()
-                + ", intentos=" + intentos + ", expiraEn=" + expiraEn + "]";
+        return "CodigoAcceso[%s, %s, %s, intentos=%s, expiraEn=%s]"
+                .formatted(id, tipo, estadoSinConsultarLaFecha(), intentos, expiraEn);
     }
 
     /**

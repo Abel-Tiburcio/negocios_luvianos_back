@@ -53,7 +53,7 @@ class UsuarioRegistroTest {
         List<Object> eventos = usuario.tomarEventos();
 
         assertEquals(1, eventos.size());
-        UsuarioRegistrado evento = (UsuarioRegistrado) eventos.get(0);
+        UsuarioRegistrado evento = (UsuarioRegistrado) eventos.getFirst();
         assertAll(
                 () -> assertEquals(usuario.id(), evento.usuarioId()),
                 () -> assertEquals(new Correo("maria@correo.com"), evento.correo()),

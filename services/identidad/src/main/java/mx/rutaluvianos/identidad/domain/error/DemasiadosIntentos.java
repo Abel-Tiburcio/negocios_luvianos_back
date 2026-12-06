@@ -40,7 +40,7 @@ public class DemasiadosIntentos extends ErrorDominio {
 
     @Override
     public String toString() {
-        return "DemasiadosIntentos[" + MENSAJE + ", espera=" + espera
-                + ", captcha=" + requiereCaptcha + "]";
+        return "DemasiadosIntentos[%s, espera=%s, captcha=%s]"
+                .formatted(MENSAJE, espera, requiereCaptcha);
     }
 }

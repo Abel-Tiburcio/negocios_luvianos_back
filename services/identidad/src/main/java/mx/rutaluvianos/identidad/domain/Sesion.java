@@ -208,8 +208,7 @@ public final class Sesion {
     /** Nunca incluye el tokenHash ni la IP: los logs no llevan el secreto ni datos de origen. */
     @Override
     public String toString() {
-        return "Sesion[" + id + ", usuario=" + usuarioId + ", dispositivo=" + dispositivo
-                + ", creadoEn=" + creadoEn + ", expiraEn=" + expiraEn
-                + ", revocadaEn=" + revocadaEn + "]";
+        return "Sesion[%s, usuario=%s, dispositivo=%s, creadoEn=%s, expiraEn=%s, revocadaEn=%s]"
+                .formatted(id, usuarioId, dispositivo, creadoEn, expiraEn, revocadaEn);
     }
 }

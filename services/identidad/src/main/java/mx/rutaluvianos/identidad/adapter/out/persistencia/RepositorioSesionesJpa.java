@@ -29,9 +29,10 @@ public class RepositorioSesionesJpa implements RepositorioSesiones {
 
     private static final String BUSCAR_POR_TOKEN =
             "SELECT s FROM SesionJpa s WHERE s.tokenHash = :tokenHash";
-    private static final String REVOCAR_VIGENTES =
-            "UPDATE SesionJpa s SET s.revocadaEn = :ahora, s.version = s.version + 1 "
-                    + "WHERE s.usuarioId = :usuarioId AND s.revocadaEn IS NULL";
+    private static final String REVOCAR_VIGENTES = """
+            UPDATE SesionJpa s SET s.revocadaEn = :ahora, s.version = s.version + 1
+            WHERE s.usuarioId = :usuarioId AND s.revocadaEn IS NULL
+            """;
 
     private final MapeadorSesion mapeador = new MapeadorSesion();
 

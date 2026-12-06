@@ -84,7 +84,7 @@ class UsuarioCorreoYContrasenaTest {
                 () -> assertTrue(usuario.correoPendienteVerificacionEn().isEmpty(),
                         "al confirmar se limpia la fecha de solicitud"),
                 () -> assertEquals(AHORA.plusSeconds(120), usuario.correoVerificadoEn().orElseThrow()),
-                () -> assertTrue(usuario.eventosPendientes().get(0) instanceof CorreoVerificado),
+                () -> assertTrue(usuario.eventosPendientes().getFirst() instanceof CorreoVerificado),
                 () -> assertTrue(usuario.puedeComprar()));
     }
 

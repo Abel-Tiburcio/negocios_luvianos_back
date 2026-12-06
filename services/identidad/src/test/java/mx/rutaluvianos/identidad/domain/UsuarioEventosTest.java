@@ -54,7 +54,7 @@ class UsuarioEventosTest {
 
         assertAll(
                 () -> assertEquals(4, eventos.size()),
-                () -> assertEquals("UsuarioRegistrado", eventos.get(0).getClass().getSimpleName()),
+                () -> assertEquals("UsuarioRegistrado", eventos.getFirst().getClass().getSimpleName()),
                 () -> assertEquals("CorreoVerificado", eventos.get(1).getClass().getSimpleName()),
                 () -> assertEquals("TelefonoConfirmado", eventos.get(2).getClass().getSimpleName()),
                 () -> assertEquals("UsuarioSuspendido", eventos.get(3).getClass().getSimpleName()));

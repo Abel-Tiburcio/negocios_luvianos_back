@@ -101,7 +101,7 @@ public final class SolicitarCodigo {
         if (encontrado.isEmpty()) {
             return respuesta(canal);
         }
-        Usuario usuario = encontrado.get();
+        Usuario usuario = encontrado.orElseThrow();
         if (!usuario.puedeRecibirCodigo()) {
             return respuesta(canal);
         }

@@ -38,8 +38,7 @@ public record SolicitudDeVerificacion(
     /** Identificador enmascarado y código oculto: nada útil para quien lea un registro. */
     @Override
     public String toString() {
-        return "SolicitudDeVerificacion[identificador="
-                + Enmascarador.identificador(identificador)
-                + ", codigo oculto]";
+        return "SolicitudDeVerificacion[identificador=%s, codigo oculto]"
+                .formatted(Enmascarador.identificador(identificador));
     }
 }

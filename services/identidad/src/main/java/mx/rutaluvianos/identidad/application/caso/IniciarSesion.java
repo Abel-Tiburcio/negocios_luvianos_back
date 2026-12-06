@@ -103,7 +103,7 @@ public final class IniciarSesion {
             intentos.registrar(correo.valor(), ip, false, ahora);
             throw new CredencialesInvalidas();
         }
-        Usuario usuario = encontrado.get();
+        Usuario usuario = encontrado.orElseThrow();
 
         // 4. La comparacion la hace la infraestructura; aqui no se ve la contrasena ni el hash.
         if (!coincide(solicitud.contrasena(), usuario)) {

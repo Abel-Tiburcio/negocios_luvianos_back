@@ -157,22 +157,38 @@ if (causa instanceof SQLException sql && "23505".equals(sql.getSQLState())) { �
 | R4 | Concatenación multilínea de cadenas (`^\s*\+ "`) |
 | R5 | `Optional.get()` sin comprobar |
 
-Se corre junto con `check-arquitectura.sh` en `test-todo.sh`.
+Se corre en `test-todo.sh` como **paso 4, bloqueante**. `check-arquitectura.sh` sigue siendo una
+puerta aparte (6/6).
 
 ---
 
-## 9. Deuda conocida (medida con el verificador, 06-12-2026)
+## 9. Deuda pagada (6e): 0 violaciones (06-12-2026)
 
-`./scripts/check-java21.sh` → **56 violaciones**. No son bugs: es Java 8 escrito por costumbre.
+`./scripts/check-java21.sh` → **0 violaciones, exit 0**. Las 56 se pagaron en una sola entrega
+mecánica (**6e**) sin cambiar comportamiento: misma suite, **388 pruebas verdes** (238 núcleo + 72
+persistencia + 78 API) antes y después.
 
-| Regla | Cuántas | Dónde |
-|---|---|---|
-| **R2** `.get(0)` → `getFirst()` | **16** | casi todas en **pruebas** (`SolicitarCodigoTest`, `UsuarioEventosTest`, `RegistrarUsuarioTest`) |
-| **R4** concatenación → text block | **38** | **29 en pruebas** + **9 en producción** (`RepositorioCodigosJpa` 4, `ServicioHashArgon2id` 3, `RepositorioSesionesJpa` 1, `CodigoAcceso` 1) |
-| **R5** `Optional.get()` | **2** | producción: `SolicitarCodigo.java:104`, `IniciarSesion.java:106` (los dos **ya comprobados** con `isEmpty()`: no es bug, pero se moderniza a `orElseThrow`) |
+| Regla | Cuántas | Qué se hizo | Dónde |
+|---|---|---|---|
+| **R2** `.get(0)` → `getFirst()` | **16** | `getFirst()` (Sequenced Collections). **No** se tocó `.get(1)`: en Java 21 no tiene sustituto y el verificador ya no lo marca | 8 archivos de prueba: `RegistrarUsuarioTest` 2, `SolicitarCodigoTest` 2, `UsuarioEstadoTest` 6, `UsuarioVerificacionTest` 2, `UsuarioEventosTest`, `UsuarioCorreoYContrasenaTest`, `UsuarioRegistroTest`, `UsuarioBajaTest` |
+| **R4** concatenación → text block | **38** | Text block en las consultas (SQL/JPQL) y `formatted(...)` en los mensajes con valores interpolados; mismo texto byte a byte | **28 en producción** (`RepositorioCodigosJpa` 4, `ServicioHashArgon2id` 3, `SesionIniciada` 3, `UsuarioCreado` 3, `SolicitudInicio` 3, `SolicitudDeRegistro` 2, `SolicitudRegistro` 2, `Sesion` 2, `RepositorioSesionesJpa`, `CodigoAcceso`, `SolicitudDeVerificacion`, `SolicitudDeCodigo`, `SolicitudCodigo`, `DemasiadosIntentos`) + **10 en pruebas** (`VerificacionApiTest` 4, `MigracionTest` 3, `ErroresDelFrameworkTest`, `IntentoLoginRepositorioTest`, `CodigoRepositorioTest`) |
+| **R5** `Optional.get()` → `orElseThrow()` | **2** | `orElseThrow()` sin argumentos (los dos ya venían comprobados con `isEmpty()`) | `SolicitarCodigo.java:104`, `IniciarSesion.java:106` |
 
-**Se paga en una sola entrega mecánica (6e o 6d)**: no cambia comportamiento, así que la suite debe quedar
-**igual de verde** (388) antes y después. Y a partir de ahí la regla se aplica sin deuda.
+> La medición anterior decía «29 pruebas / 9 producción»: el reparto real era **10 pruebas / 28
+> producción** (las cadenas de los `toString` de los DTO también contaban). El total, 38, no cambió.
 
-> Mientras exista deuda, `check-java21.sh` **no** se pone en `test-todo.sh` como bloqueante: sería un falso rojo
-> permanente. Se añade el día que se pague.
+También se cerró el **aviso** (no era violación): los 2 `String.format` numéricos de formato fijo
+(`%06d` del código, `%08x` de la traza) llevan ya `Locale.ROOT` (`GeneradorCodigoSeguro`,
+`FiltroDeTraza`).
+
+**A partir de aquí la regla se aplica sin deuda:** `test-todo.sh` corre `check-java21.sh` como
+**paso 4 bloqueante**, así que una violación nueva pone la suite en rojo.
+
+---
+
+## 10. Dos matices que salieron en la revisión de 6e (06-12-2026)
+
+| Matiz | Detalle |
+|---|---|
+| **El text block añade un `\n` final** | El SQL/JPQL resultante lleva un salto al final que antes no tenía. Es **inerte** (probado: la mutación que añade otro `\n` no tumba ninguna prueba y el SQL que llega a PostgreSQL es idéntico). Pero **no** es "idéntico byte a byte": es *el mismo SQL*. En mensajes de usuario **sí** importa: ahí se cierra con `\` para no arrastrar el salto |
+| **`Locale.ROOT` sí cambia comportamiento** | Bajo un locale con dígitos no ASCII (`ar_EG`) `String.format` imprimía `٧٢٥١٧٠` y con `Locale.ROOT` imprime `416237`. Es una **corrección** (la traza debe ser ASCII), y con `es_MX` el resultado es idéntico. Queda así |

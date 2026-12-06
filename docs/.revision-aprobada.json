@@ -1,8 +1,8 @@
 {
-  "veredicto": "APROBADO — 6c: verificacion de correo y telefono (cuenta ACTIVA), transacciones 170 y puertos 5423/8070 (238 nucleo + 72 persistencia + 78 API)",
-  "fecha": "2026-12-06T06:11:44Z",
-  "commit": "739177d",
-  "huella_codigo": "2db01053c4dbdcf2bf7be738725a9fcf49776b2743f6216affd0af7d5c498654",
+  "veredicto": "APROBADO — 6e: deuda Java 21 pagada (56 violaciones a 0), text blocks/orElseThrow/getFirst sin cambiar comportamiento; 388 pruebas y candado bloqueante en test-todo.sh",
+  "fecha": "2026-12-06T22:53:04Z",
+  "commit": "1e1e5f2",
+  "huella_codigo": "0142183db2144b68c6b8c9f956c4a081c6b4f587577eff49839dda5638fd8b2c",
   "archivos_revisados": 203,
   "alcance": "services/"
 }

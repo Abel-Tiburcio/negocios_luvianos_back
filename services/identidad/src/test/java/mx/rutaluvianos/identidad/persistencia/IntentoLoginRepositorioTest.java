@@ -129,8 +129,7 @@ class IntentoLoginRepositorioTest {
         repositorio.registrar(CORREO, IP, true, AHORA.minus(Duration.ofMinutes(5)));
 
         assertAll(
-                () -> assertEquals(1, contar("SELECT count(*) FROM identidad.intento_login "
-                        + "WHERE exito = true")),
+                () -> assertEquals(1, contar("SELECT count(*) FROM identidad.intento_login WHERE exito = true")),
                 () -> assertEquals(0, repositorio.contarFallidos(
                         CORREO, IP, AHORA.minus(Duration.ofHours(1)))));
     }

@@ -2,6 +2,7 @@ package mx.rutaluvianos.identidad.adapter.in.rest;
 
 import java.io.IOException;
 import java.security.SecureRandom;
+import java.util.Locale;
 
 import org.slf4j.MDC;
 import org.springframework.stereotype.Component;
@@ -48,7 +49,7 @@ public class FiltroDeTraza extends OncePerRequestFilter {
 
     /** Traza nueva: 8 dígitos hexadecimales en minúscula (p. ej. {@code 3f2a1c9e}). */
     public static String nuevaTraza() {
-        return String.format("%08x", AZAR.nextInt());
+        return String.format(Locale.ROOT, "%08x", AZAR.nextInt());
     }
 
     /**

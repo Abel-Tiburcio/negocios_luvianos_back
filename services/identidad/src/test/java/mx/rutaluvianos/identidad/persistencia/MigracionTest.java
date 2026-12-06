@@ -217,14 +217,15 @@ class MigracionTest {
         // intento_login no lleva versión porque no es un agregado.
         Set<String> conVersion = new HashSet<>();
         Set<String> sinValorPorDefecto = new HashSet<>();
+        // flyway_schema_history también vive en `identidad` y tiene su propia columna `version`
+        // (varchar): no es parte del modelo.
         try (Connection conexion = conectar();
-             PreparedStatement sentencia = conexion.prepareStatement(
-                     "SELECT table_name, data_type, is_nullable, column_default "
-                             + "FROM information_schema.columns "
-                             + "WHERE table_schema = 'identidad' AND column_name = 'version' "
-                             // flyway_schema_history también vive en `identidad` y tiene su propia
-                             // columna `version` (varchar): no es parte del modelo.
-                             + "AND table_name IN ('usuario', 'sesion', 'codigo_acceso')");
+             PreparedStatement sentencia = conexion.prepareStatement("""
+                     SELECT table_name, data_type, is_nullable, column_default
+                     FROM information_schema.columns
+                     WHERE table_schema = 'identidad' AND column_name = 'version'
+                     AND table_name IN ('usuario', 'sesion', 'codigo_acceso')
+                     """);
              ResultSet filas = sentencia.executeQuery()) {
             while (filas.next()) {
                 conVersion.add(filas.getString("table_name"));

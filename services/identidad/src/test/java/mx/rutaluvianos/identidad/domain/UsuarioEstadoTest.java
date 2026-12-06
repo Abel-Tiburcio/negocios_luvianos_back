@@ -42,9 +42,9 @@ class UsuarioEstadoTest {
         assertAll(
                 () -> assertEquals(EstadoUsuario.SUSPENDIDO, usuario.estado()),
                 () -> assertEquals(AHORA.plusSeconds(120), usuario.actualizadoEn()),
-                () -> assertTrue(usuario.eventosPendientes().get(0) instanceof UsuarioSuspendido),
+                () -> assertTrue(usuario.eventosPendientes().getFirst() instanceof UsuarioSuspendido),
                 () -> assertEquals("Pago rechazado",
-                        ((UsuarioSuspendido) usuario.eventosPendientes().get(0)).motivo()));
+                        ((UsuarioSuspendido) usuario.eventosPendientes().getFirst()).motivo()));
     }
 
     @Test
@@ -59,7 +59,7 @@ class UsuarioEstadoTest {
                 () -> assertEquals("Pago rechazado", usuario.suspensionMotivo().orElseThrow()),
                 () -> assertEquals(EstadoUsuario.SUSPENDIDO, usuario.estado()),
                 () -> assertEquals("Pago rechazado",
-                        ((UsuarioSuspendido) usuario.eventosPendientes().get(0)).motivo()));
+                        ((UsuarioSuspendido) usuario.eventosPendientes().getFirst()).motivo()));
     }
 
     @Test
@@ -149,9 +149,9 @@ class UsuarioEstadoTest {
                 () -> assertFalse(usuario.puedeComprar()),
                 () -> assertFalse(usuario.puedeVender(true)),
                 () -> assertEquals(1, usuario.eventosPendientes().size()),
-                () -> assertTrue(usuario.eventosPendientes().get(0) instanceof UsuarioBloqueado),
+                () -> assertTrue(usuario.eventosPendientes().getFirst() instanceof UsuarioBloqueado),
                 () -> assertEquals("Orden de autoridad",
-                        ((UsuarioBloqueado) usuario.eventosPendientes().get(0)).motivo()));
+                        ((UsuarioBloqueado) usuario.eventosPendientes().getFirst()).motivo()));
     }
 
     @Test
@@ -165,7 +165,7 @@ class UsuarioEstadoTest {
                 () -> assertEquals(EstadoUsuario.BLOQUEADO, usuario.estado()),
                 () -> assertEquals("Registro con datos falsos", usuario.bloqueoMotivo().orElseThrow()),
                 () -> assertFalse(usuario.puedeIniciarSesion()),
-                () -> assertTrue(usuario.eventosPendientes().get(0) instanceof UsuarioBloqueado));
+                () -> assertTrue(usuario.eventosPendientes().getFirst() instanceof UsuarioBloqueado));
     }
 
     @Test

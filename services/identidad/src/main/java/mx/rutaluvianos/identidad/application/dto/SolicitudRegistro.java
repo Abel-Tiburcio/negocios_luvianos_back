@@ -22,8 +22,7 @@ public record SolicitudRegistro(String nombre,
     /** Sin nombre, sin contrasena y con los datos personales enmascarados (docs/50 §14). */
     @Override
     public String toString() {
-        return "SolicitudRegistro[correo=" + Enmascarador.correo(correo)
-                + ", telefono=" + Enmascarador.telefono(telefono)
-                + ", contrasena=oculta]";
+        return "SolicitudRegistro[correo=%s, telefono=%s, contrasena=%s]"
+                .formatted(Enmascarador.correo(correo), Enmascarador.telefono(telefono), "oculta");
     }
 }

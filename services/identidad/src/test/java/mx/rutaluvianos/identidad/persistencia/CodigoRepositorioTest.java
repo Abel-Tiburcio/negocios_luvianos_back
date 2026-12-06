@@ -457,9 +457,10 @@ class CodigoRepositorioTest {
 
     private static int contarUsados(UsuarioId usuarioId, TipoCodigo tipo) throws SQLException {
         try (Connection conexion = conectar();
-             PreparedStatement sentencia = conexion.prepareStatement(
-                     "SELECT count(*) FROM identidad.codigo_acceso "
-                             + "WHERE usuario_id = ? AND tipo = ? AND usado_en IS NOT NULL")) {
+             PreparedStatement sentencia = conexion.prepareStatement("""
+                     SELECT count(*) FROM identidad.codigo_acceso
+                     WHERE usuario_id = ? AND tipo = ? AND usado_en IS NOT NULL
+                     """)) {
             sentencia.setObject(1, usuarioId.valor());
             sentencia.setString(2, tipo.name());
             try (ResultSet filas = sentencia.executeQuery()) {

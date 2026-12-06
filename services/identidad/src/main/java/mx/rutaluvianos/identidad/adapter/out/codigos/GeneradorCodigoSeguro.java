@@ -1,6 +1,7 @@
 package mx.rutaluvianos.identidad.adapter.out.codigos;
 
 import java.security.SecureRandom;
+import java.util.Locale;
 
 import org.springframework.stereotype.Component;
 
@@ -22,6 +23,6 @@ public class GeneradorCodigoSeguro implements GeneradorCodigo {
 
     @Override
     public String generar() {
-        return String.format("%06d", azar.nextInt(LIMITE));
+        return String.format(Locale.ROOT, "%06d", azar.nextInt(LIMITE));
     }
 }

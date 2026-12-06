@@ -53,9 +53,9 @@ public record SolicitudDeRegistro(
     /** Sin contraseña y con los datos personales enmascarados (docs/50 §14). */
     @Override
     public String toString() {
-        return "SolicitudDeRegistro[nombre=oculto, apellidos=oculto, correo="
-                + Enmascarador.correo(correo)
-                + ", telefono=" + Enmascarador.telefono(telefono)
-                + ", contrasena oculta, aceptaMarketing=" + aceptaMarketing + "]";
+        return """
+                SolicitudDeRegistro[nombre=oculto, apellidos=oculto, correo=%s, telefono=%s, \
+                contrasena oculta, aceptaMarketing=%s]""".formatted(Enmascarador.correo(correo),
+                        Enmascarador.telefono(telefono), aceptaMarketing);
     }
 }

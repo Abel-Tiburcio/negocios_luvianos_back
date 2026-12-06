@@ -28,16 +28,19 @@ import mx.rutaluvianos.identidad.domain.error.ConcurrenciaEnConflicto;
 @Repository
 public class RepositorioCodigosJpa implements RepositorioCodigos {
 
-    private static final String BUSCAR_VIGENTE =
-            "SELECT c FROM CodigoAccesoJpa c "
-                    + "WHERE c.usuarioId = :usuarioId AND c.tipo = :tipo AND c.usadoEn IS NULL "
-                    + "ORDER BY c.creadoEn DESC";
-    private static final String INVALIDAR_ANTERIORES =
-            "UPDATE CodigoAccesoJpa c SET c.usadoEn = :ahora, c.version = c.version + 1 "
-                    + "WHERE c.usuarioId = :usuarioId AND c.tipo = :tipo AND c.usadoEn IS NULL";
-    private static final String CONTAR_ENVIADOS =
-            "SELECT COUNT(c) FROM CodigoAccesoJpa c "
-                    + "WHERE c.usuarioId = :usuarioId AND c.tipo = :tipo AND c.creadoEn >= :desde";
+    private static final String BUSCAR_VIGENTE = """
+            SELECT c FROM CodigoAccesoJpa c
+            WHERE c.usuarioId = :usuarioId AND c.tipo = :tipo AND c.usadoEn IS NULL
+            ORDER BY c.creadoEn DESC
+            """;
+    private static final String INVALIDAR_ANTERIORES = """
+            UPDATE CodigoAccesoJpa c SET c.usadoEn = :ahora, c.version = c.version + 1
+            WHERE c.usuarioId = :usuarioId AND c.tipo = :tipo AND c.usadoEn IS NULL
+            """;
+    private static final String CONTAR_ENVIADOS = """
+            SELECT COUNT(c) FROM CodigoAccesoJpa c
+            WHERE c.usuarioId = :usuarioId AND c.tipo = :tipo AND c.creadoEn >= :desde
+            """;
 
     private final MapeadorCodigoAcceso mapeador = new MapeadorCodigoAcceso();
 

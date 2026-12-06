@@ -117,7 +117,7 @@ class RegistrarUsuarioTest {
         ContextoDePrueba contexto = new ContextoDePrueba();
 
         UsuarioCreado creado = contexto.registrar();
-        EnviadorCodigoFalso.Envio envio = contexto.enviador.porCorreo().get(0);
+        EnviadorCodigoFalso.Envio envio = contexto.enviador.porCorreo().getFirst();
         CodigoAcceso codigo = contexto.codigos
                 .buscarVigente(creado.id(), TipoCodigo.VERIFICAR_CORREO)
                 .orElseThrow();
@@ -141,7 +141,7 @@ class RegistrarUsuarioTest {
         List<String> rastro = new ArrayList<>();
         PublicadorEventos vigilante = eventos -> {
             boolean yaGuardado = contexto.usuarios.existeCorreo(new Correo(ContextoDePrueba.CORREO));
-            rastro.add(yaGuardado + ":" + eventos.get(0).getClass().getSimpleName());
+            rastro.add(yaGuardado + ":" + eventos.getFirst().getClass().getSimpleName());
         };
 
         contexto.registrarCon(vigilante).ejecutar(contexto.solicitud());

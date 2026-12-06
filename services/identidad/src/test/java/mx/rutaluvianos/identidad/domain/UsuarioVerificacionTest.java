@@ -30,7 +30,7 @@ class UsuarioVerificacionTest {
         assertAll(
                 () -> assertTrue(usuario.estaCorreoVerificado()),
                 () -> assertEquals(AHORA.plusSeconds(30), usuario.correoVerificadoEn().orElseThrow()),
-                () -> assertTrue(usuario.tomarEventos().get(0) instanceof CorreoVerificado));
+                () -> assertTrue(usuario.tomarEventos().getFirst() instanceof CorreoVerificado));
     }
 
     @Test
@@ -57,7 +57,7 @@ class UsuarioVerificacionTest {
         assertAll(
                 () -> assertTrue(usuario.estaTelefonoConfirmado()),
                 () -> assertEquals(AHORA.plusSeconds(10), usuario.telefonoVerificadoEn().orElseThrow()),
-                () -> assertTrue(usuario.tomarEventos().get(0) instanceof TelefonoConfirmado));
+                () -> assertTrue(usuario.tomarEventos().getFirst() instanceof TelefonoConfirmado));
     }
 
     @Test

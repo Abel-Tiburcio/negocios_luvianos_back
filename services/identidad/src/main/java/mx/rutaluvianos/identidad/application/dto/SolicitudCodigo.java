@@ -16,7 +16,7 @@ public record SolicitudCodigo(String identificador, TipoCodigo tipo) {
 
     @Override
     public String toString() {
-        return "SolicitudCodigo[identificador=" + Enmascarador.identificador(identificador)
-                + ", tipo=" + tipo + "]";
+        return "SolicitudCodigo[identificador=%s, tipo=%s]"
+                .formatted(Enmascarador.identificador(identificador), tipo);
     }
 }
