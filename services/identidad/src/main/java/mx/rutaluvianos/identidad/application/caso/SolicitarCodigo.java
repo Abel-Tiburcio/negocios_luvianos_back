@@ -1,0 +1,176 @@
+package mx.rutaluvianos.identidad.application.caso;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Objects;
+import java.util.Optional;
+
+import mx.rutaluvianos.identidad.application.dto.CanalEnvio;
+import mx.rutaluvianos.identidad.application.dto.CodigoEnviado;
+import mx.rutaluvianos.identidad.application.dto.SolicitudCodigo;
+import mx.rutaluvianos.identidad.application.port.EnviadorCodigo;
+import mx.rutaluvianos.identidad.application.port.GeneradorCodigo;
+import mx.rutaluvianos.identidad.application.port.Reloj;
+import mx.rutaluvianos.identidad.application.port.RepositorioCodigos;
+import mx.rutaluvianos.identidad.application.port.RepositorioUsuarios;
+import mx.rutaluvianos.identidad.application.port.ServicioHash;
+import mx.rutaluvianos.identidad.domain.CodigoAcceso;
+import mx.rutaluvianos.identidad.domain.CodigoId;
+import mx.rutaluvianos.identidad.domain.Correo;
+import mx.rutaluvianos.identidad.domain.EstadoUsuario;
+import mx.rutaluvianos.identidad.domain.LimiteDeEnvios;
+import mx.rutaluvianos.identidad.domain.Telefono;
+import mx.rutaluvianos.identidad.domain.TipoCodigo;
+import mx.rutaluvianos.identidad.domain.Usuario;
+import mx.rutaluvianos.identidad.domain.UsuarioId;
+import mx.rutaluvianos.identidad.domain.error.CodigoInvalido;
+import mx.rutaluvianos.identidad.domain.error.CorreoInvalido;
+import mx.rutaluvianos.identidad.domain.error.CuentaBloqueada;
+import mx.rutaluvianos.identidad.domain.error.TelefonoInvalido;
+
+/**
+ * Manda un codigo nuevo cuando la persona lo pide (docs/54 seccion 6.9, decision 134 = B).
+ *
+ * <p>Un solo caso de uso para los cinco reenvios: confirmar el telefono (SMS), repetir el correo,
+ * entrar sin contrasena y recuperar la contrasena. El tipo decide que codigo se crea y el canal lo
+ * decide el tipo (docs/54 seccion 6.9.2).</p>
+ *
+ * <p><strong>No revela quien esta registrado:</strong> una cuenta inexistente, un dato ilegible y
+ * una cuenta dada de baja reciben la misma respuesta que un envio real, sin mandar nada.</p>
+ *
+ * <p>Coordina; las reglas las ponen el dominio ({@link LimiteDeEnvios}, {@link CodigoAcceso}) y los
+ * objetos de valor. No lee el reloj del sistema ni habla con la base: todo pasa por puertos.</p>
+ */
+public final class SolicitarCodigo {
+
+    /** Mensaje de docs/50 seccion 8 para una cuenta bloqueada. */
+    private static final String MENSAJE_CUENTA_BLOQUEADA = "Tu cuenta está bloqueada. Escríbenos";
+
+    private final RepositorioUsuarios usuarios;
+    private final RepositorioCodigos codigos;
+    private final ServicioHash servicioHash;
+    private final EnviadorCodigo enviador;
+    private final Reloj reloj;
+    private final GeneradorCodigo generadorCodigo;
+
+    public SolicitarCodigo(RepositorioUsuarios usuarios,
+                           RepositorioCodigos codigos,
+                           ServicioHash servicioHash,
+                           EnviadorCodigo enviador,
+                           Reloj reloj,
+                           GeneradorCodigo generadorCodigo) {
+        this.usuarios = Objects.requireNonNull(usuarios, "El repositorio de usuarios es obligatorio");
+        this.codigos = Objects.requireNonNull(codigos, "El repositorio de códigos es obligatorio");
+        this.servicioHash = Objects.requireNonNull(servicioHash, "El servicio de hash es obligatorio");
+        this.enviador = Objects.requireNonNull(enviador, "El enviador de códigos es obligatorio");
+        this.reloj = Objects.requireNonNull(reloj, "El reloj es obligatorio");
+        this.generadorCodigo = Objects.requireNonNull(generadorCodigo,
+                "El generador de códigos es obligatorio");
+    }
+
+    public CodigoEnviado ejecutar(SolicitudCodigo solicitud) {
+        Objects.requireNonNull(solicitud, "La solicitud de código es obligatoria");
+        TipoCodigo tipo = tipoQueSePuedePedir(solicitud.tipo());
+        CanalEnvio canal = canalDe(tipo);
+        Instant ahora = reloj.ahora();
+
+        // 1 y 2. Sin cuenta, de baja o con un dato ilegible: misma respuesta, no se manda nada.
+        Optional<Usuario> encontrado = buscar(solicitud.identificador());
+        if (encontrado.isEmpty()) {
+            return respuestaNeutra(canal);
+        }
+        Usuario usuario = encontrado.get();
+        if (usuario.estado() == EstadoUsuario.BLOQUEADO) {
+            throw new CuentaBloqueada(MENSAJE_CUENTA_BLOQUEADA);
+        }
+        if (usuario.estado() == EstadoUsuario.BAJA) {
+            return respuestaNeutra(canal);
+        }
+
+        // 3. El limite es regla de negocio: lo decide la politica del dominio.
+        int enLaUltimaHora = enviadosDesde(usuario.id(), tipo, ahora, LimiteDeEnvios.VENTANA_POR_HORA);
+        int enLasUltimas24h = enviadosDesde(usuario.id(), tipo, ahora, LimiteDeEnvios.VENTANA_POR_DIA);
+        LimiteDeEnvios.puedeEnviar(enLaUltimaHora, enLasUltimas24h);
+
+        // 4 a 6. Los codigos viejos dejan de servir y se guarda el nuevo, ya hasheado.
+        String codigoEnClaro = crearYGuardar(usuario.id(), tipo, ahora);
+
+        // 7. El codigo en claro solo viaja al enviador; nunca se persiste.
+        enviar(canal, usuario, codigoEnClaro);
+
+        return new CodigoEnviado(true, canal,
+                Math.max(0, LimiteDeEnvios.MAXIMO_POR_HORA - (enLaUltimaHora + 1)));
+    }
+
+    /**
+     * Solo los cuatro tipos de la seccion 6.9.2. El codigo del dueno ({@code AUTORIZAR_ACCESO})
+     * tiene su propio camino con segundo factor (docs/43 seccion 5): no se pide por aqui.
+     */
+    private static TipoCodigo tipoQueSePuedePedir(TipoCodigo tipo) {
+        if (tipo == null || tipo == TipoCodigo.AUTORIZAR_ACCESO) {
+            throw new CodigoInvalido();
+        }
+        return tipo;
+    }
+
+    /** El canal lo decide el tipo (docs/54 seccion 6.9.2): el telefono va por SMS, el resto por correo. */
+    private static CanalEnvio canalDe(TipoCodigo tipo) {
+        return tipo == TipoCodigo.VERIFICAR_TELEFONO ? CanalEnvio.SMS : CanalEnvio.CORREO;
+    }
+
+    /**
+     * Busca a la persona por el identificador que escribio: con arroba es correo, si no telefono.
+     *
+     * <p>Un texto que no puede ser ni correo ni telefono se trata como cuenta inexistente, para
+     * responder igual que si existiera: el formato no debe delatar nada.</p>
+     */
+    private Optional<Usuario> buscar(String identificador) {
+        String limpio = identificador == null ? "" : identificador.trim();
+        if (limpio.isEmpty()) {
+            return Optional.empty();
+        }
+        try {
+            if (limpio.contains("@")) {
+                return usuarios.buscarPorCorreo(new Correo(limpio));
+            }
+            return usuarios.buscarPorTelefono(new Telefono(limpio));
+        } catch (CorreoInvalido | TelefonoInvalido datoIlegible) {
+            return Optional.empty();
+        }
+    }
+
+    /** Cuantos codigos de ese tipo salieron en la ventana que termina en {@code ahora}. */
+    private int enviadosDesde(UsuarioId usuarioId, TipoCodigo tipo, Instant ahora, Duration ventana) {
+        return codigos.contarEnviados(usuarioId, tipo, ahora.minus(ventana));
+    }
+
+    /** Pasos 4 a 6: invalida los anteriores, genera el codigo y guarda solo su hash. */
+    private String crearYGuardar(UsuarioId usuarioId, TipoCodigo tipo, Instant ahora) {
+        codigos.invalidarAnteriores(usuarioId, tipo, ahora);
+        String codigoEnClaro = generadorCodigo.generar();
+        codigos.guardar(CodigoAcceso.generar(
+                CodigoId.generar(),
+                usuarioId,
+                tipo,
+                servicioHash.hash(codigoEnClaro),
+                ahora));
+        return codigoEnClaro;
+    }
+
+    /** Paso 7: el destino sale del usuario, no del texto que se escribio. */
+    private void enviar(CanalEnvio canal, Usuario usuario, String codigoEnClaro) {
+        if (canal == CanalEnvio.SMS) {
+            enviador.enviarPorSms(usuario.telefono(), codigoEnClaro);
+        } else {
+            enviador.enviarPorCorreo(usuario.correo(), codigoEnClaro);
+        }
+    }
+
+    /**
+     * La respuesta de las cuentas que no deben saber que no existen: igual que un primer envio
+     * (uno de los tres de la hora ya usado), pero sin crear ni mandar nada.
+     */
+    private static CodigoEnviado respuestaNeutra(CanalEnvio canal) {
+        return new CodigoEnviado(true, canal, LimiteDeEnvios.MAXIMO_POR_HORA - 1);
+    }
+}

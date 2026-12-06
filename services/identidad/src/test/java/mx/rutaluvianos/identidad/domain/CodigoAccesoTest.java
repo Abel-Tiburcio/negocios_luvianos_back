@@ -164,6 +164,107 @@ class CodigoAccesoTest {
                 () -> assertTrue(texto.contains("VERIFICAR_CORREO")));
     }
 
+    @Test
+    @DisplayName("toString no llama \"vigente\" a un código agotado ni a uno usado")
+    void toStringDistingueUsadoAgotadoYVigente() {
+        CodigoAcceso agotado = codigo();
+        for (int intento = 1; intento <= 5; intento++) {
+            assertThrows(CodigoInvalido.class, () -> agotado.validar(HASH_MALO, AHORA));
+        }
+        CodigoAcceso usado = codigo();
+        usado.validar(HASH, AHORA);
+
+        assertAll(
+                () -> assertTrue(agotado.toString().contains("agotado")),
+                () -> assertFalse(agotado.toString().contains("vigente")),
+                () -> assertTrue(usado.toString().contains("usado")),
+                () -> assertFalse(usado.toString().contains("vigente")),
+                () -> assertTrue(codigo().toString().contains("vigente")));
+    }
+
+    @Test
+    @DisplayName("estado distingue el vencido del vigente, y respeta usado y agotado")
+    void estadoDistingueLosCuatroEstados() {
+        Instant vencimiento = AHORA.plus(Duration.ofHours(24));
+        CodigoAcceso usado = codigo();
+        usado.validar(HASH, AHORA);
+        CodigoAcceso agotado = codigo();
+        for (int intento = 1; intento <= 5; intento++) {
+            assertThrows(CodigoInvalido.class, () -> agotado.validar(HASH_MALO, AHORA));
+        }
+
+        assertAll(
+                () -> assertEquals("vigente", codigo().estado(vencimiento.minusSeconds(1))),
+                () -> assertEquals("vencido", codigo().estado(vencimiento)),
+                () -> assertEquals("usado", usado.estado(vencimiento)),
+                () -> assertEquals("agotado", agotado.estado(vencimiento)));
+    }
+
+    @Test
+    @DisplayName("reconstruir rechaza una fila con el hash nulo o en blanco")
+    void reconstruirRechazaHashVacio() {
+        Instant expiraEn = AHORA.plus(Duration.ofHours(1));
+
+        assertAll(
+                () -> assertThrows(CodigoInvalido.class,
+                        () -> reconstruir(null, expiraEn, null, 0)),
+                () -> assertThrows(CodigoInvalido.class,
+                        () -> reconstruir("", expiraEn, null, 0)),
+                () -> assertThrows(CodigoInvalido.class,
+                        () -> reconstruir("   ", expiraEn, null, 0)));
+    }
+
+    @Test
+    @DisplayName("reconstruir rechaza un vencimiento nulo, anterior o igual a la creación")
+    void reconstruirRechazaVencimientoImposible() {
+        assertAll(
+                () -> assertThrows(CodigoInvalido.class,
+                        () -> reconstruir(HASH, null, null, 0)),
+                () -> assertThrows(CodigoInvalido.class,
+                        () -> reconstruir(HASH, AHORA.minusSeconds(1), null, 0)),
+                () -> assertThrows(CodigoInvalido.class,
+                        () -> reconstruir(HASH, AHORA, null, 0)));
+    }
+
+    @Test
+    @DisplayName("reconstruir rechaza intentos negativos")
+    void reconstruirRechazaIntentosNegativos() {
+        assertThrows(CodigoInvalido.class,
+                () -> reconstruir(HASH, AHORA.plus(Duration.ofHours(1)), null, -1));
+    }
+
+    @Test
+    @DisplayName("reconstruir rechaza un uso anterior a la creación del código")
+    void reconstruirRechazaUsoAnteriorALaCreacion() {
+        assertAll(
+                () -> assertThrows(CodigoInvalido.class, () -> reconstruir(
+                        HASH, AHORA.plus(Duration.ofHours(1)), AHORA.minusSeconds(1), 0)),
+                () -> assertEquals(AHORA, reconstruir(
+                        HASH, AHORA.plus(Duration.ofHours(1)), AHORA, 0)
+                        .usadoEn()
+                        .orElseThrow()));
+    }
+
+    @Test
+    @DisplayName("reconstruir acepta una fila válida tal como está en la base")
+    void reconstruirAceptaUnaFilaValida() {
+        Instant expiraEn = AHORA.plus(Duration.ofHours(1));
+
+        CodigoAcceso codigo = reconstruir(HASH, expiraEn, null, 3);
+
+        assertAll(
+                () -> assertEquals(HASH, codigo.hash()),
+                () -> assertEquals(expiraEn, codigo.expiraEn()),
+                () -> assertEquals(3, codigo.intentos()),
+                () -> assertEquals(2, codigo.intentosRestantes()),
+                () -> assertEquals(AHORA, codigo.creadoEn()));
+    }
+
+    private static CodigoAcceso reconstruir(String hash, Instant expiraEn, Instant usadoEn, int intentos) {
+        return CodigoAcceso.reconstruir(CodigoId.generar(), UsuarioId.generar(),
+                TipoCodigo.VERIFICAR_CORREO, hash, expiraEn, usadoEn, intentos, AHORA);
+    }
+
     private static CodigoAcceso codigo(TipoCodigo tipo) {
         return CodigoAcceso.generar(CodigoId.generar(), UsuarioId.generar(), tipo, HASH, AHORA);
     }

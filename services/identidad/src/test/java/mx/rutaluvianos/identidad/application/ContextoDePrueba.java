@@ -5,6 +5,7 @@ import java.time.LocalDate;
 
 import mx.rutaluvianos.identidad.application.caso.ConfirmarTelefono;
 import mx.rutaluvianos.identidad.application.caso.RegistrarUsuario;
+import mx.rutaluvianos.identidad.application.caso.SolicitarCodigo;
 import mx.rutaluvianos.identidad.application.caso.VerificarCorreo;
 import mx.rutaluvianos.identidad.application.dto.SolicitudRegistro;
 import mx.rutaluvianos.identidad.application.dto.UsuarioCreado;
@@ -56,6 +57,10 @@ final class ContextoDePrueba {
 
     ConfirmarTelefono confirmarTelefono() {
         return new ConfirmarTelefono(usuarios, codigos, servicioHash, reloj, publicador);
+    }
+
+    SolicitarCodigo solicitarCodigo() {
+        return new SolicitarCodigo(usuarios, codigos, servicioHash, enviador, reloj, generadorCodigo);
     }
 
     SolicitudRegistro solicitud() {

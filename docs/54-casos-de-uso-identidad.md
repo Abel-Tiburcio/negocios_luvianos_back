@@ -215,7 +215,7 @@ sabe cuándo vence · cuenta los intentos fallidos · se marca usado · **nunca 
 
 | Campo | Tipo | Regla |
 |---|---|---|
-| `id` | `CodigoId` (UUID) | Lo genera `GeneradorId` |
+| `id` | `CodigoId` (UUID) | Lo genera **`CodigoId.generar()`** (mismo patrón que `UsuarioId`; el puerto `GeneradorId` solo devuelve `UsuarioId`) |
 | `usuarioId` | `UsuarioId` | A quién pertenece |
 | `tipo` | `TipoCodigo` | `LOGIN`, `VERIFICAR_CORREO`, `VERIFICAR_TELEFONO`, `RECUPERAR`, `AUTORIZAR_ACCESO` |
 | `hash` | `String` | **Hash** del código, nunca el código |
@@ -241,7 +241,7 @@ sabe cuándo vence · cuenta los intentos fallidos · se marca usado · **nunca 
 | Método | Qué hace | Errores que lanza |
 |---|---|---|
 | `generar(CodigoId id, UsuarioId usuarioId, TipoCodigo tipo, String hash, Instant ahora)` (estático) | Crea el código y calcula su vencimiento | `CodigoInvalido` si el hash viene vacío o el tipo es nulo |
-| `reconstruir(...)` (estático) | Arma el código **desde la base**, con su `intentos`, `usadoEn` y fechas | `CodigoInvalido` si los datos guardados no tienen sentido |
+| `reconstruir(...)` (estático) | Arma el código **desde la base**, con su `intentos`, `usadoEn` y fechas | `CodigoInvalido` si: hash nulo o en blanco · `expiraEn` nulo o **anterior o igual a `creadoEn`** · `intentos` negativo · `usadoEn` anterior a `creadoEn` |
 | `validar(String hashRecibido, Instant ahora)` | Comprueba todo y lo marca usado si es correcto | `CodigoVencido`, `CodigoAgotado`, `CodigoYaUsado`, `CodigoInvalido` |
 | `estaVigente(Instant ahora)` | Solo consulta (no cambia nada) | — |
 | `intentosRestantes()` | Para mostrar "te quedan 3 intentos" | — |
@@ -306,7 +306,9 @@ El mismo agregado resuelve, sin duplicar reglas:
 | Verificar correo al registrarse | `VERIFICAR_CORREO` |
 | Confirmar teléfono | `VERIFICAR_TELEFONO` |
 | Recuperar contraseña | `RECUPERAR` |
-| Código del dueño para que el admin vea datos sensibles | `AUTORIZAR_ACCESO` |## 6.9 Código del teléfono: caso de uso `SolicitarCodigo` ✅ (decisión 134 = **B**)
+| Código del dueño para que el admin vea datos sensibles | `AUTORIZAR_ACCESO` |
+
+## 6.9 Código del teléfono: caso de uso `SolicitarCodigo` ✅ (decisión 134 = **B**)
 
 **Decidido por el dueño el 05-12-2026: opción B.** Al registrarse **solo se manda el código del correo**.
 El del teléfono (SMS) se manda **cuando la persona lo pide**, con un caso de uso propio y reutilizable.
@@ -329,7 +331,7 @@ el tipo (`VERIFICAR_TELEFONO` → SMS; el resto → correo).
 
 | Dato | Regla |
 |---|---|
-| Usuario | Por id o por correo/teléfono |
+| Usuario | **Correo o teléfono** (si trae `@` se trata como correo; si no, como teléfono). Buscar por id requiere `buscarPorId`, que el puerto aún no tiene — se añadirá en la entrega 2 |
 | `tipo` | `VERIFICAR_CORREO`, `VERIFICAR_TELEFONO`, `LOGIN`, `RECUPERAR` |
 
 **Pasos**
@@ -352,11 +354,27 @@ el tipo (`VERIFICAR_TELEFONO` → SMS; el resto → correo).
 | 24 horas | **10 códigos** por usuario y tipo | `DemasiadosEnvios` ("inténtalo mañana") |
 | Por IP | 20 por hora | Se corta en el gateway (no en este caso de uso) |
 
-**Por qué:** un SMS cuesta dinero y cada envío se puede usar para molestar a alguien. El límite vive en el
-caso de uso (regla de negocio), no en el adaptador.
+**Por qué:** un SMS cuesta dinero y cada envío se puede usar para molestar a alguien.
 
-**Necesita un puerto nuevo:** `RepositorioEnviosCodigo` (contar cuántos se mandaron en la última hora y en
-las últimas 24 h). *No* se guarda en memoria: se cuenta desde la tabla `codigo_acceso` con `creado_en`.
+**Dónde vive el límite (corrección del revisor, 05-12-2026):** en el **dominio**, no en el caso de uso.
+La §1 de este documento dice que un caso de uso no tiene lógica de negocio propia, y un límite **es** una regla
+de negocio. Se implementa como política `LimiteDeEnvios` en `domain/` (ver §6.9.6); el caso de uso solo le
+pregunta "¿puede enviar?" y obedece.
+
+**Cómo se cuenta:** con un método más en el puerto que ya existe — `RepositorioCodigos.contarEnviados(
+UsuarioId, TipoCodigo, Instant desde)` — así no se inventa otro puerto. El adaptador lo resuelve contando
+filas de `codigo_acceso` por `creado_en`.
+
+### 6.9.6 La política `LimiteDeEnvios` (dominio)
+
+| Método | Qué hace |
+|---|---|
+| `puedeEnviar(int enLaUltimaHora, int enLasUltimas24h)` | Devuelve `true` o lanza `DemasiadosEnvios` con el tiempo de espera en el mensaje |
+| Constantes | 3 por hora · 10 por día · (la de IP la aplica el gateway, no esto) |
+
+**Por qué una clase y no dos números sueltos:** cuando quieras cambiar el límite (o poner uno distinto para
+usuarios nuevos) se cambia **en un solo lugar** y queda auditado. Es la misma razón por la que los umbrales
+de nivel no viven en el código de los casos de uso.
 
 ### 6.9.4 Error nuevo
 

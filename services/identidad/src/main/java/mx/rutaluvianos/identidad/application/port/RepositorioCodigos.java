@@ -21,4 +21,12 @@ public interface RepositorioCodigos {
 
     /** Al pedir uno nuevo, los anteriores dejan de servir: si no, habria varios validos a la vez. */
     void invalidarAnteriores(UsuarioId usuarioId, TipoCodigo tipo, Instant ahora);
+
+    /**
+     * Cuantos codigos de ese usuario y tipo se crearon a partir de {@code desde}, contando tambien
+     * los ya usados o invalidados. Es la cuenta que necesita la politica {@code LimiteDeEnvios}
+     * para saber si se puede mandar otro (docs/54 seccion 6.9.3); el adaptador la resuelve contando
+     * filas de {@code codigo_acceso} por {@code creado_en}.
+     */
+    int contarEnviados(UsuarioId usuarioId, TipoCodigo tipo, Instant desde);
 }

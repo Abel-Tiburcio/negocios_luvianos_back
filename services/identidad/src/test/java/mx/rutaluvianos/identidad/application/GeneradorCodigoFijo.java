@@ -7,14 +7,8 @@ final class GeneradorCodigoFijo implements GeneradorCodigo {
 
     static final String CODIGO = "123456";
 
-    private String codigo = CODIGO;
-
     @Override
     public String generar() {
-        return codigo;
-    }
-
-    void cambiar(String nuevo) {
-        codigo = nuevo;
+        return CODIGO;
     }
 }

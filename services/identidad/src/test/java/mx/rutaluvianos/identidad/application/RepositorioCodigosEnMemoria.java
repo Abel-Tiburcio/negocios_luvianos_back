@@ -17,6 +17,10 @@ import mx.rutaluvianos.identidad.domain.UsuarioId;
  * <p>Guarda y entrega <strong>copias</strong> (con {@code CodigoAcceso.reconstruir}), igual que una
  * base de datos: si el caso de uso no llama a {@code guardar}, el intento fallido se pierde y la
  * prueba lo nota. Asi se comprueba de verdad la regla de los 5 intentos.</p>
+ *
+ * <p>Igual que la tabla {@code codigo_acceso}, <strong>no borra filas</strong>: invalidar un codigo
+ * solo le pone fecha de uso. Por eso {@code contarEnviados} sigue viendo todos los envios de la
+ * ventana, que es lo que necesita el limite anti-spam.</p>
  */
 final class RepositorioCodigosEnMemoria implements RepositorioCodigos {
 
@@ -45,16 +49,41 @@ final class RepositorioCodigosEnMemoria implements RepositorioCodigos {
 
     @Override
     public void invalidarAnteriores(UsuarioId usuarioId, TipoCodigo tipo, Instant ahora) {
-        // El adaptador real lo resuelve con un UPDATE de usado_en; aqui se descartan.
-        guardados.removeIf(codigo -> codigo.usuarioId().equals(usuarioId)
-                && codigo.tipo() == tipo
-                && codigo.usadoEn().isEmpty());
+        // El adaptador real lo resuelve con un UPDATE de usado_en; aqui se imita igual.
+        for (int posicion = 0; posicion < guardados.size(); posicion++) {
+            CodigoAcceso codigo = guardados.get(posicion);
+            if (codigo.usuarioId().equals(usuarioId) && codigo.tipo() == tipo
+                    && codigo.usadoEn().isEmpty()) {
+                guardados.set(posicion, CodigoAcceso.reconstruir(
+                        codigo.id(),
+                        codigo.usuarioId(),
+                        codigo.tipo(),
+                        codigo.hash(),
+                        codigo.expiraEn(),
+                        ahora,
+                        codigo.intentos(),
+                        codigo.creadoEn()));
+            }
+        }
         invalidaciones++;
+    }
+
+    @Override
+    public int contarEnviados(UsuarioId usuarioId, TipoCodigo tipo, Instant desde) {
+        return (int) guardados.stream()
+                .filter(codigo -> codigo.usuarioId().equals(usuarioId) && codigo.tipo() == tipo)
+                .filter(codigo -> !codigo.creadoEn().isBefore(desde))
+                .count();
     }
 
     /** No es parte del puerto: cuenta cuantas veces se pidio invalidar (paso 7 de CU-01). */
     int invalidaciones() {
         return invalidaciones;
+    }
+
+    /** No es parte del puerto: cuantas filas quedaron guardadas en total. */
+    int cuantos() {
+        return guardados.size();
     }
 
     private static CodigoAcceso copia(CodigoAcceso codigo) {

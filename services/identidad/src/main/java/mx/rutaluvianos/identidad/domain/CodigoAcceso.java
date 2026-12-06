@@ -24,6 +24,12 @@ public final class CodigoAcceso {
     /** Mas de 5 fallos anulan el codigo: asi la fuerza bruta se agota en 5 tiros (docs/54 seccion 6.3). */
     private static final int INTENTOS_MAXIMOS = 5;
 
+    /** Los cuatro estados con los que se habla de un codigo (docs/54 seccion 6.4). */
+    private static final String USADO = "usado";
+    private static final String AGOTADO = "agotado";
+    private static final String VENCIDO = "vencido";
+    private static final String VIGENTE = "vigente";
+
     private final CodigoId id;
     private final UsuarioId usuarioId;
     private final TipoCodigo tipo;
@@ -81,6 +87,10 @@ public final class CodigoAcceso {
      * <p>Lo necesita el adaptador de {@code RepositorioCodigos}: sin este factory tendria que usar
      * reflexion para armar la fila de {@code codigo_acceso} (docs/39 seccion 4.2). Igual que
      * {@link Usuario#reconstruir}, no emite ni cambia nada.</p>
+     *
+     * <p>Aunque venga de la base, revisa que la fila tenga sentido: un hash vacio, un vencimiento
+     * que no es posterior a la creacion, intentos negativos o un uso anterior a la creacion son
+     * datos corruptos y se avisan como {@link CodigoInvalido} (docs/54 seccion 6.4).</p>
      */
     public static CodigoAcceso reconstruir(CodigoId id,
                                           UsuarioId usuarioId,
@@ -93,13 +103,21 @@ public final class CodigoAcceso {
         exigir(id, "El identificador del código es obligatorio");
         exigir(usuarioId, "El usuario del código es obligatorio");
         exigir(tipo, "El tipo del código es obligatorio");
-        exigir(hash, "El hash del código es obligatorio");
-        exigir(expiraEn, "El vencimiento del código es obligatorio");
         exigir(creadoEn, "La fecha de creación del código es obligatoria");
-        if (intentos < 0) {
-            throw new IllegalArgumentException("Los intentos del código no pueden ser negativos");
+        String hashLimpio = hash == null ? "" : hash.trim();
+        if (hashLimpio.isEmpty()) {
+            throw new CodigoInvalido();
         }
-        return new CodigoAcceso(id, usuarioId, tipo, hash, expiraEn, usadoEn, intentos, creadoEn);
+        if (expiraEn == null || !expiraEn.isAfter(creadoEn)) {
+            throw new CodigoInvalido();
+        }
+        if (intentos < 0) {
+            throw new CodigoInvalido();
+        }
+        if (usadoEn != null && usadoEn.isBefore(creadoEn)) {
+            throw new CodigoInvalido();
+        }
+        return new CodigoAcceso(id, usuarioId, tipo, hashLimpio, expiraEn, usadoEn, intentos, creadoEn);
     }
 
     /**
@@ -140,6 +158,22 @@ public final class CodigoAcceso {
     /** Para decir "te quedan 3 intentos": nunca baja de cero. */
     public int intentosRestantes() {
         return Math.max(0, INTENTOS_MAXIMOS - intentos);
+    }
+
+    /**
+     * Como esta el codigo en ese instante: {@code usado}, {@code agotado}, {@code vencido} o
+     * {@code vigente}, en ese orden (docs/54 seccion 6.4).
+     *
+     * <p>Hace falta la fecha: sin ella no se puede saber si vencio, y llamar "vigente" a un codigo
+     * vencido es la misma mentira que llamarlo asi cuando ya se agotaron sus intentos.</p>
+     */
+    public String estado(Instant ahora) {
+        exigir(ahora, "La fecha de consulta es obligatoria");
+        String sinVencimiento = estadoSinConsultarLaFecha();
+        if (VIGENTE.equals(sinVencimiento) && !ahora.isBefore(expiraEn)) {
+            return VENCIDO;
+        }
+        return sinVencimiento;
     }
 
     public CodigoId id() {
@@ -194,7 +228,19 @@ public final class CodigoAcceso {
     /** Nunca incluye el hash: los logs no llevan el secreto ni su derivado. */
     @Override
     public String toString() {
-        return "CodigoAcceso[" + id + ", " + tipo + ", "
-                + (usadoEn == null ? "vigente" : "usado") + ", intentos=" + intentos + "]";
+        return "CodigoAcceso[" + id + ", " + tipo + ", " + estadoSinConsultarLaFecha()
+                + ", intentos=" + intentos + ", expiraEn=" + expiraEn + "]";
+    }
+
+    /**
+     * Estado que se puede ver sin reloj: {@code usado}, {@code agotado} o {@code vigente}.
+     * El "vigente" solo dice que no se uso ni se agoto; para saber si ademas vencio hace falta
+     * {@link #estado(Instant)}, por eso el vencimiento se imprime al lado en {@code toString}.
+     */
+    private String estadoSinConsultarLaFecha() {
+        if (usadoEn != null) {
+            return USADO;
+        }
+        return intentos >= INTENTOS_MAXIMOS ? AGOTADO : VIGENTE;
     }
 }
