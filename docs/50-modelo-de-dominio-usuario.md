@@ -206,6 +206,7 @@ números los recibe.
 | `Reloj` | Obtener "ahora" | Adaptador de tiempo (para poder probar sin esperar) |
 | `GeneradorId` | Crear `UsuarioId` | UUID |
 | `PublicadorEventos` | Publicar eventos al outbox | Adaptador de eventos |
+| `RepositorioCodigos` ✅ | `buscarVigente`, `guardar`, `invalidarAnteriores` para los códigos de 6 dígitos (decisión 133 = A, `docs/54` §6) | Adaptador de persistencia (tabla `codigo_acceso` de `docs/39` §4.2) |
 
 > **Dónde van los puertos:** en `services/identidad/src/main/java/mx/rutaluvianos/identidad/application/port/`.
 > El dominio los **necesita** pero no los declara: hexagonal pone los puertos en la capa de aplicación.
@@ -267,7 +268,7 @@ Se publican por **outbox** (doc 23 §5): si el servicio que escucha está caído
 
 | Caso de uso | Qué hace | Usa del dominio |
 |---|---|---|
-| `RegistrarUsuario` | Crea la cuenta y manda los dos códigos | `Usuario.registrar` |
+| `RegistrarUsuario` | Crea la cuenta y manda el código del correo | `Usuario.registrar` — ⏳ el del **SMS** espera la decisión 134 (`docs/54` §6.9) |
 | `VerificarCorreo` | Confirma el correo y activa si ya hay teléfono | `verificarCorreo`, `activar` |
 | `ConfirmarTelefono` | Confirma el teléfono y activa si ya hay correo | `confirmarTelefono`, `activar` |
 | `IniciarSesion` | Contraseña o código + bloqueo progresivo | `puedeIniciarSesion` |

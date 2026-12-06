@@ -1,0 +1,200 @@
+package mx.rutaluvianos.identidad.domain;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.Instant;
+import java.util.Objects;
+import java.util.Optional;
+
+import mx.rutaluvianos.identidad.domain.error.CodigoAgotado;
+import mx.rutaluvianos.identidad.domain.error.CodigoInvalido;
+import mx.rutaluvianos.identidad.domain.error.CodigoVencido;
+import mx.rutaluvianos.identidad.domain.error.CodigoYaUsado;
+
+/**
+ * Agregado: un codigo de 6 digitos que se entrego a una persona (docs/54 seccion 6).
+ *
+ * <p>Sabe cuando vence, cuenta los intentos fallidos y se marca usado una sola vez. Nunca guarda
+ * el codigo en claro: solo su hash, que produce {@code ServicioHash} en la capa de aplicacion.</p>
+ *
+ * <p>Como {@link Usuario}, no lee el reloj del sistema: toda operacion recibe el {@link Instant}.</p>
+ */
+public final class CodigoAcceso {
+
+    /** Mas de 5 fallos anulan el codigo: asi la fuerza bruta se agota en 5 tiros (docs/54 seccion 6.3). */
+    private static final int INTENTOS_MAXIMOS = 5;
+
+    private final CodigoId id;
+    private final UsuarioId usuarioId;
+    private final TipoCodigo tipo;
+    private final String hash;
+    private final Instant expiraEn;
+    private final Instant creadoEn;
+    private Instant usadoEn;
+    private int intentos;
+
+    private CodigoAcceso(CodigoId id,
+                         UsuarioId usuarioId,
+                         TipoCodigo tipo,
+                         String hash,
+                         Instant expiraEn,
+                         Instant usadoEn,
+                         int intentos,
+                         Instant creadoEn) {
+        this.id = id;
+        this.usuarioId = usuarioId;
+        this.tipo = tipo;
+        this.hash = hash;
+        this.expiraEn = expiraEn;
+        this.usadoEn = usadoEn;
+        this.intentos = intentos;
+        this.creadoEn = creadoEn;
+    }
+
+    /**
+     * Crea el codigo y calcula su vencimiento segun el tipo (docs/54 secciones 6.3 y 6.4).
+     *
+     * @param hash hash del codigo en claro, nunca el codigo
+     */
+    public static CodigoAcceso generar(CodigoId id,
+                                       UsuarioId usuarioId,
+                                       TipoCodigo tipo,
+                                       String hash,
+                                       Instant ahora) {
+        exigir(id, "El identificador del código es obligatorio");
+        exigir(usuarioId, "El usuario del código es obligatorio");
+        exigir(ahora, "La fecha de creación del código es obligatoria");
+        if (tipo == null) {
+            throw new CodigoInvalido();
+        }
+        String hashLimpio = hash == null ? "" : hash.trim();
+        if (hashLimpio.isEmpty()) {
+            throw new CodigoInvalido();
+        }
+        return new CodigoAcceso(id, usuarioId, tipo, hashLimpio,
+                ahora.plus(tipo.vigencia()), null, 0, ahora);
+    }
+
+    /**
+     * Reconstruye un codigo <strong>desde la base de datos</strong>, sin marcarlo como nuevo.
+     *
+     * <p>Lo necesita el adaptador de {@code RepositorioCodigos}: sin este factory tendria que usar
+     * reflexion para armar la fila de {@code codigo_acceso} (docs/39 seccion 4.2). Igual que
+     * {@link Usuario#reconstruir}, no emite ni cambia nada.</p>
+     */
+    public static CodigoAcceso reconstruir(CodigoId id,
+                                          UsuarioId usuarioId,
+                                          TipoCodigo tipo,
+                                          String hash,
+                                          Instant expiraEn,
+                                          Instant usadoEn,
+                                          int intentos,
+                                          Instant creadoEn) {
+        exigir(id, "El identificador del código es obligatorio");
+        exigir(usuarioId, "El usuario del código es obligatorio");
+        exigir(tipo, "El tipo del código es obligatorio");
+        exigir(hash, "El hash del código es obligatorio");
+        exigir(expiraEn, "El vencimiento del código es obligatorio");
+        exigir(creadoEn, "La fecha de creación del código es obligatoria");
+        if (intentos < 0) {
+            throw new IllegalArgumentException("Los intentos del código no pueden ser negativos");
+        }
+        return new CodigoAcceso(id, usuarioId, tipo, hash, expiraEn, usadoEn, intentos, creadoEn);
+    }
+
+    /**
+     * Comprueba el codigo recibido y lo marca usado si coincide (docs/54 seccion 6.4).
+     *
+     * <p><strong>Regla dura:</strong> un hash que no coincide suma un intento <em>antes</em> de
+     * lanzar el error, para que cinco tiros agoten el codigo. La comparacion usa
+     * {@link MessageDigest#isEqual} para no filtrar por tiempo de respuesta.</p>
+     *
+     * @param hashRecibido hash del codigo que tecleo la persona
+     */
+    public void validar(String hashRecibido, Instant ahora) {
+        exigir(ahora, "La fecha de validación del código es obligatoria");
+        if (usadoEn != null) {
+            throw new CodigoYaUsado();
+        }
+        if (intentos >= INTENTOS_MAXIMOS) {
+            throw new CodigoAgotado();
+        }
+        if (!ahora.isBefore(expiraEn)) {
+            throw new CodigoVencido();
+        }
+        if (!coincide(hashRecibido)) {
+            intentos++;
+            throw new CodigoInvalido();
+        }
+        usadoEn = ahora;
+    }
+
+    /** Solo consulta: sirve un codigo sin usar, sin agotar y antes de su vencimiento. */
+    public boolean estaVigente(Instant ahora) {
+        exigir(ahora, "La fecha de consulta es obligatoria");
+        return usadoEn == null
+                && intentos < INTENTOS_MAXIMOS
+                && ahora.isBefore(expiraEn);
+    }
+
+    /** Para decir "te quedan 3 intentos": nunca baja de cero. */
+    public int intentosRestantes() {
+        return Math.max(0, INTENTOS_MAXIMOS - intentos);
+    }
+
+    public CodigoId id() {
+        return id;
+    }
+
+    public UsuarioId usuarioId() {
+        return usuarioId;
+    }
+
+    public TipoCodigo tipo() {
+        return tipo;
+    }
+
+    public String hash() {
+        return hash;
+    }
+
+    public Instant expiraEn() {
+        return expiraEn;
+    }
+
+    public Optional<Instant> usadoEn() {
+        return Optional.ofNullable(usadoEn);
+    }
+
+    public int intentos() {
+        return intentos;
+    }
+
+    public Instant creadoEn() {
+        return creadoEn;
+    }
+
+    /** Comparacion en tiempo constante; un hash nulo cuenta como no coincidente. */
+    private boolean coincide(String hashRecibido) {
+        if (hashRecibido == null) {
+            return false;
+        }
+        return MessageDigest.isEqual(
+                hash.getBytes(StandardCharsets.UTF_8),
+                hashRecibido.getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** Dato obligatorio ausente: es un error de programacion, no del usuario. */
+    private static void exigir(Object valor, String mensaje) {
+        if (valor == null) {
+            throw new IllegalArgumentException(mensaje);
+        }
+    }
+
+    /** Nunca incluye el hash: los logs no llevan el secreto ni su derivado. */
+    @Override
+    public String toString() {
+        return "CodigoAcceso[" + id + ", " + tipo + ", "
+                + (usadoEn == null ? "vigente" : "usado") + ", intentos=" + intentos + "]";
+    }
+}

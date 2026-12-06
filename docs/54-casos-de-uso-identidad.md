@@ -1,0 +1,309 @@
+# 54 — Casos de uso de `identidad` (capa de aplicación)
+
+> **Alcance: SOLO usuarios.** Nada de negocios, catálogo ni pedidos. Este documento define lo que se
+> implementa en `services/identidad/.../application/`.
+>
+> **Estado:** 🟡 espera visto bueno del dueño (decisión 133 abierta, ver §6).
+
+---
+
+## 1. Qué es un caso de uso (en simple)
+
+Un caso de uso es **una acción completa del sistema**, escrita como una clase con un solo método
+`ejecutar(...)`. Ejemplos: "registrar a una persona", "entrar a la cuenta".
+
+**Qué hace:** coordina. Pide datos, llama a las reglas del dominio, guarda y avisa.
+
+**Qué NO hace:**
+
+| No hace | Por qué |
+|---|---|
+| No valida reglas de negocio | De eso se encargan `Usuario` y los objetos de valor |
+| No habla con la base de datos, ni con Spring, ni con HTTP | Solo conoce **puertos** (interfaces) |
+| No calcula precios ni umbrales | Los umbrales llegan como parámetro |
+| No decide el estado de la cuenta | Lo decide el agregado (`activar()` cuando corresponde) |
+
+**Regla de oro:** un caso de uso **no tiene lógica de negocio propia**; si aparece un `if` que decide
+algo del negocio, ese `if` pertenece al dominio.
+
+---
+
+## 2. Los 5 casos de uso de esta entrega
+
+| # | Caso de uso | Quién lo usa | Qué logra |
+|---|---|---|---|
+| CU-01 | `RegistrarUsuario` | Cualquier persona (comprador, futuro dueño, futuro repartidor) | Crea la cuenta en `PENDIENTE` y manda el código al correo |
+| CU-02 | `VerificarCorreo` | La persona, con el código que recibió | Marca el correo como verificado y **activa** la cuenta si ya están las dos verificaciones |
+| CU-03 | `ConfirmarTelefono` | La persona, con el código que recibió por SMS | Marca el teléfono como confirmado y activa si ya están las dos |
+| CU-04 | `IniciarSesion` | La persona | Comprueba correo + contraseña y decide si puede entrar |
+| CU-05 | `CerrarSesion` | La persona | Invalida la sesión actual |
+
+**Se implementa en dos entregas (para cerrar cada una antes de seguir):**
+
+| Entrega | Casos de uso | Por qué así |
+|---|---|---|
+| **1 (ahora)** | CU-01 `RegistrarUsuario`, CU-02 `VerificarCorreo`, CU-03 `ConfirmarTelefono` | Son el registro completo: crear cuenta → verificar correo → activar |
+| **2 (después)** | CU-04 `IniciarSesion`, CU-05 `CerrarSesion` | Necesitan la **sesión** (tabla `sesion` de `docs/39` §4.1), que es otro agregado con sus reglas |
+
+**Fuera de esta entrega (a propósito):** cambio de contraseña, cambio de correo, baja, suspensión,
+bloqueo, perfiles/roles, segundo factor del admin. Están diseñados en `docs/50` y se implementan después
+sobre el mismo dominio, que ya los tiene.
+
+---
+
+## 3. Detalle de cada caso de uso
+
+### CU-01 `RegistrarUsuario`
+
+**Entrada**
+
+| Dato | Obligatorio | Regla |
+|---|---|---|
+| Nombre y apellidos | Sí | 2–80 caracteres, sin números |
+| Correo | Sí | Formato válido y **no registrado antes** |
+| Teléfono | Sí | México, 10 dígitos, **no registrado antes** |
+| Contraseña | Sí | Mínimo 10 caracteres, no igual al correo ni al teléfono |
+| Fecha de nacimiento | No | Solo se pide al comprar categorías restringidas |
+| Acepta marketing | No | Falso por omisión |
+
+**Pasos**
+
+1. Construir los objetos de valor (`NombrePersona`, `Correo`, `Telefono`, `Contrasena`). Si alguno es
+   inválido, se detiene aquí con el error del dominio.
+2. Comprobar con `RepositorioUsuarios` que el correo **no** exista → si existe, `CorreoYaRegistrado`.
+3. Comprobar que el teléfono **no** exista → si existe, `TelefonoYaRegistrado`.
+4. Cifrar la contraseña con `ServicioHash` → **el caso de uso nunca guarda la contraseña en claro**.
+5. Pedir el id a `GeneradorId` (UUID; no lo genera la base).
+6. `Usuario.registrar(...)` con el `Instant` de `Reloj` → nace en `PENDIENTE` y emite `UsuarioRegistrado`.
+7. **Crear el código de verificación** del correo (6 dígitos, vigencia **24 h** según `docs/10` y `docs/39` §4.2) y guardarlo.
+8. `RepositorioUsuarios.guardar(...)`.
+9. `EnviadorCodigo.enviarPorCorreo(...)`.
+10. `PublicadorEventos.publicar(...)` con los eventos del paso 6.
+
+**Salida:** `id`, `estado` (`PENDIENTE`), y los datos públicos (nombre, correo, teléfono).
+
+**Errores posibles:** `NombreInvalido`, `CorreoInvalido`, `TelefonoInvalido`, `ContrasenaDebil`,
+`CorreoYaRegistrado`, `TelefonoYaRegistrado`.
+
+**Qué NO hace:** no activa la cuenta (falta verificar correo y teléfono), no crea negocio, no pide INE.
+
+---
+
+### CU-02 `VerificarCorreo`
+
+**Entrada:** correo + código de 6 dígitos.
+
+**Pasos**
+
+1. Buscar al usuario por correo → si no existe: error genérico `CodigoInvalido` (no revelar si el correo
+   existe o no).
+2. Buscar el código vigente de ese usuario y ese tipo.
+3. Validar el código: **no vencido** (24 h), **no usado**, **no agotado** (máximo 5 intentos).
+   Cada intento fallido suma uno; al llegar a 5 el código se anula.
+4. Si el código es correcto: marcarlo como usado.
+5. `usuario.verificarCorreo(ahora)` → emite `CorreoVerificado`.
+6. Si ya estaban correo **y** teléfono verificados → `usuario.activar(ahora)` (el agregado decide).
+7. Guardar y publicar eventos.
+
+**Salida:** `estado` resultante (`PENDIENTE` o `ACTIVO`).
+
+**Errores:** `CodigoInvalido`, `CodigoVencido`, `CodigoAgotado`, `UsuarioNoActivo` (si la cuenta está
+`BAJA` o `BLOQUEADA`).
+
+**Regla de seguridad:** el mensaje al usuario **nunca** dice "ese correo no existe"; siempre
+"el código no es válido". Así no se puede usar la pantalla para descubrir quién está registrado.
+
+---
+
+### CU-03 `ConfirmarTelefono`
+
+Igual que CU-02, pero con el código enviado por SMS y `usuario.confirmarTelefono(ahora)` →
+`TelefonoConfirmado`. Activa la cuenta si ambas verificaciones están completas.
+
+**Nota:** el envío por SMS es de pago; en el MVP el código puede salir por correo si el SMS no está
+contratado (`docs/07`). El caso de uso no cambia: solo cambia qué implementación de `EnviadorCodigo` se
+inyecta.
+
+---
+
+### CU-04 `IniciarSesion`
+
+**Entrada:** correo + contraseña.
+
+**Pasos**
+
+1. Buscar por correo.
+2. Si no existe → error genérico `CredencialesInvalidas` (mismo mensaje que contraseña incorrecta).
+3. Comparar con `ServicioHash.coincide(...)`.
+4. Comprobar `usuario.puedeIniciarSesion()`:
+   - `BLOQUEADO` → `CuentaBloqueada` ("tu cuenta está bloqueada, escríbenos").
+   - `BAJA` → `CredencialesInvalidas` (una cuenta dada de baja no se anuncia).
+   - `PENDIENTE` → **sí entra**, pero solo puede ver la pantalla "verifica tu correo".
+   - `SUSPENDIDO` → sí entra, con aviso del motivo.
+5. Crear la sesión (token) y guardarla con su fecha y caducidad.
+
+**Salida:** token de sesión + `estado` + qué puede hacer (`puedeComprar`, `puedeVender`).
+
+**Errores:** `CredencialesInvalidas`, `CuentaBloqueada`.
+
+**Límite de intentos:** 5 fallos en 15 minutos por correo → bloqueo temporal de 15 minutos
+(`docs/10`). El contador vive fuera del agregado (tabla de intentos).
+
+**Qué NO hace:** no manda código, no cambia la contraseña, no crea perfiles.
+
+---
+
+### CU-05 `CerrarSesion`
+
+**Entrada:** token de la sesión.
+
+**Pasos:** marcar la sesión como cerrada con la fecha. El token deja de servir de inmediato.
+
+**No confundir:** cerrar sesión **no** da de baja la cuenta ni la suspende.
+
+---
+
+## 4. Reglas que valen para los 5
+
+| Regla | Por qué |
+|---|---|
+| El caso de uso recibe `Reloj`, nunca llama a `Instant.now()` | Para poder probar sin esperar |
+| El caso de uso **no** lanza errores técnicos al usuario | Los errores de negocio ya vienen del dominio |
+| Una operación = un `guardar` | Se guarda al final, con el objeto ya coherente |
+| Se guarda **antes** de mandar el correo | Si el correo falla, la cuenta ya existe y se puede reintentar |
+| Los eventos se publican **después** de guardar (outbox) | Si se publica antes y falla el guardado, se avisa de algo que no pasó |
+| La contraseña en claro **nunca** se guarda ni se registra en logs | Solo viaja al `ServicioHash` |
+
+---
+
+## 5. Estructura de archivos
+
+```
+application/
+├── port/                      ← 6 puertos que ya existen + 1 que falta (ver §6)
+├── caso/                      ← los casos de uso
+│   ├── RegistrarUsuario.java
+│   ├── VerificarCorreo.java
+│   ├── ConfirmarTelefono.java
+│   ├── IniciarSesion.java
+│   └── CerrarSesion.java
+└── dto/                       ← entrada y salida de cada caso de uso (sin lógica)
+    ├── SolicitudRegistro.java
+    └── UsuarioCreado.java
+```
+
+**Sin Spring todavía:** los casos de uso son clases normales con un constructor que recibe los puertos.
+Spring se conecta al final (adaptadores), no ahora.
+
+---
+
+## 6. El código de verificación: agregado `CodigoAcceso` ✅ (decisión 133 = **A**)
+
+**Problema que resuelve:** los pasos 7 de CU-01 y 3 de CU-02 necesitan **guardar y validar un código de
+6 dígitos** (vencimiento, intentos, si ya se usó). Los 6 puertos que existían no lo cubren
+(`EnviadorCodigo` solo **manda** el código).
+
+**Decidido por el dueño el 05-12-2026: opción A** — un agregado propio con su puerto, igual que la tabla
+`codigo_acceso` de `docs/39` §4.2.
+
+### 6.1 Qué es, en simple
+
+Un objeto que representa **un código de 6 dígitos que se entregó a alguien** y que:
+sabe cuándo vence · cuenta los intentos fallidos · se marca usado · **nunca guarda el código en claro**.
+
+### 6.2 Campos
+
+| Campo | Tipo | Regla |
+|---|---|---|
+| `id` | `CodigoId` (UUID) | Lo genera `GeneradorId` |
+| `usuarioId` | `UsuarioId` | A quién pertenece |
+| `tipo` | `TipoCodigo` | `LOGIN`, `VERIFICAR_CORREO`, `VERIFICAR_TELEFONO`, `RECUPERAR`, `AUTORIZAR_ACCESO` |
+| `hash` | `String` | **Hash** del código, nunca el código |
+| `expiraEn` | `Instant` | Se calcula al crearlo según el tipo |
+| `usadoEn` | `Instant` (opcional) | Un código usado no sirve otra vez |
+| `intentos` | `int` | Fallos acumulados; al llegar a 5 el código queda anulado |
+| `creadoEn` | `Instant` | Auditoría |
+
+### 6.3 Vigencia según el tipo
+
+| Tipo | Vigencia | De dónde sale |
+|---|---|---|
+| `LOGIN` | **10 min** | `docs/10` §1 ter |
+| `VERIFICAR_CORREO` | **24 h** | `docs/10` §1 bis y `docs/39` §4.2 |
+| `VERIFICAR_TELEFONO` | **10 min** | `docs/39` §4.2 |
+| `RECUPERAR` | **30 min** | `docs/39` §4.2 |
+| `AUTORIZAR_ACCESO` (código del dueño) | **15 min** por defecto | `docs/43` §5 |
+
+**Máximo de intentos: 5** en todos los tipos.
+
+### 6.4 Métodos del agregado
+
+| Método | Qué hace | Errores que lanza |
+|---|---|---|
+| `generar(CodigoId id, UsuarioId usuarioId, TipoCodigo tipo, String hash, Instant ahora)` (estático) | Crea el código y calcula su vencimiento | `CodigoInvalido` si el hash viene vacío o el tipo es nulo |
+| `reconstruir(...)` (estático) | Arma el código **desde la base**, con su `intentos`, `usadoEn` y fechas | `CodigoInvalido` si los datos guardados no tienen sentido |
+| `validar(String hashRecibido, Instant ahora)` | Comprueba todo y lo marca usado si es correcto | `CodigoVencido`, `CodigoAgotado`, `CodigoYaUsado`, `CodigoInvalido` |
+| `estaVigente(Instant ahora)` | Solo consulta (no cambia nada) | — |
+| `intentosRestantes()` | Para mostrar "te quedan 3 intentos" | — |
+
+**Regla dura:** `validar` **suma un intento fallido antes de lanzar** el error, para que un ataque de
+fuerza bruta se agote en 5 tiros. Comparar el hash **no** debe filtrar por tiempo la respuesta.
+
+### 6.5 Errores nuevos (van a `domain/error/`)
+
+| Error | Mensaje al usuario | Cuándo |
+|---|---|---|
+| `CodigoInvalido` | "El código no es válido. Revisa e intenta de nuevo" | Hash que no coincide, código nulo o tipo nulo. **También** cuando el correo no existe (no revelar) |
+
+> Estas 4 excepciones llevan **el mensaje fijo dentro de la clase** (constructor sin argumentos), a diferencia de las 15 anteriores: así el texto no se puede desviar en cada caso de uso. `[05-12-2026]`
+| `CodigoVencido` | "El código ya venció. Pide uno nuevo" | `ahora` después de `expiraEn` |
+| `CodigoAgotado` | "Hiciste demasiados intentos. Pide un código nuevo" | `intentos >= 5` |
+| `CodigoYaUsado` | "Ese código ya se usó. Pide uno nuevo" | Ya tiene `usadoEn` |
+
+### 6.6 El puerto `RepositorioCodigos` (el séptimo)
+
+```
+Optional<CodigoAcceso> buscarVigente(UsuarioId usuarioId, TipoCodigo tipo)
+void guardar(CodigoAcceso codigo)
+void invalidarAnteriores(UsuarioId usuarioId, TipoCodigo tipo, Instant ahora)
+```
+
+- `buscarVigente`: trae el código **no usado** más reciente de ese usuario y tipo.
+- `invalidarAnteriores`: al pedir un código nuevo, los anteriores dejan de servir (si no, quedarían varios
+  válidos a la vez y el ataque se multiplica).
+
+**Implementación más adelante** (`adapter/out/persistencia`, con la tabla `codigo_acceso`). El dominio y
+los casos de uso solo ven la interfaz.
+
+### 6.5 bis Quién guarda el intento fallido
+
+`validar(...)` del agregado **suma el intento antes de lanzar el error**, pero el agregado no se guarda solo.
+El caso de uso **debe guardar el código en un `finally`**, incluso cuando la validación falla; si no, cada
+intento fallido se perdería y la fuerza bruta **nunca se agotaría** (5 intentos se volverían infinitos).
+
+### 6.5 ter Clase de apoyo `VerificadorDeCodigo`
+
+`VerificarCorreo` y `ConfirmarTelefono` hacen exactamente lo mismo salvo el método final del usuario. Para no
+duplicar, ambos usan una clase de paquete `application/caso/VerificadorDeCodigo` (**no es un caso de uso**: no
+tiene `ejecutar`, la llaman los otros dos).
+
+### 6.6 bis El puerto `GeneradorCodigo` (el octavo)
+
+```
+String generar()
+```
+
+Devuelve un código de **6 dígitos** generado con `SecureRandom` (implementación en el adaptador). Va como
+puerto y no dentro del dominio para poder probar con códigos fijos ("123456") sin aleatoriedad.
+
+### 6.7 Por qué sirve para todo lo demás
+
+El mismo agregado resuelve, sin duplicar reglas:
+
+| Uso | Tipo |
+|---|---|
+| Entrar sin contraseña | `LOGIN` |
+| Verificar correo al registrarse | `VERIFICAR_CORREO` |
+| Confirmar teléfono | `VERIFICAR_TELEFONO` |
+| Recuperar contraseña | `RECUPERAR` |
+| Código del dueño para que el admin vea datos sensibles | `AUTORIZAR_ACCESO` |

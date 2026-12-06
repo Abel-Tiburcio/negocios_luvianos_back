@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Compila y corre las pruebas del dominio de identidad (sin Maven, con javac + JUnit 5).
+# Compila y corre las pruebas del dominio y de la aplicación de identidad
+# (sin Maven, con javac + JUnit 5). Incluye los casos de uso con puertos falsos.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 JAR="$ROOT/.tools/junit-console.jar"
