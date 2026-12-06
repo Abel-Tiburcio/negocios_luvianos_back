@@ -368,5 +368,10 @@ constancia de que es deliberado.
 | IP | Solo en el agregado `Sesion` y enmascarada | Se usa para seguridad, no para rastrear |
 
 **Regla:** si un DTO o agregado lleva un secreto o un dato personal, **sobreescribe `toString()`** y tiene su
-prueba `toStringNoLleva...`. Hoy cumplen `SolicitudRegistro`, `SolicitudInicio`, `SesionIniciada`, `Sesion`,
-`CodigoAcceso` y `Contrasena` (`[revisado 05-12-2026]`).
+prueba `toStringNoLleva...`. Hoy cumplen las **9 clases** que manejan datos personales o secretos: `SolicitudRegistro`, `SolicitudInicio`,
+`SolicitudCodigo`, `SesionIniciada`, `UsuarioCreado`, `Sesion`, `CodigoAcceso`, `Usuario` y `Contrasena`
+(`[revisado 05-12-2026]`).
+
+**Pendiente (decisión 145):** los **eventos de dominio** (`UsuarioRegistrado`, `CorreoVerificado`,
+`TelefonoConfirmado`) llevan correo y teléfono y **no** enmascaran. Hoy no los escribe ningún log; cuando se
+construya el publicador de eventos (outbox) deben pasar por el mismo enmascarador **o no registrarse**.

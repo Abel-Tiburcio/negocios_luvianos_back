@@ -44,6 +44,18 @@ public enum EstadoUsuario {
     }
 
     /**
+     * Puede recibir un codigo nuevo: {@code PENDIENTE}, {@code ACTIVO} y {@code SUSPENDIDO} si;
+     * {@code BLOQUEADO} y {@code BAJA} no (decision 141, docs/54 seccion 6.9.9).
+     *
+     * <p>Una cuenta bloqueada no debe recibir nada y una dada de baja ya no existe. Aun asi, el
+     * endpoint sin sesion responde siempre lo mismo: esta consulta decide si se envia, no que se
+     * contesta (decision 136).</p>
+     */
+    public boolean permiteRecibirCodigo() {
+        return this == PENDIENTE || this == ACTIVO || this == SUSPENDIDO;
+    }
+
+    /**
      * Transiciones validas del diagrama de docs/50 seccion 4 (y docs/39 seccion 3).
      *
      * <p><strong>Hacia BAJA</strong> (el equivalente a {@code Usuario.darDeBaja}): la baja

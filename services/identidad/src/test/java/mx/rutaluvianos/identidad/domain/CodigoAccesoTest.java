@@ -154,7 +154,7 @@ class CodigoAccesoTest {
 
     @Test
     @DisplayName("toString no muestra el hash del código")
-    void toStringNoMuestraElHash() {
+    void toStringNoLlevaElHash() {
         CodigoAcceso codigo = codigo();
 
         String texto = codigo.toString();

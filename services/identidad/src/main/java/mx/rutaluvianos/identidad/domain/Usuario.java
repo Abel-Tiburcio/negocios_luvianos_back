@@ -310,6 +310,19 @@ public final class Usuario {
         return puedeEntrar();
     }
 
+    /**
+     * Dice si la cuenta puede recibir un codigo nuevo: {@code PENDIENTE}, {@code ACTIVO} y
+     * {@code SUSPENDIDO} si; {@code BLOQUEADO} y {@code BAJA} no (decision 141, docs/54 seccion
+     * 6.9.9).
+     *
+     * <p>Es una consulta y por eso no lanza. Para que {@code SolicitarCodigo} no tenga que conocer
+     * los estados, la regla vive aqui: el caso de uso solo pregunta y, pase lo que pase, responde
+     * lo mismo (decision 136).</p>
+     */
+    public boolean puedeRecibirCodigo() {
+        return estado.permiteRecibirCodigo();
+    }
+
     /** Exige ACTIVO y correo y telefono verificados (docs/50 seccion 3.2). */
     public boolean puedeComprar() {
         return estado.permiteOperar() && estaCorreoVerificado() && estaTelefonoConfirmado();

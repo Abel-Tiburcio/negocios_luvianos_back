@@ -1,8 +1,8 @@
 {
-  "veredicto": "APROBADO — entrega 3: H-01, deudas 137 y 138, IP en intentos (220 pruebas)",
-  "fecha": "2026-12-06T03:23:12Z",
-  "commit": "aee4dac",
-  "huella_codigo": "5c5fa9e203e381795ae25d7f761d00710fca6ed69d6661353201d83abc37f3f3",
-  "archivos_revisados": 116,
+  "veredicto": "APROBADO — entrega 4: enmascarado de datos personales, pruebas de toString, puedeRecibirCodigo (232 pruebas)",
+  "fecha": "2026-12-06T03:29:34Z",
+  "commit": "5cf270e",
+  "huella_codigo": "9fc050fc89fc49727c4f0086c200dc3df498dcdf9938395e9e1be0ac5023ddf8",
+  "archivos_revisados": 118,
   "alcance": "services/"
 }

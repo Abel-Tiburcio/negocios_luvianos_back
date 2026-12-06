@@ -267,3 +267,4 @@ Se conservan aquí como historial, **ya resueltas**:
 | 142 | **`Usuario.reconstruir` con 25 parámetros** | deuda de calidad del revisor | Se cambiará por un objeto de parámetros (`DatosPersistidosUsuario`) cuando se escriba el adaptador de persistencia, que es quien lo llama | 🔴 ABIERTA (espera adaptador) |
 | 143 | **Herramientas de la capa de datos** | `docs/56` §2 · `docs/23` | Maven con wrapper (`./mvnw`), Spring Boot 3.x **solo en adaptadores**, Flyway, PostgreSQL 16 y Testcontainers | ✅ CERRADA |
 | 144 | **Pruebas contra PostgreSQL real** | `docs/56` §6 | Testcontainers; si Docker está apagado la prueba **se salta y se avisa**, nunca se finge que pasó | ✅ CERRADA |
+| 145 | **Eventos de dominio y datos personales** | `docs/50` §14 | Llevan correo/teléfono; al construir el publicador (outbox) se enmascaran o no se registran en logs | 🔴 ABIERTA (espera outbox) |

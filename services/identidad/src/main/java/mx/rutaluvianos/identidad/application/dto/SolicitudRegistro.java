@@ -7,6 +7,9 @@ import java.time.LocalDate;
  *
  * <p>Son textos sin validar a proposito: los objetos de valor del dominio son los que deciden
  * si el nombre, el correo, el telefono y la contrasena sirven.</p>
+ *
+ * <p>En un log no se imprime ni el nombre ni la contrasena, y el correo y el telefono van
+ * enmascarados (docs/50 seccion 14).</p>
  */
 public record SolicitudRegistro(String nombre,
                                 String apellidos,
@@ -16,10 +19,11 @@ public record SolicitudRegistro(String nombre,
                                 LocalDate fechaNacimiento,
                                 boolean aceptaMarketing) {
 
-    /** La contrasena en claro nunca se imprime: los logs no llevan secretos. */
+    /** Sin nombre, sin contrasena y con los datos personales enmascarados (docs/50 §14). */
     @Override
     public String toString() {
-        return "SolicitudRegistro[correo=" + correo + ", telefono=" + telefono
+        return "SolicitudRegistro[correo=" + Enmascarador.correo(correo)
+                + ", telefono=" + Enmascarador.telefono(telefono)
                 + ", contrasena=oculta]";
     }
 }

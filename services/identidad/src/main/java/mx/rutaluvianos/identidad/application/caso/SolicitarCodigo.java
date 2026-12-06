@@ -17,7 +17,6 @@ import mx.rutaluvianos.identidad.application.port.ServicioHash;
 import mx.rutaluvianos.identidad.domain.CodigoAcceso;
 import mx.rutaluvianos.identidad.domain.CodigoId;
 import mx.rutaluvianos.identidad.domain.Correo;
-import mx.rutaluvianos.identidad.domain.EstadoUsuario;
 import mx.rutaluvianos.identidad.domain.LimiteDeEnvios;
 import mx.rutaluvianos.identidad.domain.Telefono;
 import mx.rutaluvianos.identidad.domain.TipoCodigo;
@@ -83,12 +82,13 @@ public final class SolicitarCodigo {
         Instant ahora = reloj.ahora();
 
         // 1 y 2. Sin cuenta, de baja, bloqueada o con un dato ilegible: misma respuesta, nada mas.
+        // La regla del estado vive en el dominio (decision 141): aqui solo se pregunta.
         Optional<Usuario> encontrado = buscar(solicitud.identificador());
         if (encontrado.isEmpty()) {
             return respuesta(canal);
         }
         Usuario usuario = encontrado.get();
-        if (usuario.estado() == EstadoUsuario.BLOQUEADO || usuario.estado() == EstadoUsuario.BAJA) {
+        if (!usuario.puedeRecibirCodigo()) {
             return respuesta(canal);
         }
 

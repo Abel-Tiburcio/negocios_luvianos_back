@@ -47,6 +47,21 @@ class UsuarioPermisosTest {
     }
 
     @Test
+    @DisplayName("141: puedeRecibirCodigo dice sí a PENDIENTE, ACTIVO y SUSPENDIDO; no a BLOQUEADO ni BAJA")
+    void puedeRecibirCodigoEnLosCincoEstados() {
+        assertAll(
+                () -> assertTrue(UsuarioDePrueba.registrado().puedeRecibirCodigo(),
+                        "PENDIENTE puede verificar su correo"),
+                () -> assertTrue(UsuarioDePrueba.activo().puedeRecibirCodigo(), "ACTIVO sí"),
+                () -> assertTrue(suspendido().puedeRecibirCodigo(),
+                        "SUSPENDIDO puede recuperar la contraseña"),
+                () -> assertFalse(bloqueado().puedeRecibirCodigo(),
+                        "una cuenta bloqueada no recibe nada"),
+                () -> assertFalse(dadoDeBaja().puedeRecibirCodigo(),
+                        "una cuenta dada de baja ya no existe"));
+    }
+
+    @Test
     @DisplayName("137: exigirEntradaPermitida lanza CuentaBloqueada o CredencialesInvalidas según el estado")
     void exigirEntradaPermitidaLanzaLoQueToca() {
         CuentaBloqueada bloqueada = assertThrows(CuentaBloqueada.class,

@@ -244,8 +244,32 @@ class IniciarSesionTest {
                 () -> assertFalse(texto.contains(ContextoDePrueba.CONTRASENA),
                         "la contraseña no puede aparecer en un log"),
                 () -> assertTrue(texto.contains("contrasena=oculta")),
-                () -> assertTrue(texto.contains(ContextoDePrueba.CORREO),
-                        "el resto de campos sí se puede ver"));
+                () -> assertTrue(texto.contains("ma***@correo.com"),
+                        "el resto de campos sí se puede ver, el correo enmascarado (docs/50 §14)"));
+    }
+
+    @Test
+    @DisplayName("§14: la solicitud enmascara el correo (ma***@correo.com)")
+    void toStringEnmascaraElCorreo() {
+        String texto = contexto.solicitudInicio().toString();
+
+        assertAll(
+                () -> assertFalse(texto.contains(ContextoDePrueba.CORREO),
+                        "el correo completo es un dato personal y no va al log"),
+                () -> assertTrue(texto.contains("ma***@correo.com"),
+                        "se dejan los dos primeros caracteres y el dominio"));
+    }
+
+    @Test
+    @DisplayName("§14: la solicitud enmascara la IP (192.***.***.20)")
+    void toStringEnmascaraLaIp() {
+        String texto = contexto.solicitudInicio().toString();
+
+        assertAll(
+                () -> assertFalse(texto.contains(ContextoDePrueba.IP),
+                        "la IP completa no va al log"),
+                () -> assertTrue(texto.contains("192.***.***.20"),
+                        "se dejan la primera y la última parte"));
     }
 
     @Test

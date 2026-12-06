@@ -2,6 +2,7 @@ package mx.rutaluvianos.identidad.application;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -228,6 +229,40 @@ class SolicitarCodigoTest {
                 () -> assertTrue(neutra.enviado()),
                 () -> assertEquals(enviosAntes, contexto.enviador.porCorreo().size()),
                 () -> assertEquals(codigosAntes, contexto.codigos.cuantos()));
+    }
+
+    @Test
+    @DisplayName("141: una cuenta suspendida sí recibe su código (la respuesta sigue siendo neutra)")
+    void cuentaSuspendidaRecibeElCodigo() {
+        UsuarioCreado creado = contexto.registrar();
+        contexto.activar(creado.id());
+        Usuario suspendida = contexto.usuario(creado.id());
+        suspendida.suspender("Revisión de documentos", contexto.reloj.ahora());
+        contexto.usuarios.guardar(suspendida);
+        int enviosAntes = contexto.enviador.porCorreo().size();
+
+        CodigoEnviado respuesta = contexto.solicitarCodigo().ejecutar(
+                new SolicitudCodigo(ContextoDePrueba.CORREO, TipoCodigo.VERIFICAR_CORREO));
+
+        assertAll(
+                () -> assertTrue(respuesta.enviado()),
+                () -> assertEquals(CanalEnvio.CORREO, respuesta.canal()),
+                () -> assertEquals(enviosAntes + 1, contexto.enviador.porCorreo().size()));
+    }
+
+    @Test
+    @DisplayName("§14: la solicitud de código enmascara el correo o el teléfono")
+    void toStringEnmascaraElIdentificador() {
+        SolicitudCodigo porCorreo =
+                new SolicitudCodigo(ContextoDePrueba.CORREO, TipoCodigo.RECUPERAR);
+        SolicitudCodigo porTelefono =
+                new SolicitudCodigo(ContextoDePrueba.TELEFONO, TipoCodigo.VERIFICAR_TELEFONO);
+
+        assertAll(
+                () -> assertTrue(porCorreo.toString().contains("ma***@correo.com")),
+                () -> assertFalse(porCorreo.toString().contains(ContextoDePrueba.CORREO)),
+                () -> assertTrue(porTelefono.toString().contains("78***67")),
+                () -> assertFalse(porTelefono.toString().contains(ContextoDePrueba.TELEFONO)));
     }
 
     @Test
