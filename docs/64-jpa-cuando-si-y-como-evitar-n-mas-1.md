@@ -131,3 +131,62 @@ void laPantallaDePedidosNoHaceN1() {
 ```
 
 **Esa prueba es el candado.** Sin ella, el N+1 vuelve en el primer cambio que "solo añade un campo a la pantalla".
+
+---
+
+## 8. Por qué no usamos `JpaRepository` (`save`, `findAll`, `getOne`)
+
+Es lo primero que uno espera al ver Spring Data. Aquí el adaptador **no extiende** `JpaRepository`, y es a propósito.
+
+| Método de Spring Data | Qué problema trae aquí |
+|---|---|
+| `save(entidad)` | **Esconde** si inserta o actualiza. `merge` hace un `SELECT` antes y devuelve **otra instancia**; con `@Version` una copia obsoleta puede **pisar** datos sin avisar. Nosotros necesitamos `persist` cuando es nuevo y `merge` con la **versión leída** (decisión 158) |
+| `saveAll(...)` | Igual, multiplicado, y con el `flush` al final: los `CHECK` de la base no se ven hasta el commit |
+| `findAll()` | Carga **la tabla entera** en memoria. Prohibido por diseño |
+| `findById(id)` | Devuelve `Optional`, está bien… pero nuestro puerto pide cosas que Spring Data no deriva: buscar por teléfono **ignorando las BAJA**, por correo **con `citext`**, por token **hasheado** |
+| `getOne(id)` / `getReferenceById(id)` | Devuelve un **proxy perezoso sin ir a la base**: no distingue "no existe" hasta que tocas un campo, y fuera de la transacción revienta con `LazyInitializationException` |
+| `delete(...)` | Aquí **no se borra**: una cuenta pasa a `BAJA` con sus datos anonimizados. Un `delete` disponible es un accidente esperando |
+
+### La razón de fondo: el puerto manda
+
+```java
+public interface RepositorioUsuarios {          // 6 métodos, los que el dominio necesita
+    Optional<Usuario> buscarPorId(UsuarioId id);
+    Optional<Usuario> buscarPorCorreo(Correo correo);
+    Optional<Usuario> buscarPorTelefono(Telefono telefono);
+    boolean existeCorreo(Correo correo);
+    boolean existeTelefono(Telefono telefono);
+    void guardar(Usuario usuario);
+}
+```
+
+Si el adaptador extendiera `JpaRepository`, el puerto expondría **decenas** de métodos que el dominio nunca pidió:
+`findAll`, `deleteAll`, `deleteAllInBatch`, `count`, `existsById`, `flush`, `saveAndFlush`… **Cualquiera podría
+llamarlos** y nadie lo notaría en revisión.
+
+**Regla:** el puerto declara lo que el negocio necesita; el adaptador lo cumple como quiera. Un puerto de 6 métodos
+se lee y se revisa; uno de 40 esconde errores.
+
+### Se paga algo a cambio (honestidad)
+
+| Se pierde | Se gana |
+|---|---|
+| Escribir a mano `em.persist`/`em.merge` (~10 líneas por repositorio) | Control exacto de insertar vs actualizar y del `flush` |
+| `findByCorreo(...)` automático | Consultas **visibles** en el archivo, con su `citext` y su prueba |
+| Paginación gratis (`Pageable`) | Nada que cargue una tabla entera por accidente |
+
+### Opción híbrida (si algún día hace falta)
+
+Se puede tener lo mejor de los dos **sin ensuciar el puerto**: una interfaz **privada** del adaptador que extienda
+`JpaRepository` y se use **solo dentro** de él:
+
+```java
+// dentro del adaptador, no se sale de aquí
+interface FilaDeUsuario extends JpaRepository<UsuarioJpa, UUID> { }
+
+// el puerto sigue teniendo 6 métodos
+public final class RepositorioUsuariosJpa implements RepositorioUsuarios { … }
+```
+
+Hoy **no hace falta** (son 4 entidades y las consultas son pocas). Si el catálogo llega con 12 tablas y mucho CRUD,
+esta es la puerta de entrada, y el puerto sigue estrecho.
