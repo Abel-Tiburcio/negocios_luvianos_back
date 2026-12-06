@@ -164,7 +164,7 @@ curl http://localhost:<PUERTO_API>/actuador/salud
 | Proyecto | Base de datos | API | Notas |
 |---|---|---|---|
 | **Ruta Luvianos** (este) | **5423** | **8070** | 10 menos que los naturales, a propósito |
-| **Tortillerías Luvianos** | 5433 | 8080 | se quedan con los naturales |
+| **Tortillerías Luvianos** | **5434** (verificado) | **8080** (verificado) | ya están en uso por ese proyecto |
 | Proyecto nuevo | **siguiente hueco libre** | **siguiente hueco libre** | se anota en esta tabla **antes** de escribir código |
 
 - Los puertos se declaran en `.env` / `application.yml`, **nunca** en el código.

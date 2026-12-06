@@ -2,12 +2,12 @@
 #
 # Nada de credenciales en el repo: todo sale de variables de entorno y los
 # valores por defecto son SOLO para desarrollo local (infra/ levanta PostgreSQL
-# en el 5433). En producción se fijan las variables.
+# en el 5423). En producción se fijan las variables.
 spring:
   application:
     name: identidad
   datasource:
-    url: ${IDENTIDAD_DB_URL:jdbc:postgresql://localhost:5433/rutaluvianos}
+    url: ${IDENTIDAD_DB_URL:jdbc:postgresql://localhost:5423/rutaluvianos}
     username: ${IDENTIDAD_DB_USUARIO:rutaluvianos}
     password: ${IDENTIDAD_DB_CONTRASENA:rutaluvianos_dev}
     hikari:
@@ -29,7 +29,7 @@ spring:
     locations: classpath:db/migration
 
 server:
-  port: 8080
+  port: ${IDENTIDAD_PUERTO:8070}
   # Los mensajes de error los arma ManejadorDeErrores; el de Spring no debe filtrar nada.
   error:
     include-message: never

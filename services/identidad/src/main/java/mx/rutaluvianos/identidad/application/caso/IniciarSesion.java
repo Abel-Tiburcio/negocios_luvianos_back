@@ -12,6 +12,7 @@ import mx.rutaluvianos.identidad.application.port.RepositorioIntentosLogin;
 import mx.rutaluvianos.identidad.application.port.RepositorioSesiones;
 import mx.rutaluvianos.identidad.application.port.RepositorioUsuarios;
 import mx.rutaluvianos.identidad.application.port.ServicioHash;
+import mx.rutaluvianos.identidad.application.port.Transaccion;
 import mx.rutaluvianos.identidad.domain.Correo;
 import mx.rutaluvianos.identidad.domain.LimiteDeIntentos;
 import mx.rutaluvianos.identidad.domain.Sesion;
@@ -38,6 +39,17 @@ import mx.rutaluvianos.identidad.domain.error.CuentaBloqueada;
  * <p>Solo lanza lo que el documento fija: {@link CredencialesInvalidas}, {@link CuentaBloqueada} y
  * los errores de la politica {@link LimiteDeIntentos}. No manda codigos, no crea perfiles y nunca
  * guarda el token en claro.</p>
+ *
+ * <p><strong>Atomicidad (decision 170, docs/56 seccion 11).</strong> Una entrada correcta escribe
+ * dos veces: anota el intento exitoso y guarda la sesion. Las dos van dentro de una sola
+ * transaccion, mediante el puerto {@link Transaccion}: si el guardado de la sesion falla, no queda
+ * ni sesion ni intento a medias, y el cliente recibe el error en vez de un token de una sesion que
+ * el servidor no conoce.</p>
+ *
+ * <p>El token se genera <strong>fuera</strong> de la transaccion: un generador no es un dato que se
+ * pueda revertir y no debe alargar el bloque de base de datos. Los intentos fallidos tambien se
+ * anotan fuera de la transaccion de exito, porque su razon de ser es persistir aunque la entrada
+ * falle.</p>
  */
 public final class IniciarSesion {
 
@@ -55,13 +67,15 @@ public final class IniciarSesion {
     private final ServicioHash servicioHash;
     private final GeneradorToken generadorToken;
     private final Reloj reloj;
+    private final Transaccion transaccion;
 
     public IniciarSesion(RepositorioUsuarios usuarios,
                          RepositorioSesiones sesiones,
                          RepositorioIntentosLogin intentos,
                          ServicioHash servicioHash,
                          GeneradorToken generadorToken,
-                         Reloj reloj) {
+                         Reloj reloj,
+                         Transaccion transaccion) {
         this.usuarios = Objects.requireNonNull(usuarios, "El repositorio de usuarios es obligatorio");
         this.sesiones = Objects.requireNonNull(sesiones, "El repositorio de sesiones es obligatorio");
         this.intentos = Objects.requireNonNull(intentos, "El repositorio de intentos es obligatorio");
@@ -69,6 +83,7 @@ public final class IniciarSesion {
         this.generadorToken = Objects.requireNonNull(generadorToken,
                 "El generador de tokens es obligatorio");
         this.reloj = Objects.requireNonNull(reloj, "El reloj es obligatorio");
+        this.transaccion = Objects.requireNonNull(transaccion, "La transacción es obligatoria");
     }
 
     public SesionIniciada ejecutar(SolicitudInicio solicitud) {
@@ -101,17 +116,23 @@ public final class IniciarSesion {
         //    responde igual que una credencial mala. El caso de uso no conoce los estados.
         usuario.exigirEntradaPermitida();
 
-        // 6. El exito se anota: los fallos anteriores de este correo dejan de contar.
-        intentos.registrar(correo.valor(), ip, true, ahora);
+        // 6. El exito se anota dentro de la transaccion del paso 8, junto con la sesion: las dos
+        //    filas quedan o no queda ninguna.
 
-        // 7 y 8. El token se muestra una vez; en la base queda solo su hash, y la sesion se guarda
-        // antes de devolver nada.
-        String token = generadorToken.generar();
-        Sesion sesion = Sesion.abrir(SesionId.generar(), usuario.id(), HuellaDeToken.de(token),
+        // 7 y 8. El token se muestra una vez; en la base queda solo su hash. Se genera fuera de la
+        // transaccion (no es un dato que se revierta) y la sesion se guarda junto con el intento
+        // exitoso en una sola transaccion: o quedan las dos filas, o no queda ninguna.
+        String tokenDeSesion = generadorToken.generar();
+        Sesion sesion = Sesion.abrir(SesionId.generar(), usuario.id(),
+                HuellaDeToken.de(tokenDeSesion),
                 solicitud.dispositivo(), ip, solicitud.recordarme(), ahora);
-        sesiones.guardar(sesion);
+        transaccion.ejecutar(() -> {
+            intentos.registrar(correo.valor(), ip, true, ahora);
+            sesiones.guardar(sesion);
+            return null;
+        });
 
-        return new SesionIniciada(token,
+        return new SesionIniciada(tokenDeSesion,
                 sesion.id(),
                 sesion.expiraEn(),
                 usuario.estado(),

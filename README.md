@@ -24,7 +24,7 @@ Dos caras del mismo sistema:
 |---|---|
 | Idea y requisitos | ✅ cerrados |
 | Documentación | ✅ **64 documentos** · decisiones numeradas en `docs/14` |
-| Microservicio `identidad` | ✅ dominio + casos de uso + PostgreSQL + API REST — **368 pruebas verdes** |
+| Microservicio `identidad` | ✅ dominio + casos de uso + PostgreSQL + API REST — **388 pruebas verdes** |
 | Otros servicios (catálogo, pedidos, envíos, pagos) | ⏳ pendientes |
 | Cuentas y conexiones (dominio, correo, pagos) | ⏳ ver `docs/58` (depende de trámites del dueño) |
 
@@ -42,7 +42,7 @@ Dos caras del mismo sistema:
 ## Cómo levantar el proyecto
 
 > **Puertos de este proyecto: PostgreSQL `5423` y API `8070`.**
-> Los puertos `5433` y `8080` quedan **reservados para el otro proyecto** (Tortillerías): por eso aquí se usan
+> Los puertos `5434` y `8080` son del **otro proyecto** (Tortillerías, que ya corre ahí): por eso aquí se usan
 > 10 menos. Si algo no responde, revisa primero que no estés mirando el puerto equivocado.
 
 ```bash

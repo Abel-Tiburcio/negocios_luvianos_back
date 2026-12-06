@@ -62,11 +62,12 @@ final class ContextoDePrueba {
     }
 
     VerificarCorreo verificarCorreo() {
-        return new VerificarCorreo(usuarios, codigos, servicioHash, reloj, publicador);
+        return new VerificarCorreo(usuarios, codigos, servicioHash, reloj, publicador, transaccion);
     }
 
     ConfirmarTelefono confirmarTelefono() {
-        return new ConfirmarTelefono(usuarios, codigos, servicioHash, reloj, publicador);
+        return new ConfirmarTelefono(usuarios, codigos, servicioHash, reloj, publicador,
+                transaccion);
     }
 
     SolicitarCodigo solicitarCodigo() {
@@ -99,7 +100,8 @@ final class ContextoDePrueba {
     }
 
     IniciarSesion iniciarSesion() {
-        return new IniciarSesion(usuarios, sesiones, intentos, servicioHash, generadorToken, reloj);
+        return new IniciarSesion(usuarios, sesiones, intentos, servicioHash, generadorToken, reloj,
+                transaccion);
     }
 
     CerrarSesion cerrarSesion() {

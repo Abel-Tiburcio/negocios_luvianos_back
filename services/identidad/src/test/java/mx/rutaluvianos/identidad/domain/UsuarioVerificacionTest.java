@@ -117,6 +117,39 @@ class UsuarioVerificacionTest {
     }
 
     @Test
+    @DisplayName("Una cuenta bloqueada no puede verificar correo ni teléfono (403, decisión 170)")
+    void unaCuentaBloqueadaNoVerifica() {
+        Usuario bloqueado = UsuarioDePrueba.registrado();
+        bloqueado.bloquear("Orden de la autoridad", AHORA.plusSeconds(10));
+
+        UsuarioNoActivo correo = assertThrows(UsuarioNoActivo.class,
+                () -> bloqueado.exigirVerificacionPermitida());
+
+        Usuario deBaja = UsuarioDePrueba.registrado();
+        deBaja.darDeBaja("Ya no quiero la cuenta", AHORA.plusSeconds(10));
+        UsuarioNoActivo baja = assertThrows(UsuarioNoActivo.class,
+                () -> deBaja.exigirVerificacionPermitida());
+
+        assertAll(
+                () -> assertEquals(UsuarioNoActivo.MENSAJE_VERIFICACION, correo.getMessage()),
+                () -> assertEquals(UsuarioNoActivo.MENSAJE_VERIFICACION, baja.getMessage()));
+    }
+
+    @Test
+    @DisplayName("Las cuentas vivas (PENDIENTE, ACTIVO, SUSPENDIDO) sí pueden verificar")
+    void lasCuentasVivasPuedenVerificar() {
+        Usuario pendiente = UsuarioDePrueba.registrado();
+        Usuario activo = UsuarioDePrueba.activo();
+        Usuario suspendido = UsuarioDePrueba.activo();
+        suspendido.suspender("Revisión de datos", AHORA.plusSeconds(10));
+
+        assertAll(
+                () -> pendiente.exigirVerificacionPermitida(),
+                () -> activo.exigirVerificacionPermitida(),
+                () -> suspendido.exigirVerificacionPermitida());
+    }
+
+    @Test
     @DisplayName("Una cuenta suspendida no se activa con activar(): se reactiva")
     void activarNoReviveSuspendidos() {
         Usuario usuario = UsuarioDePrueba.activo();

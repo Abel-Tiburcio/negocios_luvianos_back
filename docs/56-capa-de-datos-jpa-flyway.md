@@ -328,6 +328,6 @@ algo que luego no se guardó. Eso está bien mientras no haya outbox.
 | **Pruebas (Testcontainers)** | puerto aleatorio, desechable | no aplica | `./scripts/test-todo.sh` |
 | **Producción** | la cadena de `IDENTIDAD_DB_URL` | 8080 detrás de Nginx (443 público) | pendiente: `docs/58` §1 y la puerta |
 
-**Por qué 5423 y 8070:** los puertos naturales (`5433`, `8080`) quedan **reservados para el proyecto de
-Tortillerías**, que corre en la misma máquina. Se restan 10 a propósito y se anota en `docs/62` §6 para que el
+**Por qué 5423 y 8070:** el proyecto de **Tortillerías** ya usa `5434` y `8080` en esta misma máquina (verificado
+con `docker port`), así que aquí se usan 10 menos para no chocar. Se restan 10 a propósito y se anota en `docs/62` §6 para que el
 siguiente proyecto tome el hueco siguiente.

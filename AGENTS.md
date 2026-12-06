@@ -37,7 +37,7 @@ Todo proyecto debe poder levantarse con **tres comandos copiados del README**: b
 llamada de ejemplo. El README lleva **tabla de puertos** (con los reservados a otros proyectos), **tabla de
 problemas comunes** y dónde van las credenciales (`.env`, nunca en el README). Plantilla en `docs/62` §6.
 
-**Puertos:** Ruta Luvianos usa **5423** (base) y **8070** (API); **5433** y **8080** quedan para Tortillerías.
+**Puertos:** Ruta Luvianos usa **5423** (base) y **8070** (API). Verificado en la máquina: **Tortillerías** ya ocupa **5434** y **8080**, así que esos no se tocan.
 
 ## Interfaces primero (decisión 173)
 

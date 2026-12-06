@@ -127,9 +127,26 @@ public final class CodigoAcceso {
      * lanzar el error, para que cinco tiros agoten el codigo. La comparacion usa
      * {@link MessageDigest#isEqual} para no filtrar por tiempo de respuesta.</p>
      *
+     * <p>Este metodo compara dos hash <strong>ya calculados</strong>; sirve cuando la funcion de
+     * hash es determinista (las pruebas con dobles). En produccion el codigo se guarda con
+     * Argon2id, que lleva una sal aleatoria por codigo: para verificar hay que preguntar al puerto
+     * {@code ServicioHash.coincide(codigoEnClaro, hashGuardado)} y llamar a
+     * {@link #validarCon(boolean, Instant)}. Recalcular el hash y comparar cadenas nunca coincidiria.</p>
+     *
      * @param hashRecibido hash del codigo que tecleo la persona
      */
     public void validar(String hashRecibido, Instant ahora) {
+        validarCon(coincide(hashRecibido), ahora);
+    }
+
+    /**
+     * Las mismas reglas que {@link #validar(String, Instant)}, pero recibe el resultado de la
+     * comparacion del codigo, que hace infraestructura mediante {@code ServicioHash}.
+     *
+     * <p>El dominio no sabe de sales ni de Argon2id; solo decide el estado del codigo: usado,
+     * agotado, vencido o valido. Si {@code coincide} es {@code false}, suma un intento y falla.</p>
+     */
+    public void validarCon(boolean coincide, Instant ahora) {
         exigir(ahora, "La fecha de validación del código es obligatoria");
         if (usadoEn != null) {
             throw new CodigoYaUsado();
@@ -140,7 +157,7 @@ public final class CodigoAcceso {
         if (!ahora.isBefore(expiraEn)) {
             throw new CodigoVencido();
         }
-        if (!coincide(hashRecibido)) {
+        if (!coincide) {
             intentos++;
             throw new CodigoInvalido();
         }

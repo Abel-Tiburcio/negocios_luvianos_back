@@ -89,6 +89,22 @@ class CodigoAccesoTest {
     }
 
     @Test
+    @DisplayName("validarCon recibe la comparación del puerto: mismo efecto que validar")
+    void validarConUsaLaComparacionDelPuerto() {
+        CodigoAcceso correcto = codigo();
+        CodigoAcceso equivocado = codigo();
+
+        correcto.validarCon(true, AHORA.plusSeconds(30));
+        assertThrows(CodigoInvalido.class, () -> equivocado.validarCon(false, AHORA));
+
+        assertAll(
+                () -> assertEquals(AHORA.plusSeconds(30), correcto.usadoEn().orElseThrow()),
+                () -> assertEquals(0, correcto.intentos()),
+                () -> assertEquals(1, equivocado.intentos()),
+                () -> assertTrue(equivocado.usadoEn().isEmpty()));
+    }
+
+    @Test
     @DisplayName("Un código ya usado no se vuelve a canjear")
     void unCodigoUsadoNoSirveOtraVez() {
         CodigoAcceso codigo = codigo();

@@ -11,8 +11,8 @@ services:
       POSTGRES_USER: rutaluvianos
       POSTGRES_PASSWORD: rutaluvianos_dev
     ports:
-      # 5433 en la máquina para no chocar con un PostgreSQL instalado en 5432.
-      - "5433:5432"
+      # 5423 en la máquina (verificado 06-12: Tortillerías ya ocupa 5434 y 8080, docs/62 §6).
+      - "5423:5432"
     volumes:
       - datos_postgres:/var/lib/postgresql/data
     healthcheck:

@@ -117,7 +117,7 @@
         <artifactId>flyway-maven-plugin</artifactId>
         <version>${flyway.version}</version>
         <configuration>
-          <url>jdbc:postgresql://localhost:5433/rutaluvianos</url>
+          <url>jdbc:postgresql://localhost:5423/rutaluvianos</url>
           <user>rutaluvianos</user>
           <password>rutaluvianos_dev</password>
           <!-- decision 149: sin esto, la V2 caeria en `public` porque el SET search_path
@@ -137,6 +137,11 @@
             <version>${postgresql.version}</version>
           </dependency>
         </dependencies>
+      </plugin>
+      <!-- Permite `java -jar` (antes no había Main-Class y había que armar el classpath a mano). -->
+      <plugin>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-maven-plugin</artifactId>
       </plugin>
     </plugins>
   </build>

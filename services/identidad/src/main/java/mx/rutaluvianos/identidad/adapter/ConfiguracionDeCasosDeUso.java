@@ -3,8 +3,10 @@ package mx.rutaluvianos.identidad.adapter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import mx.rutaluvianos.identidad.application.caso.ConfirmarTelefono;
 import mx.rutaluvianos.identidad.application.caso.RegistrarUsuario;
 import mx.rutaluvianos.identidad.application.caso.SolicitarCodigo;
+import mx.rutaluvianos.identidad.application.caso.VerificarCorreo;
 import mx.rutaluvianos.identidad.application.port.EnviadorCodigo;
 import mx.rutaluvianos.identidad.application.port.GeneradorCodigo;
 import mx.rutaluvianos.identidad.application.port.GeneradorId;
@@ -50,5 +52,28 @@ public class ConfiguracionDeCasosDeUso {
             Transaccion transaccion) {
         return new SolicitarCodigo(usuarios, codigos, servicioHash, enviador, reloj,
                 generadorCodigo, transaccion);
+    }
+
+    /** CU-02: verificar el correo (docs/54 §3). Dos escrituras dentro de una transacción. */
+    @Bean
+    VerificarCorreo verificarCorreo(RepositorioUsuarios usuarios,
+            RepositorioCodigos codigos,
+            ServicioHash servicioHash,
+            Reloj reloj,
+            PublicadorEventos publicador,
+            Transaccion transaccion) {
+        return new VerificarCorreo(usuarios, codigos, servicioHash, reloj, publicador, transaccion);
+    }
+
+    /** CU-03: confirmar el teléfono (docs/54 §3). Dos escrituras dentro de una transacción. */
+    @Bean
+    ConfirmarTelefono confirmarTelefono(RepositorioUsuarios usuarios,
+            RepositorioCodigos codigos,
+            ServicioHash servicioHash,
+            Reloj reloj,
+            PublicadorEventos publicador,
+            Transaccion transaccion) {
+        return new ConfirmarTelefono(usuarios, codigos, servicioHash, reloj, publicador,
+                transaccion);
     }
 }

@@ -1,0 +1,319 @@
+package mx.rutaluvianos.identidad.persistencia;
+
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.time.Instant;
+import java.util.Optional;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.SpringBootConfiguration;
+import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
+import org.springframework.boot.autoconfigure.domain.EntityScan;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+
+import mx.rutaluvianos.identidad.adapter.out.persistencia.RepositorioIntentosLoginJpa;
+import mx.rutaluvianos.identidad.adapter.out.persistencia.RepositorioSesionesJpa;
+import mx.rutaluvianos.identidad.adapter.out.persistencia.RepositorioUsuariosJpa;
+import mx.rutaluvianos.identidad.adapter.out.persistencia.UsuarioJpa;
+import mx.rutaluvianos.identidad.adapter.out.transaccion.TransaccionSpring;
+import mx.rutaluvianos.identidad.application.caso.IniciarSesion;
+import mx.rutaluvianos.identidad.application.dto.SesionIniciada;
+import mx.rutaluvianos.identidad.application.dto.SolicitudInicio;
+import mx.rutaluvianos.identidad.application.port.GeneradorToken;
+import mx.rutaluvianos.identidad.application.port.Reloj;
+import mx.rutaluvianos.identidad.application.port.RepositorioIntentosLogin;
+import mx.rutaluvianos.identidad.application.port.RepositorioSesiones;
+import mx.rutaluvianos.identidad.application.port.ServicioHash;
+import mx.rutaluvianos.identidad.application.port.Transaccion;
+import mx.rutaluvianos.identidad.domain.Contrasena;
+import mx.rutaluvianos.identidad.domain.Correo;
+import mx.rutaluvianos.identidad.domain.EstadoUsuario;
+import mx.rutaluvianos.identidad.domain.NombrePersona;
+import mx.rutaluvianos.identidad.domain.Sesion;
+import mx.rutaluvianos.identidad.domain.SesionId;
+import mx.rutaluvianos.identidad.domain.Telefono;
+import mx.rutaluvianos.identidad.domain.Usuario;
+import mx.rutaluvianos.identidad.domain.UsuarioId;
+
+/**
+ * Decisión 170 para la entrada: anotar el intento exitoso y guardar la sesión es
+ * <strong>todo o nada</strong> (docs/56 §11).
+ *
+ * <p>Arranca JPA + Flyway + PostgreSQL 16 real (Testcontainers) y el {@link TransaccionSpring} de
+ * verdad. Hace fallar el <strong>segundo</strong> guardado (la sesión) después de que el intento ya
+ * se insertó: si la atomicidad funciona, no queda ni sesión ni intento y el cliente recibe el
+ * error, no un token de una sesión que el servidor no conoce.</p>
+ *
+ * <p>Si Docker no responde, la clase se salta y el script la reporta como NO verificada.</p>
+ */
+@SpringBootTest(classes = SesionAtomicaTest.ConfiguracionDePrueba.class)
+@Testcontainers(disabledWithoutDocker = true)
+class SesionAtomicaTest {
+
+    private static final String CORREO = "maria@correo.com";
+    private static final String TELEFONO = "7891234567";
+    private static final String CONTRASENA = "contrasena-larga-2026";
+    private static final String IP = "192.168.1.20";
+    private static final String DISPOSITIVO = "Chrome en Android";
+    private static final String TOKEN_DE_PRUEBA = "token-de-prueba-una-sola-vez";
+    private static final Instant AHORA = Instant.parse("2026-12-05T10:00:00Z");
+
+    @Container
+    private static final PostgreSQLContainer<?> POSTGRES =
+            new PostgreSQLContainer<>("postgres:16-alpine")
+                    .withDatabaseName("rutaluvianos")
+                    .withUsername("rutaluvianos")
+                    .withPassword("rutaluvianos_dev");
+
+    @DynamicPropertySource
+    static void datasource(DynamicPropertyRegistry registro) {
+        registro.add("spring.datasource.url", POSTGRES::getJdbcUrl);
+        registro.add("spring.datasource.username", POSTGRES::getUsername);
+        registro.add("spring.datasource.password", POSTGRES::getPassword);
+        registro.add("spring.flyway.schemas", () -> "identidad");
+        registro.add("spring.flyway.default-schema", () -> "identidad");
+        registro.add("spring.jpa.hibernate.ddl-auto", () -> "none");
+        registro.add("spring.jpa.open-in-view", () -> "false");
+    }
+
+    @SpringBootConfiguration
+    @EnableAutoConfiguration
+    @EntityScan(basePackageClasses = UsuarioJpa.class)
+    @Import({RepositorioUsuariosJpa.class, RepositorioSesionesJpa.class,
+            RepositorioIntentosLoginJpa.class, TransaccionSpring.class})
+    static class ConfiguracionDePrueba {
+
+        @Bean
+        RelojFijo reloj() {
+            return new RelojFijo(AHORA);
+        }
+
+        @Bean
+        HashFalso servicioHash() {
+            return new HashFalso();
+        }
+
+        @Bean
+        GeneradorTokenFijo generadorToken() {
+            return new GeneradorTokenFijo(TOKEN_DE_PRUEBA);
+        }
+    }
+
+    @Autowired
+    private RepositorioUsuariosJpa usuarios;
+
+    @Autowired
+    private RepositorioSesionesJpa sesiones;
+
+    @Autowired
+    private RepositorioIntentosLoginJpa intentos;
+
+    @Autowired
+    private Transaccion transaccion;
+
+    @Autowired
+    private ServicioHash servicioHash;
+
+    @Autowired
+    private Reloj reloj;
+
+    @Autowired
+    private GeneradorToken generadorToken;
+
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    @BeforeEach
+    void baseLimpia() {
+        jdbc.update("TRUNCATE identidad.usuario CASCADE");
+        jdbc.update("TRUNCATE identidad.intento_login");
+    }
+
+    // ------------------------------------------------------------------
+    // La prueba central: falla la sesión y no queda nada
+    // ------------------------------------------------------------------
+
+    @Test
+    @DisplayName("170: si falla el guardado de la sesión, no queda ni sesión ni intento")
+    void siFallaLaSesionNoQuedaNada() {
+        usuarioActivoGuardado();
+        RepositorioSesionesQueFalla sesionesQueFalla = new RepositorioSesionesQueFalla(sesiones);
+        IniciarSesion caso = iniciarSesionCon(sesionesQueFalla);
+
+        IllegalStateException error = assertThrows(IllegalStateException.class,
+                () -> caso.ejecutar(solicitud()));
+
+        assertAll(
+                () -> assertEquals("fallo simulado al guardar la sesión", error.getMessage(),
+                        "la excepción del segundo guardado se propaga; el cliente ve el 500"),
+                () -> assertTrue(sesionesQueFalla.escribio(),
+                        "la sesión sí llegó a escribir: el fallo es después de escribir"),
+                () -> assertEquals(0, sesionesGuardadas(),
+                        "quedó una sesión de una transacción que se revirtió"),
+                () -> assertEquals(0, intentosRegistrados(),
+                        "quedó el intento exitoso de una entrada que no terminó"));
+    }
+
+    @Test
+    @DisplayName("170: una entrada correcta guarda la sesión y anota el intento (1 y 1)")
+    void laEntradaCorrectaGuardaSesionEIntento() {
+        UsuarioId usuarioId = usuarioActivoGuardado();
+
+        SesionIniciada resultado = iniciarSesionCon(sesiones).ejecutar(solicitud());
+
+        assertAll(
+                () -> assertEquals(EstadoUsuario.ACTIVO, resultado.estado()),
+                () -> assertEquals(TOKEN_DE_PRUEBA, resultado.token()),
+                () -> assertEquals(1, sesionesGuardadas()),
+                () -> assertEquals(1, intentosRegistrados()),
+                () -> assertEquals(Boolean.TRUE, jdbc.queryForObject(
+                        "SELECT exito FROM identidad.intento_login", Boolean.class)),
+                () -> assertFalse(jdbc.queryForObject(
+                        "SELECT token_hash FROM identidad.sesion", String.class)
+                        .contains(TOKEN_DE_PRUEBA),
+                        "el token en claro no se guarda"),
+                () -> assertTrue(sesiones.buscarPorId(resultado.sesionId()).orElseThrow()
+                        .usuarioId().equals(usuarioId)));
+    }
+
+    // ------------------------------------------------------------------
+    // Cableado y datos
+    // ------------------------------------------------------------------
+
+    private IniciarSesion iniciarSesionCon(RepositorioSesiones repositorioDeSesiones) {
+        return new IniciarSesion(usuarios, repositorioDeSesiones, intentos, servicioHash,
+                generadorToken, reloj, transaccion);
+    }
+
+    private UsuarioId usuarioActivoGuardado() {
+        Usuario usuario = Usuario.registrar(UsuarioId.generar(),
+                new NombrePersona("María", "López Ramírez"),
+                new Correo(CORREO),
+                new Telefono(TELEFONO),
+                new Contrasena(CONTRASENA),
+                servicioHash.hash(CONTRASENA),
+                null,
+                false,
+                AHORA);
+        usuario.verificarCorreo(AHORA);
+        usuario.confirmarTelefono(AHORA);
+        usuario.activar(AHORA);
+        usuarios.guardar(usuario);
+        return usuario.id();
+    }
+
+    private static SolicitudInicio solicitud() {
+        return new SolicitudInicio(CORREO, CONTRASENA, false, DISPOSITIVO, IP);
+    }
+
+    private int sesionesGuardadas() {
+        Integer total = jdbc.queryForObject("SELECT count(*) FROM identidad.sesion", Integer.class);
+        return total == null ? -1 : total;
+    }
+
+    private int intentosRegistrados() {
+        Integer total = jdbc.queryForObject(
+                "SELECT count(*) FROM identidad.intento_login", Integer.class);
+        return total == null ? -1 : total;
+    }
+
+    // ------------------------------------------------------------------
+    // Dobles
+    // ------------------------------------------------------------------
+
+    /**
+     * Envuelve al repositorio real: la sesión se escribe de verdad dentro de la transacción y
+     * después se lanza, para que el rollback tenga algo que deshacer.
+     */
+    static final class RepositorioSesionesQueFalla implements RepositorioSesiones {
+
+        private final RepositorioSesiones real;
+        private boolean escribio;
+
+        RepositorioSesionesQueFalla(RepositorioSesiones real) {
+            this.real = real;
+        }
+
+        @Override
+        public void guardar(Sesion sesion) {
+            real.guardar(sesion);
+            escribio = true;
+            throw new IllegalStateException("fallo simulado al guardar la sesión");
+        }
+
+        @Override
+        public Optional<Sesion> buscarPorTokenHash(String tokenHash) {
+            return real.buscarPorTokenHash(tokenHash);
+        }
+
+        @Override
+        public void revocarTodasDe(UsuarioId usuarioId, Instant ahora) {
+            real.revocarTodasDe(usuarioId, ahora);
+        }
+
+        @Override
+        public Optional<Sesion> buscarPorId(SesionId id) {
+            return real.buscarPorId(id);
+        }
+
+        boolean escribio() {
+            return escribio;
+        }
+    }
+
+    static final class RelojFijo implements Reloj {
+
+        private final Instant ahora;
+
+        RelojFijo(Instant ahora) {
+            this.ahora = ahora;
+        }
+
+        @Override
+        public Instant ahora() {
+            return ahora;
+        }
+    }
+
+    static final class HashFalso implements ServicioHash {
+
+        @Override
+        public String hash(String valor) {
+            return "hash:" + valor;
+        }
+
+        @Override
+        public boolean coincide(String valor, String hash) {
+            return hash(valor).equals(hash);
+        }
+    }
+
+    static final class GeneradorTokenFijo implements GeneradorToken {
+
+        private final String valor;
+
+        GeneradorTokenFijo(String valor) {
+            this.valor = valor;
+        }
+
+        @Override
+        public String generar() {
+            return valor;
+        }
+    }
+}

@@ -45,7 +45,9 @@ rm -f services/identidad/target/surefire-reports/*ManejadorDeErroresTest.txt \
       services/identidad/target/surefire-reports/*ConfiguracionCorsTest.txt \
       services/identidad/target/surefire-reports/*TrazaYCorsTest.txt \
       services/identidad/target/surefire-reports/*RegistroYCodigosApiTest.txt \
+      services/identidad/target/surefire-reports/*VerificacionApiTest.txt \
       services/identidad/target/surefire-reports/*SolicitudDeRegistroTest.txt \
+      services/identidad/target/surefire-reports/*SolicitudDeVerificacionTest.txt \
       services/identidad/target/surefire-reports/*SaludControladorTest.txt 2>/dev/null
 
 # Solo el paquete rest: `*Test` acotado con el nombre totalmente calificado.
@@ -58,7 +60,8 @@ estado=$?
 INFORMES=$(find services/identidad/target/surefire-reports -type f \
   \( -name '*ManejadorDeErroresTest.txt' -o -name '*ErroresDelFrameworkTest.txt' \
      -o -name '*ConfiguracionCorsTest.txt' -o -name '*TrazaYCorsTest.txt' \
-     -o -name '*RegistroYCodigosApiTest.txt' -o -name '*SolicitudDeRegistroTest.txt' \
+     -o -name '*RegistroYCodigosApiTest.txt' -o -name '*VerificacionApiTest.txt' \
+     -o -name '*SolicitudDeRegistroTest.txt' -o -name '*SolicitudDeVerificacionTest.txt' \
      -o -name '*SaludControladorTest.txt' \) 2>/dev/null)
 SALTADAS=0
 if [ -n "$INFORMES" ]; then

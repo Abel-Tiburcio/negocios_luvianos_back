@@ -285,6 +285,21 @@ public final class Usuario {
     }
 
     /**
+     * Exige que la cuenta pueda verificar su correo o su telefono (CU-02 y CU-03 de docs/54 §3).
+     *
+     * <p>{@code PENDIENTE}, {@code ACTIVO} y {@code SUSPENDIDO} si; {@code BLOQUEADO} y
+     * {@code BAJA} no. Una cuenta bloqueada no puede seguir reuniendo verificaciones para
+     * reabrirse sola, y una dada de baja ya no verifica nada. La regla vive aqui para que el caso
+     * de uso no tenga que conocer los estados; el error sale como {@link UsuarioNoActivo}
+     * (403 {@code CUENTA_BLOQUEADA}, docs/59 §2).</p>
+     */
+    public void exigirVerificacionPermitida() {
+        if (!puedeRecibirCodigo()) {
+            throw new UsuarioNoActivo(UsuarioNoActivo.MENSAJE_VERIFICACION);
+        }
+    }
+
+    /**
      * Nombre historico de {@link #puedeEntrar()}, conservado para las consultas de perfil. Desde la
      * decision 137 tambien devuelve {@code true} para {@code PENDIENTE}, porque docs/55 seccion 5
      * deja entrar a la app para mostrar "verifica tu correo".

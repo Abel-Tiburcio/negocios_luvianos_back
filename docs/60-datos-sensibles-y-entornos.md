@@ -47,7 +47,7 @@ tú se las dictes por chat. Es la lista de la compra, no la compra.
 
 | Variable | Qué es | Ejemplo de desarrollo |
 |---|---|---|
-| `IDENTIDAD_DB_URL` | Cadena de conexión | `jdbc:postgresql://localhost:5433/rutaluvianos` |
+| `IDENTIDAD_DB_URL` | Cadena de conexión | `jdbc:postgresql://localhost:5423/rutaluvianos` |
 | `IDENTIDAD_DB_USUARIO` | Usuario de la base | `rutaluvianos` |
 | `IDENTIDAD_DB_CONTRASENA` | Contraseña de la base | `rutaluvianos_dev` |
 | `IDENTIDAD_CORS_ORIGENES` | Orígenes permitidos (coma) | `http://localhost:4200` |

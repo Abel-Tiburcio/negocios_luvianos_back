@@ -1,8 +1,8 @@
 {
-  "veredicto": "APROBADO — 6b-bis + 6b-ter: atomicidad (167) y consejo global (168) (235 nucleo + 66 persistencia + 67 API)",
-  "fecha": "2026-12-06T05:48:17Z",
-  "commit": "0529ae3",
-  "huella_codigo": "f16167ce02a2e47eb6eea601485df8fa7ae3031c38bde2881e8bcc7b170607a1",
-  "archivos_revisados": 191,
+  "veredicto": "APROBADO — 6c: verificacion de correo y telefono (cuenta ACTIVA), transacciones 170 y puertos 5423/8070 (238 nucleo + 72 persistencia + 78 API)",
+  "fecha": "2026-12-06T06:11:44Z",
+  "commit": "739177d",
+  "huella_codigo": "2db01053c4dbdcf2bf7be738725a9fcf49776b2743f6216affd0af7d5c498654",
+  "archivos_revisados": 203,
   "alcance": "services/"
 }
