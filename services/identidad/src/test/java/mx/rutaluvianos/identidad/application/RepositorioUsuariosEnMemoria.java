@@ -44,8 +44,8 @@ final class RepositorioUsuariosEnMemoria implements RepositorioUsuarios {
         return buscarPorTelefono(telefono).isPresent();
     }
 
-    /** No es parte del puerto: lo usan las pruebas para comprobar lo que quedo guardado. */
-    Optional<Usuario> buscarPorId(UsuarioId id) {
+    @Override
+    public Optional<Usuario> buscarPorId(UsuarioId id) {
         return Optional.ofNullable(porId.get(id));
     }
 

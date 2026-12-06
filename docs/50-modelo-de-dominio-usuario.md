@@ -341,3 +341,13 @@ Además de las 15 excepciones propias, en el dominio hay **4 `IllegalArgumentExc
 Meter estos 4 casos en `domain/error/` sería **peor**: un contador negativo terminaría mostrándole al
 cliente "revisa tus datos", cuando el problema es nuestro. Se quedan como están, y esta sección deja
 constancia de que es deliberado.
+
+---
+
+## 13. Correcciones de la tercera revisión (05-12-2026)
+
+| # | Qué | Por qué |
+|---|---|---|
+| 1 | **`puedeEntrar()` y `exigirEntradaPermitida()`** en el agregado | El caso de uso `IniciarSesion` estaba mirando `usuario.estado() == BLOQUEADO` con un `if`: eso es una regla de negocio viviendo en la capa equivocada (decisión 137) |
+| 2 | **La suspensión guarda su motivo y su fecha** (`suspensionEn`, `suspensionMotivo`); `reactivar()` los limpia y `reconstruir(...)` los acepta | Sin eso, una persona suspendida entra y **no puede saber por qué** (decisión 138) |
+| 3 | **`puedeVender` necesita los roles** | Hoy devuelve `false` siempre porque no existe `usuario_rol`; se conecta en la entrega 3 (decisión 139) |

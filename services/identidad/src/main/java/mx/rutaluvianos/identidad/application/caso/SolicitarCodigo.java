@@ -25,7 +25,7 @@ import mx.rutaluvianos.identidad.domain.Usuario;
 import mx.rutaluvianos.identidad.domain.UsuarioId;
 import mx.rutaluvianos.identidad.domain.error.CodigoInvalido;
 import mx.rutaluvianos.identidad.domain.error.CorreoInvalido;
-import mx.rutaluvianos.identidad.domain.error.CuentaBloqueada;
+import mx.rutaluvianos.identidad.domain.error.DemasiadosEnvios;
 import mx.rutaluvianos.identidad.domain.error.TelefonoInvalido;
 
 /**
@@ -35,18 +35,24 @@ import mx.rutaluvianos.identidad.domain.error.TelefonoInvalido;
  * entrar sin contrasena y recuperar la contrasena. El tipo decide que codigo se crea y el canal lo
  * decide el tipo (docs/54 seccion 6.9.2).</p>
  *
- * <p><strong>No revela quien esta registrado:</strong> una cuenta inexistente, un dato ilegible y
- * una cuenta dada de baja reciben la misma respuesta que un envio real, sin mandar nada. Esa
- * respuesta sale de una sola funcion ({@link #respuesta(CanalEnvio)}) y no lleva ningun dato de la
- * cuenta: ni contadores, ni fechas, ni tiempos (docs/54 seccion 6.9.8).</p>
+ * <p><strong>No revela quien esta registrado:</strong> una cuenta inexistente, un dato ilegible,
+ * una cuenta dada de baja, una cuenta <strong>bloqueada</strong> y una cuenta que <strong>agoto su
+ * cuota</strong> reciben la misma respuesta que un envio real; salvo en el envio real, no se manda
+ * ni se guarda nada. Esa respuesta sale de una sola funcion ({@link #respuesta(CanalEnvio)}) y no lleva
+ * ningun dato de la cuenta: ni contadores, ni fechas, ni tiempos (docs/54 secciones 6.9.8 y
+ * 6.9.9, decision 136 = A).</p>
+ *
+ * <p>La neutralidad es estricta: bloqueada y cuota agotada <strong>no lanzan error</strong> por
+ * este endpoint sin sesion, porque el error tambien delataria que la cuenta existe. Quien esta
+ * bloqueado se entera al entrar con su contrasena ({@code IniciarSesion} responde
+ * {@code CuentaBloqueada}, docs/55 seccion 5); quien agoto la cuota, al reintentar mas tarde. Lo
+ * unico que sigue lanzando {@code CodigoInvalido} es un {@code tipo} nulo o
+ * {@code AUTORIZAR_ACCESO}: eso es un error de quien llama, no informacion de la cuenta.</p>
  *
  * <p>Coordina; las reglas las ponen el dominio ({@link LimiteDeEnvios}, {@link CodigoAcceso}) y los
  * objetos de valor. No lee el reloj del sistema ni habla con la base: todo pasa por puertos.</p>
  */
 public final class SolicitarCodigo {
-
-    /** Mensaje de docs/50 seccion 8 para una cuenta bloqueada. */
-    private static final String MENSAJE_CUENTA_BLOQUEADA = "Tu cuenta está bloqueada. Escríbenos";
 
     private final RepositorioUsuarios usuarios;
     private final RepositorioCodigos codigos;
@@ -76,23 +82,26 @@ public final class SolicitarCodigo {
         CanalEnvio canal = canalDe(tipo);
         Instant ahora = reloj.ahora();
 
-        // 1 y 2. Sin cuenta, de baja o con un dato ilegible: misma respuesta, no se manda nada.
+        // 1 y 2. Sin cuenta, de baja, bloqueada o con un dato ilegible: misma respuesta, nada mas.
         Optional<Usuario> encontrado = buscar(solicitud.identificador());
         if (encontrado.isEmpty()) {
             return respuesta(canal);
         }
         Usuario usuario = encontrado.get();
-        if (usuario.estado() == EstadoUsuario.BLOQUEADO) {
-            throw new CuentaBloqueada(MENSAJE_CUENTA_BLOQUEADA);
-        }
-        if (usuario.estado() == EstadoUsuario.BAJA) {
+        if (usuario.estado() == EstadoUsuario.BLOQUEADO || usuario.estado() == EstadoUsuario.BAJA) {
             return respuesta(canal);
         }
 
-        // 3. El limite es regla de negocio: lo decide la politica del dominio.
+        // 3. El limite es regla de negocio: lo decide la politica del dominio. Si la cuota esta
+        // agotada se responde neutro, sin enviar ni guardar: el error delataria que la cuenta
+        // existe (docs/54 seccion 6.9.9). El contador se sigue calculando para no saltarse la regla.
         int enLaUltimaHora = enviadosDesde(usuario.id(), tipo, ahora, LimiteDeEnvios.VENTANA_POR_HORA);
         int enLasUltimas24h = enviadosDesde(usuario.id(), tipo, ahora, LimiteDeEnvios.VENTANA_POR_DIA);
-        LimiteDeEnvios.puedeEnviar(enLaUltimaHora, enLasUltimas24h);
+        try {
+            LimiteDeEnvios.puedeEnviar(enLaUltimaHora, enLasUltimas24h);
+        } catch (DemasiadosEnvios cuotaAgotada) {
+            return respuesta(canal);
+        }
 
         // 4 a 6. Los codigos viejos dejan de servir y se guarda el nuevo, ya hasheado.
         String codigoEnClaro = crearYGuardar(usuario.id(), tipo, ahora);
@@ -168,8 +177,9 @@ public final class SolicitarCodigo {
     }
 
     /**
-     * La unica respuesta de este endpoint (docs/54 seccion 6.9.8): identica para un envio real, una
-     * cuenta inexistente, un dato ilegible y una cuenta dada de baja.
+     * La unica respuesta de este endpoint (docs/54 secciones 6.9.8 y 6.9.9, decision 136 = A):
+     * identica para un envio real, una cuenta inexistente, un dato ilegible, una cuenta dada de
+     * baja, una bloqueada y una que agoto su cuota.
      *
      * <p>No recibe ni lee nada de la cuenta a proposito. Si aqui se agregara un dato suyo —cuantos
      * codigos quedan, cuando se mando el ultimo, un "ya te enviamos uno"—, una cuenta con envios

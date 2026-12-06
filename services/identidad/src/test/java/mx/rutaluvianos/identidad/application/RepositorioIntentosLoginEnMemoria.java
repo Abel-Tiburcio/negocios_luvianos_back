@@ -1,0 +1,54 @@
+package mx.rutaluvianos.identidad.application;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+
+import mx.rutaluvianos.identidad.application.port.RepositorioIntentosLogin;
+
+/**
+ * Doble en memoria de {@link RepositorioIntentosLogin}. Como el adaptador real, cuenta solo los
+ * fallos posteriores al ultimo exito de ese correo (docs/55 seccion 5, paso 6).
+ */
+final class RepositorioIntentosLoginEnMemoria implements RepositorioIntentosLogin {
+
+    /** Un renglon de la tabla {@code intento_login} (docs/39 seccion 4.1 bis). */
+    record Intento(String correo, String ip, boolean exito, Instant creadoEn) {
+    }
+
+    private final List<Intento> intentos = new ArrayList<>();
+
+    @Override
+    public void registrar(String correo, String ip, boolean exito, Instant ahora) {
+        intentos.add(new Intento(correo, ip, exito, ahora));
+    }
+
+    @Override
+    public int contarFallidos(String correo, Instant desde) {
+        Instant corte = desde;
+        for (Intento intento : intentos) {
+            if (mismoCorreo(intento, correo) && intento.exito() && intento.creadoEn().isAfter(desde)) {
+                corte = intento.creadoEn().isAfter(corte) ? intento.creadoEn() : corte;
+            }
+        }
+        Instant desdeDondeCuenta = corte;
+        return (int) intentos.stream()
+                .filter(intento -> mismoCorreo(intento, correo))
+                .filter(intento -> !intento.exito())
+                .filter(intento -> !intento.creadoEn().isBefore(desdeDondeCuenta))
+                .count();
+    }
+
+    private static boolean mismoCorreo(Intento intento, String correo) {
+        return intento.correo().equalsIgnoreCase(correo);
+    }
+
+    /** No es parte del puerto: lo usan las pruebas para comprobar cuantos intentos se anotaron. */
+    List<Intento> todos() {
+        return List.copyOf(intentos);
+    }
+
+    int cuantos() {
+        return intentos.size();
+    }
+}

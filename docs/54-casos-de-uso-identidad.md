@@ -442,7 +442,29 @@ mismo problema de §6.9.8, por otra puerta.
 **Recomendación: A.** En una pantalla **sin sesión** no se revela nada; las explicaciones se dan **cuando
 la persona ya demostró que es dueña de la cuenta** (al entrar con su contraseña o al verificar un código).
 
-**Decisión 136 — `[POR APROBAR]`.**
+### ✅ Decisión 136 = **A** (aprobada por el dueño el 05-12-2026)
+
+**Regla que queda:** el endpoint **sin sesión** de "mándame un código" **jamás** revela el estado de una
+cuenta. Responde siempre lo mismo (neutro) y, cuando no debe enviar, **no envía nada**.
+
+| Situación | Qué responde | ¿Envía? |
+|---|---|---|
+| Correo/teléfono inexistente | neutro | no |
+| Identificador ilegible | neutro | no |
+| Cuenta `BAJA` | neutro | no |
+| Cuenta **`BLOQUEADA`** | **neutro** | **no** |
+| Cuota agotada (4.º en la hora / 11.º en el día) | **neutro** | **no** |
+| Envío normal | neutro | sí |
+
+**Consecuencia asumida:** quien está bloqueado o agotó su cuota **no se entera en esta pantalla**. Se entera
+**al intentar entrar con su contraseña** (`CuentaBloqueada`, `docs/55` §5) o al escribir un código, que son
+pantallas donde ya demostró que es dueño de la cuenta.
+
+**Lo único que sigue lanzando error** es un `tipo` inválido (`AUTORIZAR_ACCESO` o nulo): eso es un error de
+quien llama, no información de la cuenta.
+
+**Sitio donde queda escrito:** el javadoc de `SolicitarCodigo` debe citar esta sección, y las pruebas deben
+cubrir las 5 ramas neutras.
 
 ---
 

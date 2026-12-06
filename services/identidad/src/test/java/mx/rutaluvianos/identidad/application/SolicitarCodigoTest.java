@@ -24,8 +24,6 @@ import mx.rutaluvianos.identidad.domain.Telefono;
 import mx.rutaluvianos.identidad.domain.TipoCodigo;
 import mx.rutaluvianos.identidad.domain.Usuario;
 import mx.rutaluvianos.identidad.domain.error.CodigoInvalido;
-import mx.rutaluvianos.identidad.domain.error.CuentaBloqueada;
-import mx.rutaluvianos.identidad.domain.error.DemasiadosEnvios;
 
 class SolicitarCodigoTest {
 
@@ -113,8 +111,8 @@ class SolicitarCodigoTest {
     }
 
     @Test
-    @DisplayName("Una cuenta bloqueada no recibe códigos: CuentaBloqueada y nada enviado")
-    void cuentaBloqueadaSeRechaza() {
+    @DisplayName("Una cuenta bloqueada recibe la respuesta neutra y no se le manda nada")
+    void cuentaBloqueadaRespondeNeutroSinEnviar() {
         UsuarioCreado creado = contexto.registrar();
         Usuario bloqueada = contexto.usuario(creado.id());
         bloqueada.bloquear("fraude", contexto.reloj.ahora());
@@ -122,12 +120,43 @@ class SolicitarCodigoTest {
         int codigosAntes = contexto.codigos.cuantos();
         int enviosAntes = contexto.enviador.porCorreo().size() + contexto.enviador.porSms().size();
 
-        CuentaBloqueada error = assertThrows(CuentaBloqueada.class,
-                () -> contexto.solicitarCodigo().ejecutar(
-                        new SolicitudCodigo(ContextoDePrueba.CORREO, TipoCodigo.VERIFICAR_CORREO)));
+        CodigoEnviado neutra = contexto.solicitarCodigo().ejecutar(
+                new SolicitudCodigo(ContextoDePrueba.CORREO, TipoCodigo.VERIFICAR_CORREO));
+        CodigoEnviado inexistente = contexto.solicitarCodigo().ejecutar(
+                new SolicitudCodigo("nadie@correo.com", TipoCodigo.VERIFICAR_CORREO));
 
         assertAll(
-                () -> assertEquals("Tu cuenta está bloqueada. Escríbenos", error.getMessage()),
+                () -> assertEquals(inexistente, neutra),
+                () -> assertTrue(neutra.enviado()),
+                () -> assertEquals(CanalEnvio.CORREO, neutra.canal()),
+                () -> assertEquals(codigosAntes, contexto.codigos.cuantos()),
+                () -> assertEquals(enviosAntes,
+                        contexto.enviador.porCorreo().size() + contexto.enviador.porSms().size()));
+    }
+
+    @Test
+    @DisplayName("H-02: una cuenta bloqueada con 2 envíos previos responde idéntico a un inexistente")
+    void cuentaBloqueadaConEnviosPreviosRespondeIgualQueUnInexistente() {
+        UsuarioCreado creado = contexto.registrar();
+        SolicitudCodigo solicitud =
+                new SolicitudCodigo(ContextoDePrueba.CORREO, TipoCodigo.RECUPERAR);
+        // Dos envios reales antes del bloqueo: si el error o el contador se filtraran, la cuenta
+        // bloqueada responderia distinto que un correo que nunca existio (docs/54 §6.9.9).
+        assertAll(
+                () -> assertTrue(contexto.solicitarCodigo().ejecutar(solicitud).enviado()),
+                () -> assertTrue(contexto.solicitarCodigo().ejecutar(solicitud).enviado()));
+        Usuario bloqueada = contexto.usuario(creado.id());
+        bloqueada.bloquear("fraude", contexto.reloj.ahora());
+        contexto.usuarios.guardar(bloqueada);
+        int codigosAntes = contexto.codigos.cuantos();
+        int enviosAntes = contexto.enviador.porCorreo().size() + contexto.enviador.porSms().size();
+
+        CodigoEnviado bloqueadaNeutra = contexto.solicitarCodigo().ejecutar(solicitud);
+        CodigoEnviado inexistente = contexto.solicitarCodigo().ejecutar(
+                new SolicitudCodigo("nadie@correo.com", TipoCodigo.RECUPERAR));
+
+        assertAll(
+                () -> assertEquals(inexistente, bloqueadaNeutra),
                 () -> assertEquals(codigosAntes, contexto.codigos.cuantos()),
                 () -> assertEquals(enviosAntes,
                         contexto.enviador.porCorreo().size() + contexto.enviador.porSms().size()));
@@ -153,8 +182,8 @@ class SolicitarCodigoTest {
     }
 
     @Test
-    @DisplayName("El cuarto código de la misma hora se rechaza y no se manda")
-    void cuartoEnvioEnLaMismaHoraSeRechaza() {
+    @DisplayName("El cuarto código de la misma hora responde neutro y no se manda")
+    void cuartoEnvioEnLaMismaHoraRespondeNeutroSinEnviar() {
         contexto.registrar();
         SolicitudCodigo solicitud =
                 new SolicitudCodigo(ContextoDePrueba.CORREO, TipoCodigo.VERIFICAR_CORREO);
@@ -164,19 +193,22 @@ class SolicitarCodigoTest {
                 () -> assertTrue(contexto.solicitarCodigo().ejecutar(solicitud).enviado()),
                 () -> assertTrue(contexto.solicitarCodigo().ejecutar(solicitud).enviado()));
         int enviosAntes = contexto.enviador.porCorreo().size();
+        int codigosAntes = contexto.codigos.cuantos();
 
-        DemasiadosEnvios error = assertThrows(DemasiadosEnvios.class,
-                () -> contexto.solicitarCodigo().ejecutar(solicitud));
+        CodigoEnviado neutra = contexto.solicitarCodigo().ejecutar(solicitud);
+        CodigoEnviado inexistente = contexto.solicitarCodigo().ejecutar(
+                new SolicitudCodigo("nadie@correo.com", TipoCodigo.VERIFICAR_CORREO));
 
         assertAll(
-                () -> assertEquals(DemasiadosEnvios.MENSAJE, error.getMessage()),
-                () -> assertEquals(Duration.ofHours(1), error.espera()),
-                () -> assertEquals(enviosAntes, contexto.enviador.porCorreo().size()));
+                () -> assertEquals(inexistente, neutra),
+                () -> assertTrue(neutra.enviado()),
+                () -> assertEquals(enviosAntes, contexto.enviador.porCorreo().size()),
+                () -> assertEquals(codigosAntes, contexto.codigos.cuantos()));
     }
 
     @Test
-    @DisplayName("El envío número once en 24 h se rechaza aunque la hora esté libre")
-    void onceavoEnvioEnElDiaSeRechaza() {
+    @DisplayName("El envío número once en 24 h responde neutro aunque la hora esté libre")
+    void onceavoEnvioEnElDiaRespondeNeutroSinEnviar() {
         contexto.registrar();
         SolicitudCodigo solicitud =
                 new SolicitudCodigo(ContextoDePrueba.CORREO, TipoCodigo.VERIFICAR_CORREO);
@@ -185,14 +217,17 @@ class SolicitarCodigoTest {
             contexto.solicitarCodigo().ejecutar(solicitud);
         }
         int enviosAntes = contexto.enviador.porCorreo().size();
+        int codigosAntes = contexto.codigos.cuantos();
 
-        DemasiadosEnvios error = assertThrows(DemasiadosEnvios.class,
-                () -> contexto.solicitarCodigo().ejecutar(solicitud));
+        CodigoEnviado neutra = contexto.solicitarCodigo().ejecutar(solicitud);
+        CodigoEnviado inexistente = contexto.solicitarCodigo().ejecutar(
+                new SolicitudCodigo("nadie@correo.com", TipoCodigo.VERIFICAR_CORREO));
 
         assertAll(
-                () -> assertEquals(DemasiadosEnvios.MENSAJE, error.getMessage()),
-                () -> assertEquals(Duration.ofHours(24), error.espera()),
-                () -> assertEquals(enviosAntes, contexto.enviador.porCorreo().size()));
+                () -> assertEquals(inexistente, neutra),
+                () -> assertTrue(neutra.enviado()),
+                () -> assertEquals(enviosAntes, contexto.enviador.porCorreo().size()),
+                () -> assertEquals(codigosAntes, contexto.codigos.cuantos()));
     }
 
     @Test

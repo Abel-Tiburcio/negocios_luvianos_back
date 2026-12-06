@@ -132,6 +132,13 @@ de otra persona a propósito. Se cuenta por correo + IP.
 **Qué NO hace:** no manda códigos, no crea perfiles, no cambia contraseñas, no escribe el token en la base
 en claro.
 
+**Corrección (decisión 137, 05-12-2026):** el paso 5 **no** se escribe con `if (usuario.estado() == ...)`;
+se llama a **`usuario.exigirEntradaPermitida()`**, que vive en el dominio y decide quién entra y con qué error.
+El caso de uso no debe saber que existe `BLOQUEADO`.
+
+**Corrección (decisión 138):** la respuesta puede traer el **motivo de suspensión** porque el agregado
+`Usuario` guardará `suspensionEn` y `suspensionMotivo` (antes solo emitía el evento y se perdía el motivo).
+
 ---
 
 ## 6. CU-05 `CerrarSesion`

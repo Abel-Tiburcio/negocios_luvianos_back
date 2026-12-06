@@ -3,10 +3,13 @@ package mx.rutaluvianos.identidad.application;
 import java.time.Instant;
 import java.time.LocalDate;
 
+import mx.rutaluvianos.identidad.application.caso.CerrarSesion;
 import mx.rutaluvianos.identidad.application.caso.ConfirmarTelefono;
+import mx.rutaluvianos.identidad.application.caso.IniciarSesion;
 import mx.rutaluvianos.identidad.application.caso.RegistrarUsuario;
 import mx.rutaluvianos.identidad.application.caso.SolicitarCodigo;
 import mx.rutaluvianos.identidad.application.caso.VerificarCorreo;
+import mx.rutaluvianos.identidad.application.dto.SolicitudInicio;
 import mx.rutaluvianos.identidad.application.dto.SolicitudRegistro;
 import mx.rutaluvianos.identidad.application.dto.UsuarioCreado;
 import mx.rutaluvianos.identidad.application.port.PublicadorEventos;
@@ -30,6 +33,9 @@ final class ContextoDePrueba {
     static final String CORREO = "maria@correo.com";
     static final String TELEFONO = "7891234567";
     static final String CONTRASENA = "contrasena-larga-2026";
+    static final String CONTRASENA_MALA = "no-es-mi-contrasena";
+    static final String DISPOSITIVO = "Chrome en Android";
+    static final String IP = "192.168.1.20";
     static final LocalDate NACIMIENTO = LocalDate.of(1990, 5, 20);
 
     final RepositorioUsuariosEnMemoria usuarios = new RepositorioUsuariosEnMemoria();
@@ -39,6 +45,9 @@ final class ContextoDePrueba {
     final PublicadorEventosFalso publicador = new PublicadorEventosFalso();
     final GeneradorIdFijo generadorId = new GeneradorIdFijo();
     final GeneradorCodigoFijo generadorCodigo = new GeneradorCodigoFijo();
+    final GeneradorTokenFijo generadorToken = new GeneradorTokenFijo();
+    final RepositorioSesionesEnMemoria sesiones = new RepositorioSesionesEnMemoria();
+    final RepositorioIntentosLoginEnMemoria intentos = new RepositorioIntentosLoginEnMemoria();
     final RelojFijo reloj = new RelojFijo(INICIO);
 
     RegistrarUsuario registrarUsuario() {
@@ -74,6 +83,34 @@ final class ContextoDePrueba {
 
     Usuario usuario(UsuarioId id) {
         return usuarios.buscarPorId(id).orElseThrow();
+    }
+
+    /** Verifica correo y telefono y activa la cuenta, para probar a alguien que ya puede operar. */
+    Usuario activar(UsuarioId id) {
+        Usuario usuario = usuario(id);
+        Instant ahora = reloj.ahora();
+        usuario.verificarCorreo(ahora);
+        usuario.confirmarTelefono(ahora);
+        usuario.activar(ahora);
+        usuarios.guardar(usuario);
+        return usuario;
+    }
+
+    IniciarSesion iniciarSesion() {
+        return new IniciarSesion(usuarios, sesiones, intentos, servicioHash, generadorToken, reloj);
+    }
+
+    CerrarSesion cerrarSesion() {
+        return new CerrarSesion(sesiones, reloj);
+    }
+
+    /** Entrada normal: la cuenta de la prueba, sin "recordarme", con dispositivo e IP. */
+    SolicitudInicio solicitudInicio() {
+        return solicitudInicio(CORREO, CONTRASENA, false);
+    }
+
+    SolicitudInicio solicitudInicio(String correo, String contrasena, boolean recordarme) {
+        return new SolicitudInicio(correo, contrasena, recordarme, DISPOSITIVO, IP);
     }
 
     /** Deja una cuenta ya guardada, para probar correo o telefono repetidos. */
