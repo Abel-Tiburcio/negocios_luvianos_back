@@ -29,9 +29,13 @@ public enum EstadoUsuario {
         return this == BAJA;
     }
 
-    /** Puede entrar a la app. SUSPENDIDO si, para leer el motivo (docs/50 seccion 3.2). */
+    /**
+     * Puede entrar a la app: PENDIENTE (para que la app muestre "verifica tu correo"), ACTIVO y
+     * SUSPENDIDO (para leer el motivo). BLOQUEADO y BAJA no (docs/50 seccion 3.2, docs/55
+     * seccion 5).
+     */
     public boolean permiteInicioSesion() {
-        return this == ACTIVO || this == SUSPENDIDO;
+        return this == PENDIENTE || this == ACTIVO || this == SUSPENDIDO;
     }
 
     /** Puede comprar o vender: exige estar ACTIVO (docs/50 seccion 3.2). */

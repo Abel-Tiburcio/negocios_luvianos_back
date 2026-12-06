@@ -6,13 +6,19 @@ package mx.rutaluvianos.identidad.domain.error;
  *
  * <p>Se llama {@code CuentaBloqueada} para no chocar con el evento
  * {@link mx.rutaluvianos.identidad.domain.evento.UsuarioBloqueado} (docs/50 seccion 12). La lanza el
- * caso de uso de login cuando {@link Usuario#puedeIniciarSesion()} es falso por el estado
- * BLOQUEADO; {@code puedeIniciarSesion()} es una consulta y no lanza. Respuesta HTTP 403 con el
- * mensaje de docs/50 seccion 8.</p>
+ * agregado {@code Usuario} desde {@code exigirEntradaPermitida()}, que es quien decide los estados
+ * que no entran (decision 137). Respuesta HTTP 403 con el mensaje de docs/50 seccion 8.</p>
  */
 public class CuentaBloqueada extends ErrorDominio {
 
     private static final long serialVersionUID = 1L;
+
+    /** Mensaje exacto de docs/50 seccion 8, en un solo lugar. */
+    public static final String MENSAJE = "Tu cuenta está bloqueada. Escríbenos";
+
+    public CuentaBloqueada() {
+        super(MENSAJE);
+    }
 
     public CuentaBloqueada(String mensaje) {
         super(mensaje);

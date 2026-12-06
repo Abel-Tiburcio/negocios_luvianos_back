@@ -3,6 +3,7 @@ package mx.rutaluvianos.identidad.domain;
 import mx.rutaluvianos.identidad.domain.error.CalificacionInvalida;
 import mx.rutaluvianos.identidad.domain.error.ContrasenaDebil;
 import mx.rutaluvianos.identidad.domain.error.CorreoInvalido;
+import mx.rutaluvianos.identidad.domain.error.CredencialesInvalidas;
 import mx.rutaluvianos.identidad.domain.error.CuentaBloqueada;
 import mx.rutaluvianos.identidad.domain.error.FechaNacimientoInvalida;
 import mx.rutaluvianos.identidad.domain.error.FechaNacimientoRequerida;
@@ -81,6 +82,8 @@ public final class Usuario {
     private Instant actualizadoEn;
     private Instant bloqueadoEn;
     private String bloqueoMotivo;
+    private Instant suspensionEn;
+    private String suspensionMotivo;
     private Instant bajaEn;
     private String bajaMotivo;
     private final List<Object> eventos = new ArrayList<>();
@@ -153,9 +156,10 @@ public final class Usuario {
      * Reconstruye un usuario <strong>desde la base de datos</strong> con todo su estado.
      *
      * <p>No emite eventos, pero si exige que lo guardado sea coherente: {@code ACTIVO} tiene que
-     * traer las dos verificaciones; {@code BAJA} su fecha, su motivo y ningun correo pendiente
-     * (docs/50 seccion 3.2). {@code contrasenaHash} puede ser nulo: hay cuentas que solo entran con
-     * codigo por correo (docs/39 seccion 2).</p>
+     * traer las dos verificaciones; {@code BAJA} su fecha, su motivo y ningun correo pendiente;
+     * {@code SUSPENDIDO} su fecha y su motivo, y ningun otro estado puede traerlos (decision 138).
+     * {@code contrasenaHash} puede ser nulo: hay cuentas que solo entran con codigo por correo
+     * (docs/39 seccion 2).</p>
      *
      * <p>Sin este factory el repositorio tendria que usar reflexion.</p>
      */
@@ -181,7 +185,9 @@ public final class Usuario {
                                      Instant bloqueadoEn,
                                      String bloqueoMotivo,
                                      Instant bajaEn,
-                                     String bajaMotivo) {
+                                     String bajaMotivo,
+                                     Instant suspensionEn,
+                                     String suspensionMotivo) {
         String hash = contrasenaHash == null ? null : contrasenaHash.trim();
         if (hash != null && hash.isEmpty()) {
             throw new HashInvalido("La contraseña debe guardarse cifrada");
@@ -189,7 +195,7 @@ public final class Usuario {
         exigirPersistido(id, nombre, correo, telefono, estado, nivelConfianza,
                 montoCompradoTotal, creadoEn, actualizadoEn, pedidosEntregados);
         exigirCoherenciaDeEstado(estado, correoVerificadoEn, telefonoVerificadoEn,
-                correoPendiente, bajaEn, bajaMotivo);
+                correoPendiente, bajaEn, bajaMotivo, suspensionEn, suspensionMotivo);
 
         Usuario usuario = new Usuario(id, nombre, correo, telefono, hash,
                 fechaNacimiento, aceptaMarketing, creadoEn);
@@ -206,6 +212,8 @@ public final class Usuario {
         usuario.correoPendienteVerificacionEn = correoPendienteVerificacionEn;
         usuario.bloqueadoEn = bloqueadoEn;
         usuario.bloqueoMotivo = bloqueoMotivo;
+        usuario.suspensionEn = suspensionEn;
+        usuario.suspensionMotivo = suspensionMotivo;
         usuario.bajaEn = bajaEn;
         usuario.bajaMotivo = bajaMotivo;
         return usuario;
@@ -266,12 +274,40 @@ public final class Usuario {
     // ------------------------------------------------------------------
 
     /**
-     * SUSPENDIDO si puede entrar (para leer el motivo); BLOQUEADO, BAJA y PENDIENTE no. Es una
-     * consulta y por eso no lanza: el caso de uso de login es quien lanza {@link CuentaBloqueada}
-     * (docs/50 seccion 8, HTTP 403) cuando el estado es BLOQUEADO.
+     * Dice si el estado deja entrar a la app: {@code PENDIENTE}, {@code ACTIVO} y
+     * {@code SUSPENDIDO} sí; {@code BLOQUEADO} y {@code BAJA} no (docs/50 seccion 3.2 y
+     * docs/55 seccion 5).
+     *
+     * <p>Es una consulta y por eso no lanza. Para que el caso de uso no tenga que conocer los
+     * estados, la regla que decide el error vive en {@link #exigirEntradaPermitida()}.</p>
+     */
+    public boolean puedeEntrar() {
+        return estado.permiteInicioSesion();
+    }
+
+    /**
+     * Exige que la cuenta pueda entrar (decision 137, docs/50 seccion 13). La regla vive aqui y no
+     * en el caso de uso: {@code BLOQUEADO} se anuncia con {@link CuentaBloqueada} porque la persona
+     * ya demostro la contrasena; {@code BAJA} responde {@code CredencialesInvalidas} para no revelar
+     * que la cuenta existe (docs/55 seccion 5).
+     */
+    public void exigirEntradaPermitida() {
+        if (puedeEntrar()) {
+            return;
+        }
+        if (estado == EstadoUsuario.BLOQUEADO) {
+            throw new CuentaBloqueada(CuentaBloqueada.MENSAJE);
+        }
+        throw new CredencialesInvalidas();
+    }
+
+    /**
+     * Nombre historico de {@link #puedeEntrar()}, conservado para las consultas de perfil. Desde la
+     * decision 137 tambien devuelve {@code true} para {@code PENDIENTE}, porque docs/55 seccion 5
+     * deja entrar a la app para mostrar "verifica tu correo".
      */
     public boolean puedeIniciarSesion() {
-        return estado.permiteInicioSesion();
+        return puedeEntrar();
     }
 
     /** Exige ACTIVO y correo y telefono verificados (docs/50 seccion 3.2). */
@@ -307,7 +343,7 @@ public final class Usuario {
     // Cambios de estado
     // ------------------------------------------------------------------
 
-    /** Suspende la cuenta con motivo obligatorio. No se puede suspender una cuenta bloqueada. */
+    /** Suspende la cuenta con motivo obligatorio y guarda fecha y motivo (decision 138). */
     public void suspender(String motivo, Instant ahora) {
         exigirMotivo(motivo);
         exigir(ahora, "La fecha de suspensión es obligatoria");
@@ -317,12 +353,15 @@ public final class Usuario {
         if (!estado.puedeTransicionarA(EstadoUsuario.SUSPENDIDO)) {
             throw new TransicionInvalida("No se puede suspender una cuenta en estado " + estado.etiqueta());
         }
+        String motivoLimpio = motivo.trim();
         estado = EstadoUsuario.SUSPENDIDO;
+        suspensionEn = ahora;
+        suspensionMotivo = motivoLimpio;
         actualizadoEn = ahora;
-        eventos.add(new UsuarioSuspendido(id, motivo.trim(), ahora));
+        eventos.add(new UsuarioSuspendido(id, motivoLimpio, ahora));
     }
 
-    /** Vuelve a ACTIVO. Solo desde SUSPENDIDO. */
+    /** Vuelve a ACTIVO. Solo desde SUSPENDIDO, y borra la fecha y el motivo de la suspension. */
     public void reactivar(Instant ahora) {
         exigir(ahora, "La fecha de reactivación es obligatoria");
         if (estado != EstadoUsuario.SUSPENDIDO) {
@@ -332,6 +371,8 @@ public final class Usuario {
             throw new UsuarioNoActivo("Confirma tu correo y teléfono para continuar");
         }
         estado = EstadoUsuario.ACTIVO;
+        suspensionEn = null;
+        suspensionMotivo = null;
         actualizadoEn = ahora;
     }
 
@@ -353,6 +394,8 @@ public final class Usuario {
         estado = EstadoUsuario.BLOQUEADO;
         bloqueadoEn = ahora;
         bloqueoMotivo = motivoLimpio;
+        suspensionEn = null;
+        suspensionMotivo = null;
         actualizadoEn = ahora;
         eventos.add(new UsuarioBloqueado(id, motivoLimpio, ahora));
     }
@@ -375,6 +418,8 @@ public final class Usuario {
         estado = EstadoUsuario.BAJA;
         bajaEn = ahora;
         bajaMotivo = motivoLimpio;
+        suspensionEn = null;
+        suspensionMotivo = null;
         actualizadoEn = ahora;
         nombre = NombrePersona.anonimizado();
         telefono = Telefono.anonimizado();
@@ -619,6 +664,16 @@ public final class Usuario {
         return Optional.ofNullable(bloqueoMotivo);
     }
 
+    /** Cuando se suspendio la cuenta; vacio si no esta suspendida (decision 138). */
+    public Optional<Instant> suspensionEn() {
+        return Optional.ofNullable(suspensionEn);
+    }
+
+    /** Por que se suspendio la cuenta, para que la persona lo sepa (decision 138). */
+    public Optional<String> suspensionMotivo() {
+        return Optional.ofNullable(suspensionMotivo);
+    }
+
     public Optional<Instant> bajaEn() {
         return Optional.ofNullable(bajaEn);
     }
@@ -675,12 +730,15 @@ public final class Usuario {
                                                  Instant telefonoVerificadoEn,
                                                  Correo correoPendiente,
                                                  Instant bajaEn,
-                                                 String bajaMotivo) {
+                                                 String bajaMotivo,
+                                                 Instant suspensionEn,
+                                                 String suspensionMotivo) {
         if (estado == EstadoUsuario.ACTIVO
                 && (correoVerificadoEn == null || telefonoVerificadoEn == null)) {
             throw new TransicionInvalida(
                     "Un usuario ACTIVO tiene que traer correo y teléfono verificados");
         }
+        exigirCoherenciaDeSuspension(estado, suspensionEn, suspensionMotivo);
         if (estado != EstadoUsuario.BAJA) {
             return;
         }
@@ -692,6 +750,31 @@ public final class Usuario {
         }
         if (correoPendiente != null) {
             throw new TransicionInvalida("Un usuario dado de baja no puede tener correo pendiente");
+        }
+    }
+
+    /**
+     * La suspension y sus datos van juntos (decision 138): solo un SUSPENDIDO tiene fecha y motivo,
+     * y los dos son obligatorios. Cualquier otra combinacion es una fila corrupta.
+     */
+    private static void exigirCoherenciaDeSuspension(EstadoUsuario estado,
+                                                     Instant suspensionEn,
+                                                     String suspensionMotivo) {
+        boolean hayMotivo = suspensionMotivo != null && !suspensionMotivo.isBlank();
+        if (estado != EstadoUsuario.SUSPENDIDO) {
+            if (suspensionEn != null || hayMotivo) {
+                throw new TransicionInvalida(
+                        "Solo una cuenta suspendida tiene fecha y motivo de suspensión");
+            }
+            return;
+        }
+        if (suspensionEn == null) {
+            throw new TransicionInvalida(
+                    "Un usuario SUSPENDIDO tiene que traer la fecha de suspensión");
+        }
+        if (!hayMotivo) {
+            throw new TransicionInvalida(
+                    "Un usuario SUSPENDIDO tiene que traer el motivo de la suspensión");
         }
     }
 

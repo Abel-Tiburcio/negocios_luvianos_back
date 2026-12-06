@@ -17,6 +17,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import mx.rutaluvianos.identidad.application.dto.SesionIniciada;
+import mx.rutaluvianos.identidad.application.dto.SolicitudInicio;
 import mx.rutaluvianos.identidad.application.dto.UsuarioCreado;
 import mx.rutaluvianos.identidad.domain.EstadoUsuario;
 import mx.rutaluvianos.identidad.domain.Sesion;
@@ -176,7 +177,7 @@ class IniciarSesionTest {
     }
 
     @Test
-    @DisplayName("Una cuenta SUSPENDIDA entra con su estado y sin poder comprar")
+    @DisplayName("Una cuenta SUSPENDIDA entra con su estado, sin comprar y con el motivo real")
     void cuentaSuspendidaEntraConSuEstado() {
         UsuarioCreado creado = contexto.registrar();
         contexto.activar(creado.id());
@@ -189,6 +190,7 @@ class IniciarSesionTest {
         assertAll(
                 () -> assertEquals(EstadoUsuario.SUSPENDIDO, resultado.estado()),
                 () -> assertFalse(resultado.puedeComprar()),
+                () -> assertEquals("documentos vencidos", resultado.motivoSuspension().orElseThrow()),
                 () -> assertEquals(1, contexto.sesiones.cuantas()));
     }
 
@@ -230,6 +232,65 @@ class IniciarSesionTest {
         assertThrows(CredencialesInvalidas.class, () -> contexto.iniciarSesion().ejecutar(
                 contexto.solicitudInicio(ContextoDePrueba.CORREO,
                         ContextoDePrueba.CONTRASENA_MALA, false)));
+    }
+
+    @Test
+    @DisplayName("H-01: la solicitud no imprime la contraseña en claro")
+    void toStringNoLlevaLaContrasena() {
+        SolicitudInicio solicitud = contexto.solicitudInicio();
+        String texto = solicitud.toString();
+
+        assertAll(
+                () -> assertFalse(texto.contains(ContextoDePrueba.CONTRASENA),
+                        "la contraseña no puede aparecer en un log"),
+                () -> assertTrue(texto.contains("contrasena=oculta")),
+                () -> assertTrue(texto.contains(ContextoDePrueba.CORREO),
+                        "el resto de campos sí se puede ver"));
+    }
+
+    @Test
+    @DisplayName("H-01: la sesión iniciada no imprime el token en claro")
+    void toStringNoLlevaElToken() {
+        contexto.registrar();
+        SesionIniciada resultado = contexto.iniciarSesion().ejecutar(contexto.solicitudInicio());
+        String texto = resultado.toString();
+
+        assertAll(
+                () -> assertFalse(texto.contains(resultado.token()),
+                        "un log con el token es una sesión regalada"),
+                () -> assertTrue(texto.contains("token=oculto")),
+                () -> assertTrue(texto.contains(resultado.sesionId().toString())));
+    }
+
+    @Test
+    @DisplayName("Los fallos de otra IP no frenan a la persona legítima (docs/55 §3)")
+    void fallosDeOtraIpNoFrenanALaPersonaLegitima() {
+        contexto.registrar();
+        for (int fallo = 0; fallo < 10; fallo++) {
+            contexto.intentos.registrar(ContextoDePrueba.CORREO, "10.0.0.9", false,
+                    contexto.reloj.ahora().minusSeconds(60L + fallo));
+        }
+
+        SesionIniciada resultado = contexto.iniciarSesion().ejecutar(contexto.solicitudInicio());
+
+        assertAll(
+                () -> assertEquals(EstadoUsuario.PENDIENTE, resultado.estado()),
+                () -> assertEquals(1, contexto.sesiones.cuantas()));
+    }
+
+    @Test
+    @DisplayName("Una IP nula o vacía sigue contando por correo, como documenta el puerto")
+    void ipNulaOVaciaCuentaSoloPorCorreo() {
+        contexto.intentos.registrar(ContextoDePrueba.CORREO, ContextoDePrueba.IP, false,
+                contexto.reloj.ahora());
+
+        assertAll(
+                () -> assertEquals(1, contexto.intentos.contarFallidos(ContextoDePrueba.CORREO,
+                        null, contexto.reloj.ahora().minusSeconds(1))),
+                () -> assertEquals(1, contexto.intentos.contarFallidos(ContextoDePrueba.CORREO,
+                        "   ", contexto.reloj.ahora().minusSeconds(1))),
+                () -> assertEquals(0, contexto.intentos.contarFallidos(ContextoDePrueba.CORREO,
+                        "10.0.0.9", contexto.reloj.ahora().minusSeconds(1))));
     }
 
     /** SHA-256 calculado aparte, para comprobar la huella sin llamar al codigo de produccion. */

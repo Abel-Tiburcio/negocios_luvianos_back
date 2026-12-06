@@ -130,6 +130,8 @@ Correo correoPendiente                  // el nuevo correo, antes de verificar
 NivelConfianza nivelConfianza           // se persiste: la invariante 6 exige recordarlo
 Instant bloqueadoEn
 String bloqueoMotivo
+Instant suspensionEn            // solo si el estado es SUSPENDIDO (decisión 138)
+String suspensionMotivo         // para que la persona sepa por qué no puede operar
 Instant bajaEn
 String bajaMotivo
 List<Object> eventos              // eventos de dominio pendientes de publicar
@@ -351,3 +353,20 @@ constancia de que es deliberado.
 | 1 | **`puedeEntrar()` y `exigirEntradaPermitida()`** en el agregado | El caso de uso `IniciarSesion` estaba mirando `usuario.estado() == BLOQUEADO` con un `if`: eso es una regla de negocio viviendo en la capa equivocada (decisión 137) |
 | 2 | **La suspensión guarda su motivo y su fecha** (`suspensionEn`, `suspensionMotivo`); `reactivar()` los limpia y `reconstruir(...)` los acepta | Sin eso, una persona suspendida entra y **no puede saber por qué** (decisión 138) |
 | 3 | **`puedeVender` necesita los roles** | Hoy devuelve `false` siempre porque no existe `usuario_rol`; se conecta en la entrega 3 (decisión 139) |
+
+---
+
+## 14. Qué se puede imprimir en un log (política de `toString`)
+
+| Dato | ¿Se imprime? | Por qué |
+|---|---|---|
+| Contraseña en claro | **Nunca** | Es la llave de la cuenta |
+| Token de sesión o su hash | **Nunca** | Con el token se entra sin contraseña |
+| Hash de contraseña, código de 6 dígitos | **Nunca** | Sirven para atacar sin conocer el original |
+| **Correo y teléfono** | **Enmascarados** (`ma***@correo.com`) | Son datos personales (LFPDPPP); el log no es un expediente |
+| Nombre completo | **No** en DTOs de entrada | Basta el id |
+| IP | Solo en el agregado `Sesion` y enmascarada | Se usa para seguridad, no para rastrear |
+
+**Regla:** si un DTO o agregado lleva un secreto o un dato personal, **sobreescribe `toString()`** y tiene su
+prueba `toStringNoLleva...`. Hoy cumplen `SolicitudRegistro`, `SolicitudInicio`, `SesionIniciada`, `Sesion`,
+`CodigoAcceso` y `Contrasena` (`[revisado 05-12-2026]`).

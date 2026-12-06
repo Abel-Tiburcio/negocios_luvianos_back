@@ -1,6 +1,7 @@
 package mx.rutaluvianos.identidad.domain;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -12,6 +13,8 @@ import java.time.LocalDate;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import mx.rutaluvianos.identidad.domain.error.CredencialesInvalidas;
+import mx.rutaluvianos.identidad.domain.error.CuentaBloqueada;
 import mx.rutaluvianos.identidad.domain.error.FechaNacimientoRequerida;
 
 class UsuarioPermisosTest {
@@ -20,14 +23,61 @@ class UsuarioPermisosTest {
     private static final LocalDate HOY = LocalDate.of(2026, 12, 5);
 
     @Test
-    @DisplayName("Una cuenta pendiente no entra ni compra")
-    void pendienteNoOpera() {
+    @DisplayName("PENDIENTE entra a la app (docs/55 §5), pero no compra ni vende")
+    void pendienteEntraPeroNoOpera() {
         Usuario usuario = UsuarioDePrueba.registrado();
 
         assertAll(
-                () -> assertFalse(usuario.puedeIniciarSesion()),
+                () -> assertTrue(usuario.puedeIniciarSesion(),
+                        "docs/55 §5 deja entrar a PENDIENTE para mostrar \"verifica tu correo\""),
+                () -> assertTrue(usuario.puedeEntrar()),
                 () -> assertFalse(usuario.puedeComprar()),
                 () -> assertFalse(usuario.puedeVender(true)));
+    }
+
+    @Test
+    @DisplayName("137: puedeEntrar dice que sí a PENDIENTE, ACTIVO y SUSPENDIDO; no a BLOQUEADO ni BAJA")
+    void puedeEntrarEnLosCincoEstados() {
+        assertAll(
+                () -> assertTrue(UsuarioDePrueba.registrado().puedeEntrar(), "PENDIENTE entra"),
+                () -> assertTrue(UsuarioDePrueba.activo().puedeEntrar(), "ACTIVO entra"),
+                () -> assertTrue(suspendido().puedeEntrar(), "SUSPENDIDO entra a ver el motivo"),
+                () -> assertFalse(bloqueado().puedeEntrar(), "BLOQUEADO no entra"),
+                () -> assertFalse(dadoDeBaja().puedeEntrar(), "BAJA no entra"));
+    }
+
+    @Test
+    @DisplayName("137: exigirEntradaPermitida lanza CuentaBloqueada o CredencialesInvalidas según el estado")
+    void exigirEntradaPermitidaLanzaLoQueToca() {
+        CuentaBloqueada bloqueada = assertThrows(CuentaBloqueada.class,
+                () -> bloqueado().exigirEntradaPermitida());
+        CredencialesInvalidas baja = assertThrows(CredencialesInvalidas.class,
+                () -> dadoDeBaja().exigirEntradaPermitida());
+
+        assertAll(
+                () -> assertDoesNotThrow(() -> UsuarioDePrueba.registrado().exigirEntradaPermitida()),
+                () -> assertDoesNotThrow(() -> UsuarioDePrueba.activo().exigirEntradaPermitida()),
+                () -> assertDoesNotThrow(() -> suspendido().exigirEntradaPermitida()),
+                () -> assertEquals(CuentaBloqueada.MENSAJE, bloqueada.getMessage()),
+                () -> assertEquals(CredencialesInvalidas.MENSAJE, baja.getMessage()));
+    }
+
+    private static Usuario suspendido() {
+        Usuario usuario = UsuarioDePrueba.activo();
+        usuario.suspender("Revisión de documentos", AHORA.plusSeconds(60));
+        return usuario;
+    }
+
+    private static Usuario bloqueado() {
+        Usuario usuario = UsuarioDePrueba.activo();
+        usuario.bloquear("Fraude confirmado", AHORA.plusSeconds(60));
+        return usuario;
+    }
+
+    private static Usuario dadoDeBaja() {
+        Usuario usuario = UsuarioDePrueba.registrado();
+        usuario.darDeBaja("Ya no quiero la cuenta", AHORA.plusSeconds(60));
+        return usuario;
     }
 
     @Test

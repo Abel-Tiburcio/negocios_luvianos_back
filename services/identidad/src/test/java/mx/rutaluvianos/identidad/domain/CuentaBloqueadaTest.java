@@ -33,8 +33,12 @@ class CuentaBloqueadaTest {
     @Test
     @DisplayName("N-05: CuentaBloqueada lleva el mensaje de docs/50 seccion 8")
     void mensajeParaElUsuario() {
-        CuentaBloqueada error = new CuentaBloqueada("Tu cuenta está bloqueada. Escríbenos");
+        CuentaBloqueada conMensaje = new CuentaBloqueada(CuentaBloqueada.MENSAJE);
+        CuentaBloqueada sinParametros = new CuentaBloqueada();
 
-        assertEquals("Tu cuenta está bloqueada. Escríbenos", error.getMessage());
+        assertAll(
+                () -> assertEquals("Tu cuenta está bloqueada. Escríbenos", CuentaBloqueada.MENSAJE),
+                () -> assertEquals(CuentaBloqueada.MENSAJE, conMensaje.getMessage()),
+                () -> assertEquals(CuentaBloqueada.MENSAJE, sinParametros.getMessage()));
     }
 }

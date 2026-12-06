@@ -31,6 +31,18 @@ y no quedó claro dónde vive cada quién. Reglas para todas las explicaciones y
 Corolario: el agente que escribe nunca se autoproclama terminado, y el que revisa nunca aprueba sin
 evidencia.
 
+## Candado de revisión (installado 05-12-2026)
+
+Un **hook** (`~/.hermes/agent-hooks/candado-commit.py`, evento `pre_tool_call` sobre `terminal`) **bloquea
+`git commit`** si hay archivos de `services/` cuyo contenido no coincide con el último veredicto **APROBADO**.
+
+- El sello vive en `docs/.revision-aprobada.json` y se escribe **solo** con `./scripts/sellar-revision.sh "<veredicto>"`,
+  después de que el agente revisor aprobó.
+- Si el código se edita después del sello, el commit se bloquea hasta que se revise otra vez.
+- Los commits que **no** tocan `services/` (solo docs) pasan siempre.
+- Saltárselo a propósito requiere borrar el sello a mano: si alguien lo hace, queda en el historial de git y es
+  una violación del proceso, no un atajo.
+
 ## Terminología obligatoria
 
 - **Nunca** usar "variante" ni "variantes". Se dice **artículo** / **artículos**.

@@ -12,4 +12,12 @@ public record SolicitudInicio(String correo,
                               boolean recordarme,
                               String dispositivo,
                               String ip) {
+
+    /** La contrasena en claro nunca se imprime: los logs no llevan secretos (H-01, docs/55 §7). */
+    @Override
+    public String toString() {
+        return "SolicitudInicio[correo=" + correo + ", recordarme=" + recordarme
+                + ", dispositivo=" + dispositivo + ", ip=" + ip
+                + ", contrasena=oculta]";
+    }
 }

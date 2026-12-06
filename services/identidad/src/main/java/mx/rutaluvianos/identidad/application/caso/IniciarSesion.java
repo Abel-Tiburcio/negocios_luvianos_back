@@ -13,7 +13,6 @@ import mx.rutaluvianos.identidad.application.port.RepositorioSesiones;
 import mx.rutaluvianos.identidad.application.port.RepositorioUsuarios;
 import mx.rutaluvianos.identidad.application.port.ServicioHash;
 import mx.rutaluvianos.identidad.domain.Correo;
-import mx.rutaluvianos.identidad.domain.EstadoUsuario;
 import mx.rutaluvianos.identidad.domain.LimiteDeIntentos;
 import mx.rutaluvianos.identidad.domain.Sesion;
 import mx.rutaluvianos.identidad.domain.SesionId;
@@ -41,9 +40,6 @@ import mx.rutaluvianos.identidad.domain.error.CuentaBloqueada;
  * guarda el token en claro.</p>
  */
 public final class IniciarSesion {
-
-    /** Mensaje de docs/50 seccion 8 para una cuenta bloqueada. */
-    private static final String MENSAJE_CUENTA_BLOQUEADA = "Tu cuenta está bloqueada. Escríbenos";
 
     /**
      * En esta entrega no existe todavia el repositorio de roles ({@code usuario_rol}, docs/39
@@ -84,7 +80,7 @@ public final class IniciarSesion {
         Correo correo = correoDe(solicitud.correo());
 
         // 2. La politica se pregunta antes de mirar si la cuenta existe.
-        frenarSiHaceFalta(correo, ahora);
+        frenarSiHaceFalta(correo, ip, ahora);
 
         // 3. No existe: se anota el fallo y se responde igual que una contrasena mala.
         Optional<Usuario> encontrado = usuarios.buscarPorCorreo(correo);
@@ -100,16 +96,10 @@ public final class IniciarSesion {
             throw new CredencialesInvalidas();
         }
 
-        // 5. BLOQUEADA se anuncia (ya demostro la contrasena); BAJA no (no se revela que existe).
-        //    PENDIENTE y SUSPENDIDO entran, con lo que la respuesta diga de sus permisos. No se usa
-        //    usuario.puedeIniciarSesion(): el agregado deja fuera a PENDIENTE y docs/55 §5 lo deja
-        //    entrar para que la app muestre "verifica tu correo".
-        if (usuario.estado() == EstadoUsuario.BLOQUEADO) {
-            throw new CuentaBloqueada(MENSAJE_CUENTA_BLOQUEADA);
-        }
-        if (usuario.estado() == EstadoUsuario.BAJA) {
-            throw new CredencialesInvalidas();
-        }
+        // 5. Quien entra y con que error lo decide el agregado (decision 137): PENDIENTE y
+        //    SUSPENDIDO entran; BLOQUEADO se anuncia porque ya demostro la contrasena; BAJA
+        //    responde igual que una credencial mala. El caso de uso no conoce los estados.
+        usuario.exigirEntradaPermitida();
 
         // 6. El exito se anota: los fallos anteriores de este correo dejan de contar.
         intentos.registrar(correo.valor(), ip, true, ahora);
@@ -127,7 +117,7 @@ public final class IniciarSesion {
                 usuario.estado(),
                 usuario.puedeComprar(),
                 usuario.puedeVender(TIENE_ROL_DE_NEGOCIO_APROBADO),
-                motivoSuspension(usuario));
+                usuario.suspensionMotivo());
     }
 
     /** Paso 1: un correo ilegible es una credencial invalida, nunca {@code CorreoInvalido}. */
@@ -139,12 +129,12 @@ public final class IniciarSesion {
         }
     }
 
-    /** Paso 2: las dos ventanas de la politica, medidas desde "ahora" (docs/55 seccion 3). */
-    private void frenarSiHaceFalta(Correo correo, Instant ahora) {
+    /** Paso 2: las dos ventanas de la politica, por correo + IP (docs/55 seccion 3). */
+    private void frenarSiHaceFalta(Correo correo, String ip, Instant ahora) {
         int en15Minutos = intentos.contarFallidos(
-                correo.valor(), ahora.minus(LimiteDeIntentos.PAUSA));
+                correo.valor(), ip, ahora.minus(LimiteDeIntentos.PAUSA));
         int enUnaHora = intentos.contarFallidos(
-                correo.valor(), ahora.minus(LimiteDeIntentos.PAUSA_LARGA));
+                correo.valor(), ip, ahora.minus(LimiteDeIntentos.PAUSA_LARGA));
         LimiteDeIntentos.puedeIntentar(en15Minutos, enUnaHora);
     }
 
@@ -155,17 +145,6 @@ public final class IniciarSesion {
             return false;
         }
         return servicioHash.coincide(contrasena, hash);
-    }
-
-    /**
-     * Motivo de la suspension, si el estado es SUSPENDIDO (docs/55 seccion 5).
-     *
-     * <p>Hoy siempre vacio: el agregado {@code Usuario} no guarda el motivo, solo emite el evento
-     * {@code UsuarioSuspendido} (docs/50 secciones 3.1 y 6). Devolverlo exige agregar un campo al
-     * agregado aprobado, fuera de esta entrega.</p>
-     */
-    private static Optional<String> motivoSuspension(Usuario usuario) {
-        return Optional.empty();
     }
 
     private static String textoLimpio(String texto) {

@@ -50,7 +50,9 @@ class UsuarioReconstruccionTest {
                 CREADO.plusSeconds(300),
                 "Fraude",
                 ACTUALIZADO,
-                "Ya no quiero la cuenta");
+                "Ya no quiero la cuenta",
+                null,
+                null);
 
         assertAll(
                 () -> assertEquals(id, usuario.id()),
@@ -102,6 +104,8 @@ class UsuarioReconstruccionTest {
                 null,
                 null,
                 null,
+                null,
+                null,
                 null);
 
         assertAll(
@@ -147,7 +151,9 @@ class UsuarioReconstruccionTest {
                 null,
                 null,
                 CREADO,
-                "Ya no quiero la cuenta");
+                "Ya no quiero la cuenta",
+                null,
+                null);
     }
 
     @Test
@@ -221,6 +227,51 @@ class UsuarioReconstruccionTest {
                 () -> assertFalse(usuario.puedeIniciarSesion()));
     }
 
+    @Test
+    @DisplayName("138: reconstruir restaura la fecha y el motivo de la suspensión")
+    void reconstruirSuspendidoConservaFechaYMotivo() {
+        Usuario usuario = conEstadoYSuspension(EstadoUsuario.SUSPENDIDO, UsuarioDePrueba.HASH,
+                CREADO, CREADO, null, null, null,
+                CREADO.plusSeconds(90), "Documentos vencidos");
+
+        assertAll(
+                () -> assertEquals(EstadoUsuario.SUSPENDIDO, usuario.estado()),
+                () -> assertEquals(CREADO.plusSeconds(90), usuario.suspensionEn().orElseThrow()),
+                () -> assertEquals("Documentos vencidos", usuario.suspensionMotivo().orElseThrow()),
+                () -> assertTrue(usuario.puedeEntrar()),
+                () -> assertFalse(usuario.puedeComprar()));
+    }
+
+    @Test
+    @DisplayName("138: un SUSPENDIDO sin fecha o sin motivo no se puede reconstruir")
+    void reconstruirSuspendidoIncompletoFalla() {
+        assertAll(
+                () -> assertThrows(TransicionInvalida.class,
+                        () -> conEstadoYSuspension(EstadoUsuario.SUSPENDIDO, UsuarioDePrueba.HASH,
+                                CREADO, CREADO, null, null, null, null, "Motivo")),
+                () -> assertThrows(TransicionInvalida.class,
+                        () -> conEstadoYSuspension(EstadoUsuario.SUSPENDIDO, UsuarioDePrueba.HASH,
+                                CREADO, CREADO, null, null, null, CREADO, null)),
+                () -> assertThrows(TransicionInvalida.class,
+                        () -> conEstadoYSuspension(EstadoUsuario.SUSPENDIDO, UsuarioDePrueba.HASH,
+                                CREADO, CREADO, null, null, null, CREADO, "  ")));
+    }
+
+    @Test
+    @DisplayName("138: un estado que no es SUSPENDIDO no puede traer datos de suspensión")
+    void reconstruirNoSuspendidoConSuspensionFalla() {
+        TransicionInvalida conFecha = assertThrows(TransicionInvalida.class,
+                () -> conEstadoYSuspension(EstadoUsuario.ACTIVO, UsuarioDePrueba.HASH,
+                        CREADO, CREADO, null, null, null, CREADO, null));
+        TransicionInvalida conMotivo = assertThrows(TransicionInvalida.class,
+                () -> conEstadoYSuspension(EstadoUsuario.ACTIVO, UsuarioDePrueba.HASH,
+                        CREADO, CREADO, null, null, null, null, "Motivo"));
+
+        assertAll(
+                () -> assertTrue(conFecha.getMessage().contains("suspendida")),
+                () -> assertTrue(conMotivo.getMessage().contains("suspendida")));
+    }
+
     /** Rehidrata con valores por omision para probar solo la combinacion que importa. */
     private static Usuario conEstado(EstadoUsuario estado,
                                      String hash,
@@ -229,6 +280,20 @@ class UsuarioReconstruccionTest {
                                      Correo correoPendiente,
                                      Instant bajaEn,
                                      String bajaMotivo) {
+        return conEstadoYSuspension(estado, hash, correoVerificadoEn, telefonoVerificadoEn,
+                correoPendiente, bajaEn, bajaMotivo, null, null);
+    }
+
+    /** Igual que {@link #conEstado}, con la fecha y el motivo de la suspension (decision 138). */
+    private static Usuario conEstadoYSuspension(EstadoUsuario estado,
+                                                String hash,
+                                                Instant correoVerificadoEn,
+                                                Instant telefonoVerificadoEn,
+                                                Correo correoPendiente,
+                                                Instant bajaEn,
+                                                String bajaMotivo,
+                                                Instant suspensionEn,
+                                                String suspensionMotivo) {
         return Usuario.reconstruir(
                 UsuarioId.generar(),
                 new NombrePersona("Ana", "Pérez"),
@@ -252,6 +317,8 @@ class UsuarioReconstruccionTest {
                 null,
                 null,
                 bajaEn,
-                bajaMotivo);
+                bajaMotivo,
+                suspensionEn,
+                suspensionMotivo);
     }
 }

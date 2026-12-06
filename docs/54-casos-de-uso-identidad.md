@@ -338,8 +338,8 @@ el tipo (`VERIFICAR_TELEFONO` → SMS; el resto → correo).
 
 1. Buscar al usuario. Si no existe → **la misma respuesta** que si se hubiera enviado (no revelar quién
    está registrado). Ver §6.9.8: no basta con "parecida", tiene que ser **idéntica**.
-2. Si la cuenta está `BLOQUEADA` → `CuentaBloqueada`. Si está `BAJA` → respuesta neutra, sin enviar nada.
-3. Comprobar el **límite de reenvíos** (§6.9.3). Si se pasó → `DemasiadosEnvios`.
+2. Si la cuenta está `BLOQUEADA` o `BAJA` → **respuesta neutra sin enviar nada** (decisión 136, §6.9.9).
+3. Comprobar el **límite de reenvíos** (§6.9.3). Si se pasó → **respuesta neutra sin enviar nada** (decisión 136).
 4. `invalidarAnteriores(...)` del puerto → los códigos viejos dejan de servir.
 5. Generar el código con `GeneradorCodigo`, hashearlo y crear el `CodigoAcceso` con su vigencia.
 6. Guardar el código.

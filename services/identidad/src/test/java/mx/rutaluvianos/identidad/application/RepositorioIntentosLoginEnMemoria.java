@@ -24,7 +24,7 @@ final class RepositorioIntentosLoginEnMemoria implements RepositorioIntentosLogi
     }
 
     @Override
-    public int contarFallidos(String correo, Instant desde) {
+    public int contarFallidos(String correo, String ip, Instant desde) {
         Instant corte = desde;
         for (Intento intento : intentos) {
             if (mismoCorreo(intento, correo) && intento.exito() && intento.creadoEn().isAfter(desde)) {
@@ -36,11 +36,20 @@ final class RepositorioIntentosLoginEnMemoria implements RepositorioIntentosLogi
                 .filter(intento -> mismoCorreo(intento, correo))
                 .filter(intento -> !intento.exito())
                 .filter(intento -> !intento.creadoEn().isBefore(desdeDondeCuenta))
+                .filter(intento -> mismaIp(intento, ip))
                 .count();
     }
 
     private static boolean mismoCorreo(Intento intento, String correo) {
         return intento.correo().equalsIgnoreCase(correo);
+    }
+
+    /** Una IP nula o vacia no filtra: cuenta solo por correo, como documenta el puerto. */
+    private static boolean mismaIp(Intento intento, String ip) {
+        if (ip == null || ip.isBlank()) {
+            return true;
+        }
+        return ip.equals(intento.ip());
     }
 
     /** No es parte del puerto: lo usan las pruebas para comprobar cuantos intentos se anotaron. */

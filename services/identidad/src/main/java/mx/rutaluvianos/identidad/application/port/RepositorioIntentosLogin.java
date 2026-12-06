@@ -18,6 +18,11 @@ public interface RepositorioIntentosLogin {
      * Fallos de ese correo desde {@code desde} que ocurrieron <strong>despues del ultimo intento
      * exitoso</strong>: asi una entrada buena no arrastra los fallos viejos (docs/55 seccion 5,
      * paso 6).
+     *
+     * <p><strong>La IP es parte del filtro</strong> (docs/55 secciones 3 y 4): si se contara solo
+     * por correo, un atacante desde otra IP frenaria a la persona legitima. Una IP nula o vacia es
+     * un filtro valido: significa "no filtres por IP" y se cuenta solo por correo, como hace la
+     * limpieza y cualquier consulta sin origen conocido.</p>
      */
-    int contarFallidos(String correo, Instant desde);
+    int contarFallidos(String correo, String ip, Instant desde);
 }

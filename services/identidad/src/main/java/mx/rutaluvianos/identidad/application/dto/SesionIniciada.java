@@ -12,10 +12,8 @@ import mx.rutaluvianos.identidad.domain.SesionId;
  * <p><strong>El token en claro se entrega una sola vez:</strong> no hay forma de recuperarlo
  * despues, porque la base solo guarda su hash (docs/55 seccion 7).</p>
  *
- * <p>{@code motivoSuspension} solo tiene sentido con estado {@code SUSPENDIDO}. Hoy viaja vacio
- * porque el agregado {@code Usuario} no guarda el motivo de la suspension: solo emite el evento
- * {@code UsuarioSuspendido} (docs/50 seccion 6). Ponerlo aqui exige un campo nuevo en el agregado,
- * fuera de esta entrega.</p>
+ * <p>{@code motivoSuspension} solo tiene sentido con estado {@code SUSPENDIDO}: el agregado
+ * {@code Usuario} guarda desde la decision 138 la fecha y el motivo de la suspension.</p>
  */
 public record SesionIniciada(String token,
                              SesionId sesionId,
@@ -24,4 +22,13 @@ public record SesionIniciada(String token,
                              boolean puedeComprar,
                              boolean puedeVender,
                              Optional<String> motivoSuspension) {
+
+    /** El token en claro nunca se imprime: un log con el token es una sesion regalada (H-01). */
+    @Override
+    public String toString() {
+        return "SesionIniciada[sesionId=" + sesionId + ", expiraEn=" + expiraEn
+                + ", estado=" + estado + ", puedeComprar=" + puedeComprar
+                + ", puedeVender=" + puedeVender + ", motivoSuspension=" + motivoSuspension
+                + ", token=oculto]";
+    }
 }

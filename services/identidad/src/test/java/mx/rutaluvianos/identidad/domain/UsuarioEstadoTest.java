@@ -48,6 +48,59 @@ class UsuarioEstadoTest {
     }
 
     @Test
+    @DisplayName("138: suspender guarda la fecha y el motivo junto al evento")
+    void suspenderGuardaFechaYMomentoYMotivo() {
+        Usuario usuario = UsuarioDePrueba.activo();
+        Instant cuando = AHORA.plusSeconds(120);
+        usuario.suspender("  Pago rechazado  ", cuando);
+
+        assertAll(
+                () -> assertEquals(cuando, usuario.suspensionEn().orElseThrow()),
+                () -> assertEquals("Pago rechazado", usuario.suspensionMotivo().orElseThrow()),
+                () -> assertEquals(EstadoUsuario.SUSPENDIDO, usuario.estado()),
+                () -> assertEquals("Pago rechazado",
+                        ((UsuarioSuspendido) usuario.eventosPendientes().get(0)).motivo()));
+    }
+
+    @Test
+    @DisplayName("138: reactivar borra la fecha y el motivo de la suspensión")
+    void reactivarLimpiaLaSuspension() {
+        Usuario usuario = UsuarioDePrueba.activo();
+        usuario.suspender("Apelación en curso", AHORA);
+
+        assertAll(
+                () -> assertTrue(usuario.suspensionEn().isPresent()),
+                () -> assertTrue(usuario.suspensionMotivo().isPresent()));
+
+        usuario.reactivar(AHORA.plusSeconds(600));
+
+        assertAll(
+                () -> assertEquals(EstadoUsuario.ACTIVO, usuario.estado()),
+                () -> assertTrue(usuario.suspensionEn().isEmpty()),
+                () -> assertTrue(usuario.suspensionMotivo().isEmpty()));
+    }
+
+    @Test
+    @DisplayName("138: salir de SUSPENDIDO por bloqueo o baja también limpia sus datos")
+    void bloquearODarDeBajaLimpiaLaSuspension() {
+        Usuario bloqueado = UsuarioDePrueba.activo();
+        bloqueado.suspender("Revisión", AHORA);
+        bloqueado.bloquear("Orden judicial", AHORA.plusSeconds(60));
+
+        Usuario baja = UsuarioDePrueba.activo();
+        baja.suspender("Revisión", AHORA);
+        baja.darDeBaja("Ya no quiero la cuenta", AHORA.plusSeconds(60));
+
+        assertAll(
+                () -> assertTrue(bloqueado.suspensionEn().isEmpty()),
+                () -> assertTrue(bloqueado.suspensionMotivo().isEmpty()),
+                () -> assertFalse(bloqueado.puedeEntrar()),
+                () -> assertTrue(baja.suspensionEn().isEmpty()),
+                () -> assertTrue(baja.suspensionMotivo().isEmpty()),
+                () -> assertFalse(baja.puedeEntrar()));
+    }
+
+    @Test
     @DisplayName("No se puede suspender una cuenta bloqueada ni dos veces seguidas")
     void suspenderRespetaTransiciones() {
         Usuario bloqueado = UsuarioDePrueba.activo();

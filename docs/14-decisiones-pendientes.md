@@ -262,3 +262,4 @@ Se conservan aquí como historial, **ya resueltas**:
 | 137 | **Quién decide si una cuenta entra** | `docs/50` §13 · `docs/55` §5 | La decisión vive en el dominio: `puedeEntrar()` y `exigirEntradaPermitida()`. El caso de uso `IniciarSesion` deja de mirar `estado()` con `if` | ✅ CERRADA (a implementar en la entrega 3) |
 | 138 | **Motivo de suspensión guardado** | `docs/50` §13 | `Usuario` guarda `suspensionEn` y `suspensionMotivo`; `reactivar()` los limpia; `reconstruir(...)` los acepta | ✅ CERRADA (a implementar en la entrega 3) |
 | 139 | **`puedeVender` real** | `docs/50` §13 | Hoy devuelve `false` porque no existe `usuario_rol`; se conecta cuando entren los roles (entrega 3) | 🔴 ABIERTA (espera roles) |
+| 140 | **Los intentos fallidos se cuentan por correo + IP** (también en el puerto) | `docs/55` §4 | `contarFallidos(correo, ip, desde)`. Contar solo por correo permitiría a un atacante frenar a la persona legítima | ✅ CERRADA |

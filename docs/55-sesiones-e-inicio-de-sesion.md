@@ -92,7 +92,7 @@ de otra persona a propósito. Se cuenta por correo + IP.
 |---|---|---|
 | `RepositorioSesiones` | `guardar(Sesion)`, `buscarPorTokenHash(String)`, `revocarTodasDe(UsuarioId, Instant)`, `buscarPorId(SesionId)` | `revocarTodasDe` se usa al cambiar contraseña (`docs/39` §4.1) |
 | `GeneradorToken` | `String generar()` | 32 bytes aleatorios en base64url; lo genera el adaptador con `SecureRandom` |
-| `RepositorioIntentosLogin` | `registrar(String correo, String ip, boolean exito, Instant ahora)`, `int contarFallidos(String correo, Instant desde)` | Tabla nueva `intento_login` (ver §8) |
+| `RepositorioIntentosLogin` | `registrar(String correo, String ip, boolean exito, Instant ahora)`, `int contarFallidos(String correo, String ip, Instant desde)` | Tabla nueva `intento_login` (ver §8). **La IP va también al contar** (corrección del revisor, 05-12-2026): si se contara solo por correo, un atacante desde otra IP frenaría a la persona legítima |
 
 **Y un método más en un puerto que ya existe:**
 
@@ -163,6 +163,8 @@ El caso de uso no debe saber que existe `BLOQUEADO`.
 | Los intentos fallidos se cuentan **por correo + IP** | Evitar que cualquiera bloquee la cuenta de otro |
 | El intento se registra **antes** de lanzar el error | Si no, la fuerza bruta nunca se frena |
 | Reloj siempre por puerto `Reloj` | Poder probar sin esperar 30 días |
+| **Ningún DTO con secretos en `toString()`** | Contraseña y token se ocultan siempre: los `record` los imprimen si no se sobreescribe. Un log con el token es una sesión regalada (hallazgo H-01 del revisor, 05-12-2026) |
+| **Cada DTO con secreto tiene su prueba** `toStringNoLleva...` | Para que no vuelva a colarse |
 | Cerrar sesión no da de baja la cuenta | Son cosas distintas |
 
 ---
