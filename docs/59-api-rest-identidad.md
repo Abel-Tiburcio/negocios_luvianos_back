@@ -202,6 +202,28 @@ Igual que el anterior, con `telefono` en lugar de `correo`.
 - **429** con `reintentarEnSegundos` si hubo 5 fallos (15 min) o 10 fallos (1 h + captcha).
 - Límite por IP: **10 intentos por minuto**.
 
+**Campos de la respuesta (exactos):**
+
+| Campo | Tipo | Nota |
+|---|---|---|
+| `token` | string | 32 bytes aleatorios en base64url. **Se muestra una sola vez**; en la base solo queda su `SHA-256` |
+| `expiraEn` | string ISO-8601 UTC | 12 h, o **30 días** si `recordarme: true` |
+| `estado` | `PENDIENTE` \| `ACTIVO` \| `SUSPENDIDO` | `PENDIENTE` **entra** pero no compra (`docs/55` §4) |
+| `puedeComprar` | boolean | `estado = ACTIVO` |
+| `puedeVender` | boolean | **Hoy siempre `false`**: los roles no existen todavía (decisión 139). Se deja el campo para no cambiar el contrato después |
+| `motivoSuspension` | string \| null | Solo si `estado = SUSPENDIDO` |
+
+**Errores:**
+
+| Caso | HTTP | `codigo` |
+|---|---|---|
+| Correo inexistente **o** contraseña mala | **401** | `CREDENCIALES_INVALIDAS` — **mismo texto exacto** para los dos |
+| Cuenta bloqueada | **403** | `CUENTA_BLOQUEADA` |
+| Cuenta de baja | **401** | `CREDENCIALES_INVALIDAS` (igual que contraseña mala: no se revela que existió) |
+| 5 fallos en 15 min | **429** | `DEMASIADOS_INTENTOS` + `reintentarEnSegundos` |
+| 10 fallos en 24 h | **429** | `DEMASIADOS_INTENTOS` + captcha exigido |
+| Correo o contraseña con formato inválido | **400** | `PETICION_INVALIDA` |
+
 ### 3.6 `DELETE /v1/sesiones/actual` — cerrar sesión
 
 Cabecera `Authorization: Bearer <token>` → **204 No Content**.
@@ -215,6 +237,34 @@ Cabecera `Authorization: Bearer <token>` → **200** con los datos del usuario (
 porque es su propia cuenta), estado, nivel de confianza y qué puede hacer.
 
 - **401** si el token no sirve o venció.
+
+**Campos de la respuesta (exactos):**
+
+| Campo | Tipo | Nota |
+|---|---|---|
+| `id` | string UUID | |
+| `nombre` / `apellidos` | string | |
+| `correo` / `telefono` | string | **completos**: es su propia cuenta |
+| `estado` | string | |
+| `nivelConfianza` | número 0–3 | |
+| `correoVerificado` / `telefonoVerificado` | boolean | Se derivan de las fechas, no se guardan aparte |
+| `fechaNacimiento` | string ISO \| null | |
+| `aceptaMarketing` | boolean | |
+| `creadoEn` | string ISO-8601 UTC | |
+| `puedeComprar` / `puedeVender` | boolean | Igual que en el login |
+
+**Nunca** en la respuesta: `contrasenaHash`, `bloqueoMotivo`, `calificacionInterna`, ni datos de otras cuentas.
+
+### 3.6 bis Cómo valida el token el `FiltroDeToken`
+
+1. Lee `Authorization: Bearer <token>`; si no está, **no** corta (hay rutas públicas): deja pasar sin sesión.
+2. Calcula el **`SHA-256`** del token y busca en `identidad.sesion` por `token_hash` (el token en claro **nunca**
+   se guarda ni se busca).
+3. Rechaza con **401** si: no existe, está revocada (`revocada_en` no nulo) o venció (`expira_en` pasado).
+4. Si es válida, deja en la petición **solo** el `usuarioId` y la `sesionId`.
+5. **No** renueva el vencimiento en cada llamada (no hay "sesión deslizante"): 12 h son 12 h.
+
+El filtro **no** decide permisos de negocio: eso es del caso de uso y del dominio (`puedeComprar`).
 
 ---
 
@@ -293,3 +343,29 @@ contrato son obligatorias según `docs/40`.
 - Recuperación de contraseña (es la entrega 3 de casos de uso).
 - Segundo factor del admin.
 - Documentación interactiva (Swagger/OpenAPI) — se puede añadir después, no bloquea.
+
+---
+
+## 9. Pruebas obligatorias de la entrega 6d
+
+| Prueba | Qué debe comprobar |
+|---|---|
+| Login correcto | **200** con token; en la base hay fila en `sesion` y **el token no aparece** (solo su hash) |
+| Correo inexistente vs contraseña mala | **mismo 401 y mismo texto exacto** (comparación literal, no "parecido") |
+| Cuenta bloqueada | **403** `CUENTA_BLOQUEADA` |
+| Cuenta de baja | **401** igual que contraseña mala |
+| 5 fallos seguidos | **429** con `reintentarEnSegundos`; el contador vive en `intento_login` |
+| `recordarme: true` | `expiraEn` a **30 días**; `false` a **12 h** |
+| `GET /v1/usuarios/yo` con token válido | 200 con los campos de §3.7 y **sin** `contrasenaHash` |
+| `GET /v1/usuarios/yo` sin token / token inventado / vencido / revocado | **401** los cuatro |
+| `DELETE /v1/sesiones/actual` | **204**; el token deja de servir (**401** después) |
+| Cerrar dos veces | **204** las dos veces (no es error) |
+| Cerrar una sesión **no** cierra las demás | La otra sigue dando 200 |
+| Respuestas del login y del perfil | **sin** token en `toString()` de los DTO (PII) |
+
+### Y la deuda 175: el puerto tiene que estar vigilado
+
+| Prueba | Qué debe comprobar |
+|---|---|
+| Puerto por defecto | `application.yml` declara `${IDENTIDAD_PUERTO:8070}` y **la prueba falla** si alguien lo cambia a 8080 |
+| Base por defecto | La URL por defecto apunta a `localhost:5423` |
