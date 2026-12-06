@@ -99,6 +99,12 @@
           <url>jdbc:postgresql://localhost:5433/rutaluvianos</url>
           <user>rutaluvianos</user>
           <password>rutaluvianos_dev</password>
+          <!-- decision 149: sin esto, la V2 caeria en `public` porque el SET search_path
+               de la V1 no sobrevive a la siguiente conexion de Flyway. -->
+          <schemas>
+            <schema>identidad</schema>
+          </schemas>
+          <defaultSchema>identidad</defaultSchema>
           <locations>
             <location>filesystem:src/main/resources/db/migration</location>
           </locations>

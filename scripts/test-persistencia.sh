@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Corre la prueba de migración contra un PostgreSQL 16 real (Testcontainers).
 #
+# Códigos de salida:  0 = verificado · 1 = falló · 3 = no se pudo verificar
 # Si Docker no responde —o Testcontainers no puede hablar con él—, NO se finge
-# éxito: se avisa en grande de que las pruebas se saltaron y se sale con 0 para
-# no romper la cadena local. El mensaje deja claro que la migración quedó SIN
-# VERIFICAR.
+# éxito: se avisa en grande y se sale con **3**, que significa "no verificado".
+# Un 3 nunca debe leerse como aprobado ni como fallo del código.
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
@@ -30,7 +30,7 @@ AVISO
 
 if ! docker info >/dev/null 2>&1; then
   aviso_saltadas "Docker no responde (¿está apagado Docker Desktop?)."
-  exit 0
+  exit 3
 fi
 
 echo "Docker responde; levantando PostgreSQL 16 desechable con Testcontainers..."
@@ -59,7 +59,7 @@ fi
 
 if [ "$SALTADAS" -gt 0 ]; then
   aviso_saltadas "Testcontainers se saltó $SALTADAS prueba(s): no pudo conectar con Docker."
-  exit 0
+  exit 3
 fi
 
 echo

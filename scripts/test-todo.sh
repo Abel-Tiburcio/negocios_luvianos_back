@@ -33,17 +33,25 @@ else
   echo " Núcleo:        ❌ con fallos"
 fi
 
-if [ "$estado_persistencia" -ne 0 ]; then
+# El código 3 significa "no se pudo verificar" (Docker apagado o pruebas saltadas): NO es un fallo.
+if [ "$estado_persistencia" -eq 3 ] || grep -q "PRUEBAS DE PERSISTENCIA SALTADAS" "$SALIDA_PERSISTENCIA"; then
+  echo " Persistencia:  ⚠️  SALTADA: la migración NO quedó verificada (no cuenta como aprobada)"
+elif [ "$estado_persistencia" -ne 0 ]; then
   echo " Persistencia:  ❌ con fallos"
-elif grep -q "PRUEBAS DE PERSISTENCIA SALTADAS" "$SALIDA_PERSISTENCIA"; then
-  echo " Persistencia:  ⚠️  SALTADA (Docker apagado): la migración NO quedó verificada"
 else
   echo " Persistencia:  ✅ migración verificada contra PostgreSQL real"
 fi
 
 rm -f "$SALIDA_PERSISTENCIA"
 
-if [ "$estado_nucleo" -ne 0 ] || [ "$estado_persistencia" -ne 0 ]; then
+# Códigos: 0 = todo verificado · 1 = algo falló · 3 = no se pudo verificar la persistencia
+if [ "$estado_nucleo" -ne 0 ]; then
+  exit 1
+fi
+if [ "$estado_persistencia" -eq 3 ]; then
+  exit 3
+fi
+if [ "$estado_persistencia" -ne 0 ]; then
   exit 1
 fi
 exit 0

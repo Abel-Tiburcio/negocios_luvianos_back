@@ -79,14 +79,23 @@ CREATE TABLE usuario (
     -- Una baja siempre deja rastro de cuándo y por qué (no se borra la fila).
     CONSTRAINT chk_usuario_baja_coherente CHECK (
         estado <> 'BAJA'
-        OR (baja_en IS NOT NULL AND baja_motivo IS NOT NULL)
+        OR (baja_en IS NOT NULL AND baja_motivo IS NOT NULL AND btrim(baja_motivo) <> '')
     ),
 
     -- Suspendido ⇔ hay fecha y motivo. Ni una suspensión sin motivo ni una
     -- cuenta no suspendida con datos de suspensión colgando.
+    -- decision 148: docs/39 §2 exige motivo al bloquear
+    CONSTRAINT chk_usuario_bloqueo_motivo CHECK (
+        estado <> 'BLOQUEADO' OR (bloqueo_motivo IS NOT NULL AND btrim(bloqueo_motivo) <> '')
+    ),
+    -- decision 148: docs/50 §3.3 — una cuenta de baja no puede tener cambio de correo en curso
+    CONSTRAINT chk_usuario_baja_sin_correo_pendiente CHECK (
+        estado <> 'BAJA' OR correo_pendiente IS NULL
+    ),
     CONSTRAINT chk_usuario_suspension_coherente CHECK (
         (estado = 'SUSPENDIDO') =
-        (suspension_en IS NOT NULL AND suspension_motivo IS NOT NULL)
+        (suspension_en IS NOT NULL AND suspension_motivo IS NOT NULL
+         AND btrim(suspension_motivo) <> '')
     )
 );
 

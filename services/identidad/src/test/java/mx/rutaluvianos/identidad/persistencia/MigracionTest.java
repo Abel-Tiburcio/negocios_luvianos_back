@@ -52,6 +52,9 @@ class MigracionTest {
     static void migrar() {
         Flyway.configure()
                 .dataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())
+                // decision 149: mismo esquema que el plugin de Maven, para que una V2 no caiga en `public`
+                .schemas("identidad")
+                .defaultSchema("identidad")
                 .locations("classpath:db/migration")
                 .load()
                 .migrate();
@@ -78,6 +81,10 @@ class MigracionTest {
                 tablas.add(filas.getString(1));
             }
         }
+
+        // El historial de Flyway también vive en `identidad` (decisión 149: defaultSchema),
+        // así que se compara sin él.
+        tablas.remove("flyway_schema_history");
 
         assertEquals(Set.of("usuario", "sesion", "codigo_acceso", "intento_login"), tablas);
     }
@@ -135,6 +142,66 @@ class MigracionTest {
         afirmarRechazo("23514", "chk_usuario_suspension_coherente",
                 () -> insertar("suspendido@correo.com", TELEFONO, "SUSPENDIDO",
                         null, null, Instant.now(), null, null, null));
+    }
+
+    @Test
+    @DisplayName("(g) una BAJA sin fecha ni motivo es rechazada por el CHECK")
+    void unaBajaSinFechaNiMotivoEsRechazada() {
+        // El revisor de 5a encontró que quitar este CHECK dejaba las 6 pruebas en verde:
+        // el CHECK funcionaba en psql pero nadie lo vigilaba (docs/56 §8.1).
+        afirmarRechazo("23514", "chk_usuario_baja_coherente",
+                () -> insertar("baja@correo.com", TELEFONO, "BAJA",
+                        null, null, null, null, null, null));
+    }
+
+    @Test
+    @DisplayName("(h) un BLOQUEADO sin motivo es rechazado (decisión 148)")
+    void unBloqueadoSinMotivoEsRechazado() {
+        afirmarRechazo("23514", "chk_usuario_bloqueo_motivo",
+                () -> insertar("bloqueado@correo.com", TELEFONO, "BLOQUEADO",
+                        Instant.now(), Instant.now(), null, null, null, null));
+    }
+
+    @Test
+    @DisplayName("(i) una BAJA con correo pendiente es rechazada (decisión 148)")
+    void unaBajaConCorreoPendienteEsRechazada() throws SQLException {
+        try (Connection conexion = conectar();
+             PreparedStatement sentencia = conexion.prepareStatement("""
+                     INSERT INTO identidad.usuario (
+                         id, correo, telefono, nombre, apellidos, estado,
+                         correo_pendiente, baja_en, baja_motivo, creado_en, actualizado_en
+                     ) VALUES (?, ?, ?, ?, ?, 'BAJA', ?, ?, ?, ?, ?)
+                     """)) {
+            Instant ahora = Instant.now();
+            sentencia.setObject(1, UUID.randomUUID());
+            sentencia.setString(2, "bajaconpendiente@correo.com");
+            sentencia.setString(3, TELEFONO);
+            sentencia.setString(4, "Persona");
+            sentencia.setString(5, "De prueba");
+            sentencia.setString(6, "nuevo@correo.com");
+            sentencia.setObject(7, fecha(ahora));
+            sentencia.setString(8, "baja voluntaria");
+            sentencia.setObject(9, fecha(ahora));
+            sentencia.setObject(10, fecha(ahora));
+
+            SQLException error = assertThrows(SQLException.class, sentencia::executeUpdate);
+            assertEquals("23514", error.getSQLState());
+            assertTrue(error.getMessage().contains("chk_usuario_baja_sin_correo_pendiente"),
+                    error.getMessage());
+        }
+    }
+
+    @Test
+    @DisplayName("(j) un motivo de solo espacios no cuenta como motivo (simetría de los CHECK)")
+    void unMotivoDeSoloEspaciosNoCuenta() {
+        // Revisor 5a-bis: bloqueo usaba btrim pero suspensión y baja solo IS NOT NULL.
+        afirmarRechazo("23514", "chk_usuario_baja_coherente",
+                () -> insertar("bajaespacios@correo.com", TELEFONO, "BAJA",
+                        null, null, null, null, Instant.now(), "   "));
+
+        afirmarRechazo("23514", "chk_usuario_suspension_coherente",
+                () -> insertar("suspespacios@correo.com", TELEFONO, "SUSPENDIDO",
+                        null, null, Instant.now(), "   ", null, null));
     }
 
     // ------------------------------------------------------------------

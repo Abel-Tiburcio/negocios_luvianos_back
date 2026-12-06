@@ -158,7 +158,7 @@ List<Object> eventos              // eventos de dominio pendientes de publicar
 | `registrarPedidoEntregado(Dinero monto, Instant ahora, Map<NivelConfianza,UmbralNivel> umbrales)` | Suma pedidos y monto | **Recalcula el nivel** en la misma llamada (no se deja para después) |
 | `calcularNivelConfianza(Map<NivelConfianza,UmbralNivel> umbrales, Instant ahora)` | Devuelve el nivel que le corresponde | Los umbrales **llegan por parámetro**: los montos y días viven en `configuracion` (doc 48), nunca en el código |
 | `registrarFechaNacimiento(LocalDate fecha, Instant ahora)` | Guarda la fecha cuando se pide al comprar | **Se pide al comprar alcohol/tabaco**, no en el alta; fecha nula, futura o anterior a **120 años** = error; no pisa una fecha ya capturada |
-| `reconstruir(...)` (estático) | Reconstruye un usuario **desde la base** | **No emite eventos**; **permite `contrasenaHash` nulo** (cuenta que solo entra con código) y **valida las invariantes**: `ACTIVO` exige ambas verificaciones, `BAJA` exige `bajaEn` y `bajaMotivo`, y `BAJA` no puede tener correo pendiente |
+| `reconstruir(DatosPersistidosUsuario datos)` (estático) | Reconstruye un usuario **desde la base** | **No emite eventos**; **permite `contrasenaHash` nulo** (cuenta que solo entra con código) y **valida las invariantes**: `ACTIVO` exige ambas verificaciones, `BAJA` exige `bajaEn` y `bajaMotivo`, y `BAJA` no puede tener correo pendiente |
 | `actualizarCalificacion(BigDecimal calificacion, Instant ahora)` | Guarda el promedio interno | Solo la escribe el sistema; acepta **1–5 con máximo 2 decimales** (4.999 se rechaza, no se redondea) |
 | `puedeComprarCategoriaRestringida(LocalDate hoy)` | Valida edad (**18 años**, dato legal) | Si falta `fechaNacimiento` lanza `FechaNacimientoRequerida` para que la app la pida |
 
@@ -375,3 +375,26 @@ prueba `toStringNoLleva...`. Hoy cumplen las **9 clases** que manejan datos pers
 **Pendiente (decisión 145):** los **eventos de dominio** (`UsuarioRegistrado`, `CorreoVerificado`,
 `TelefonoConfirmado`) llevan correo y teléfono y **no** enmascaran. Hoy no los escribe ningún log; cuando se
 construya el publicador de eventos (outbox) deben pasar por el mismo enmascarador **o no registrarse**.
+
+---
+
+## 15. Decisión 142 aplicada: `DatosPersistidosUsuario` (05-12-2026)
+
+`reconstruir(...)` tenía **25 parámetros posicionales**: un intercambio de orden entre dos `String` compila
+igual y corrompe datos en silencio. Ahora recibe **un objeto**:
+
+```java
+public record DatosPersistidosUsuario(
+        UsuarioId id, NombrePersona nombre, Correo correo, Telefono telefono, String contrasenaHash,
+        Instant correoVerificadoEn, Instant telefonoVerificadoEn, EstadoUsuario estado,
+        NivelConfianza nivelConfianza, int pedidosEntregados, Dinero montoCompradoTotal,
+        BigDecimal calificacionInterna, LocalDate fechaNacimiento, boolean aceptaMarketing,
+        Instant creadoEn, Instant actualizadoEn, Instant contrasenaActualizadaEn,
+        Correo correoPendiente, Instant correoPendienteVerificacionEn,
+        Instant bloqueadoEn, String bloqueoMotivo,
+        Instant suspensionEn, String suspensionMotivo,
+        Instant bajaEn, String bajaMotivo) { }
+```
+
+**Quién lo usa:** solo el adaptador de persistencia (`MapeadorUsuario`). El dominio sigue validando las mismas
+invariantes (coherencia de estado) dentro de `reconstruir`.
