@@ -1,0 +1,254 @@
+package mx.rutaluvianos.identidad.domain;
+
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+class UsuarioRehidratacionTest {
+
+    private static final Instant CREADO = UsuarioDePrueba.REGISTRO;
+    private static final Instant ACTUALIZADO = CREADO.plusSeconds(500);
+
+    @Test
+    @DisplayName("H-04: rehidratar restaura TODO el estado de una cuenta dada de baja")
+    void rehidrataCuentaDadaDeBajaConTodoSuEstado() {
+        UsuarioId id = UsuarioId.generar();
+
+        Usuario usuario = Usuario.rehidratar(
+                id,
+                new NombrePersona("Ana", "Pérez"),
+                new Correo("ana@correo.com"),
+                Telefono.anonimizado(),
+                UsuarioDePrueba.HASH,
+                CREADO.plusSeconds(10),
+                CREADO.plusSeconds(20),
+                EstadoUsuario.BAJA,
+                NivelConfianza.CONFIABLE,
+                7,
+                Dinero.pesos(2500),
+                new BigDecimal("4.5"),
+                LocalDate.of(1990, 1, 1),
+                true,
+                CREADO,
+                ACTUALIZADO,
+                CREADO.plusSeconds(100),
+                null,
+                null,
+                CREADO.plusSeconds(300),
+                "Fraude",
+                ACTUALIZADO,
+                "Ya no quiero la cuenta");
+
+        assertAll(
+                () -> assertEquals(id, usuario.id()),
+                () -> assertEquals(new NombrePersona("Ana", "Pérez"), usuario.nombre()),
+                () -> assertEquals(new Correo("ana@correo.com"), usuario.correo()),
+                () -> assertEquals(Telefono.anonimizado(), usuario.telefono()),
+                () -> assertEquals(UsuarioDePrueba.HASH, usuario.contrasenaHash()),
+                () -> assertEquals(EstadoUsuario.BAJA, usuario.estado()),
+                () -> assertEquals(NivelConfianza.CONFIABLE, usuario.nivelConfianza()),
+                () -> assertEquals(7, usuario.pedidosEntregados()),
+                () -> assertEquals(Dinero.pesos(2500), usuario.montoCompradoTotal()),
+                () -> assertEquals(new BigDecimal("4.5"), usuario.calificacionInterna().orElseThrow()),
+                () -> assertEquals(LocalDate.of(1990, 1, 1), usuario.fechaNacimiento().orElseThrow()),
+                () -> assertTrue(usuario.aceptaMarketing()),
+                () -> assertEquals(CREADO, usuario.creadoEn()),
+                () -> assertEquals(ACTUALIZADO, usuario.actualizadoEn()),
+                () -> assertEquals(CREADO.plusSeconds(10), usuario.correoVerificadoEn().orElseThrow()),
+                () -> assertEquals(CREADO.plusSeconds(20), usuario.telefonoVerificadoEn().orElseThrow()),
+                () -> assertEquals(CREADO.plusSeconds(100), usuario.contrasenaActualizadaEn().orElseThrow()),
+                () -> assertEquals(CREADO.plusSeconds(300), usuario.bloqueadoEn().orElseThrow()),
+                () -> assertEquals("Fraude", usuario.bloqueoMotivo().orElseThrow()),
+                () -> assertEquals(ACTUALIZADO, usuario.bajaEn().orElseThrow()),
+                () -> assertEquals("Ya no quiero la cuenta", usuario.bajaMotivo().orElseThrow()));
+    }
+
+    @Test
+    @DisplayName("H-04: rehidratar NO emite eventos, ni siquiera al reconstruir una cuenta viva")
+    void rehidratarNoEmiteEventos() {
+        Usuario usuario = Usuario.rehidratar(
+                UsuarioId.generar(),
+                new NombrePersona("Ana", "Pérez"),
+                new Correo("ana@correo.com"),
+                new Telefono("7891234567"),
+                UsuarioDePrueba.HASH,
+                CREADO,
+                CREADO,
+                EstadoUsuario.ACTIVO,
+                NivelConfianza.NUEVO,
+                0,
+                Dinero.cero(),
+                null,
+                null,
+                false,
+                CREADO,
+                CREADO,
+                null,
+                new Correo("nueva@correo.com"),
+                CREADO.plusSeconds(30),
+                null,
+                null,
+                null,
+                null);
+
+        assertAll(
+                () -> assertTrue(usuario.eventosPendientes().isEmpty()),
+                () -> assertTrue(usuario.tomarEventos().isEmpty()),
+                () -> assertEquals(EstadoUsuario.ACTIVO, usuario.estado()),
+                () -> assertEquals(new Correo("nueva@correo.com"), usuario.correoPendiente().orElseThrow()),
+                () -> assertEquals(CREADO.plusSeconds(30),
+                        usuario.correoPendienteVerificacionEn().orElseThrow()));
+    }
+
+    @Test
+    @DisplayName("H-04: la cuenta rehidratada sigue siendo terminal si estaba dada de baja")
+    void cuentaRehidratadaEnBajaSigueSiendoTerminal() {
+        Usuario usuario = rehidratadaEnBaja();
+
+        assertAll(
+                () -> assertTrue(usuario.estado().esTerminal()),
+                () -> assertEquals("Ya no quiero la cuenta", usuario.bajaMotivo().orElseThrow()));
+    }
+
+    private static Usuario rehidratadaEnBaja() {
+        return Usuario.rehidratar(
+                UsuarioId.generar(),
+                new NombrePersona("Ana", "Pérez"),
+                new Correo("ana@correo.com"),
+                Telefono.anonimizado(),
+                UsuarioDePrueba.HASH,
+                CREADO,
+                CREADO,
+                EstadoUsuario.BAJA,
+                NivelConfianza.NUEVO,
+                0,
+                Dinero.cero(),
+                null,
+                null,
+                false,
+                CREADO,
+                CREADO,
+                null,
+                null,
+                null,
+                null,
+                null,
+                CREADO,
+                "Ya no quiero la cuenta");
+    }
+
+    @Test
+    @DisplayName("N-01: rehidratar acepta hash nulo: la cuenta que solo entra con codigo puede entrar")
+    void rehidrataCuentaSinContrasena() {
+        Usuario usuario = conEstado(EstadoUsuario.ACTIVO, null, CREADO, CREADO, null, null, null);
+
+        assertAll(
+                () -> assertNull(usuario.contrasenaHash(), "la cuenta no tiene contrasena guardada"),
+                () -> assertTrue(usuario.estaCorreoVerificado()),
+                () -> assertTrue(usuario.estaTelefonoConfirmado()),
+                () -> assertTrue(usuario.puedeIniciarSesion(), "entra con codigo por correo"),
+                () -> assertTrue(usuario.puedeComprar()));
+    }
+
+    @Test
+    @DisplayName("N-01: rehidratar un hash vacio sigue siendo un dato corrupto")
+    void rehidratarRechazaHashEnBlanco() {
+        assertThrows(HashInvalido.class,
+                () -> conEstado(EstadoUsuario.ACTIVO, "   ", CREADO, CREADO, null, null, null));
+    }
+
+    @Test
+    @DisplayName("N-02: un ACTIVO sin las dos verificaciones no se puede rehidratar")
+    void rehidratarActivoSinVerificacionesFalla() {
+        TransicionInvalida sinCorreo = assertThrows(TransicionInvalida.class,
+                () -> conEstado(EstadoUsuario.ACTIVO, UsuarioDePrueba.HASH, null, CREADO, null, null, null));
+        TransicionInvalida sinTelefono = assertThrows(TransicionInvalida.class,
+                () -> conEstado(EstadoUsuario.ACTIVO, UsuarioDePrueba.HASH, CREADO, null, null, null, null));
+
+        assertAll(
+                () -> assertTrue(sinCorreo.getMessage().contains("ACTIVO")),
+                () -> assertTrue(sinTelefono.getMessage().contains("ACTIVO")));
+    }
+
+    @Test
+    @DisplayName("N-02: un BAJA sin fecha o sin motivo no se puede rehidratar")
+    void rehidratarBajaIncompletaFalla() {
+        assertAll(
+                () -> assertThrows(TransicionInvalida.class,
+                        () -> conEstado(EstadoUsuario.BAJA, UsuarioDePrueba.HASH, CREADO, CREADO,
+                                null, null, "Baja")),
+                () -> assertThrows(TransicionInvalida.class,
+                        () -> conEstado(EstadoUsuario.BAJA, UsuarioDePrueba.HASH, CREADO, CREADO,
+                                null, CREADO, null)),
+                () -> assertThrows(TransicionInvalida.class,
+                        () -> conEstado(EstadoUsuario.BAJA, UsuarioDePrueba.HASH, CREADO, CREADO,
+                                null, CREADO, "  ")));
+    }
+
+    @Test
+    @DisplayName("N-02: un BAJA con correo pendiente no se puede rehidratar")
+    void rehidratarBajaConCorreoPendienteFalla() {
+        TransicionInvalida error = assertThrows(TransicionInvalida.class,
+                () -> conEstado(EstadoUsuario.BAJA, UsuarioDePrueba.HASH, CREADO, CREADO,
+                        new Correo("nueva@correo.com"), CREADO, "Baja"));
+
+        assertTrue(error.getMessage().contains("correo pendiente"));
+    }
+
+    @Test
+    @DisplayName("N-02: la combinacion valida si se rehidrata (BAJA con fecha y motivo)")
+    void rehidratarBajaCoherenteFunciona() {
+        Usuario usuario = conEstado(EstadoUsuario.BAJA, UsuarioDePrueba.HASH, CREADO, CREADO,
+                null, ACTUALIZADO, "Baja voluntaria");
+
+        assertAll(
+                () -> assertEquals(EstadoUsuario.BAJA, usuario.estado()),
+                () -> assertEquals(ACTUALIZADO, usuario.bajaEn().orElseThrow()),
+                () -> assertEquals("Baja voluntaria", usuario.bajaMotivo().orElseThrow()),
+                () -> assertFalse(usuario.puedeIniciarSesion()));
+    }
+
+    /** Rehidrata con valores por omision para probar solo la combinacion que importa. */
+    private static Usuario conEstado(EstadoUsuario estado,
+                                     String hash,
+                                     Instant correoVerificadoEn,
+                                     Instant telefonoVerificadoEn,
+                                     Correo correoPendiente,
+                                     Instant bajaEn,
+                                     String bajaMotivo) {
+        return Usuario.rehidratar(
+                UsuarioId.generar(),
+                new NombrePersona("Ana", "Pérez"),
+                new Correo("ana@correo.com"),
+                new Telefono("7891234567"),
+                hash,
+                correoVerificadoEn,
+                telefonoVerificadoEn,
+                estado,
+                NivelConfianza.NUEVO,
+                0,
+                Dinero.cero(),
+                null,
+                null,
+                false,
+                CREADO,
+                CREADO,
+                null,
+                correoPendiente,
+                correoPendiente == null ? null : CREADO.plusSeconds(30),
+                null,
+                null,
+                bajaEn,
+                bajaMotivo);
+    }
+}

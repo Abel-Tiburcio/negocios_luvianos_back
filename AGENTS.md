@@ -1,0 +1,165 @@
+# AGENTS.md — Reglas para agentes de código
+
+Este repositorio **aún no tiene código**. Estas reglas aplican desde el primer commit.
+
+## Regla de claridad (pedida por el dueño el 04-12-2026)
+
+El dueño corrigió una explicación confusa: en un diagrama se mezclaron **personas** con **servidores**
+y no quedó claro dónde vive cada quién. Reglas para todas las explicaciones y documentos:
+
+1. En **cada diagrama**, toda caja dice qué es: **persona** (cliente, negocio, admin), **servicio**
+   (Cloudflare, correo) o **servidor** (nodo, plano de control). Nunca mezclarlos sin etiquetar.
+2. Debajo de cada diagrama, una tabla **"qué es / dónde está / qué hace"**.
+3. Cuando se explique un dato, decir **dónde vive** (qué servidor o base) y **por qué** ahí.
+4. Nada de términos sin glosario: si aparece una palabra técnica nueva (nodo, plano de control,
+   túnel, latido, índice), se explica en una línea antes de usarla.
+5. Explicar con **su caso real** (Luvianos, su moto, sus 4 negocios), no con ejemplos abstractos.
+6. Si una explicación anterior provocó "no entendí", **se reescribe el documento**, no solo se
+   contesta en el chat: la corrección queda en el archivo.
+
+## Cómo se escribe el código: dos agentes y una verificación
+
+1. **Agente desarrollador**: implementa una capa a la vez, leyendo los documentos del tema.
+2. **Agente revisor**: audita contra `docs/53-lista-de-verificacion-del-revisor.md` y entrega veredicto
+   (`APROBADO` / `CAMBIOS NECESARIOS` / `RECHAZADO`) con hallazgos en `archivo:línea` y **evidencia**
+   (sondas, mutaciones), nunca opiniones.
+3. **El coordinador (Hermes) verifica con sus propios comandos** antes de dar nada por bueno: correr las
+   pruebas, `grep` de imports prohibidos, `scripts/check-docs.sh`.
+4. Un cambio **no se da por terminado** hasta que el revisor aprueba **y** el coordinador lo comprobó.
+5. Si el desarrollador y el revisor no se ponen de acuerdo, **decide el dueño**.
+
+Corolario: el agente que escribe nunca se autoproclama terminado, y el que revisa nunca aprueba sin
+evidencia.
+
+## Terminología obligatoria
+
+- **Nunca** usar "variante" ni "variantes". Se dice **artículo** / **artículos**.
+- Un **producto** agrupa uno o varios **artículos** (presentaciones), y el **precio y el stock
+  viven en el artículo**, no en el producto.
+- Tampoco se dice "cliente" para el vendedor: **negocio** = el que vende; **cliente** = el que
+  compra.
+- Si aparece "variante" en un documento antiguo, se corrige al tocarlo y se anota en
+  `docs/99-registro-de-revisiones.md`.
+
+## Contexto
+
+Plataforma de pedidos y entregas locales: negocios publican productos, clientes piden a
+domicilio, hay reparto por zonas y cobro de suscripción. Toda la documentación vive en
+`docs/`; **`docs/` manda sobre el código**.
+
+## Reglas obligatorias
+
+1. **Leer antes de tocar.** Antes de modificar un módulo, leer `docs/` correspondiente
+   (`06-modelo-de-datos.md`, `04-requisitos.md`, `12-arquitectura-tecnica.md`).
+2. **No inventar requisitos.** Si algo no está en `docs/`, se pregunta al dueño del proyecto;
+   no se asume.
+3. **No tocar dinero ni datos personales sin registro.** Toda operación sobre pagos, montos,
+   estados de pedido o datos personales genera entrada en auditoría.
+4. **Aislamiento por negocio.** Toda consulta a tablas de negocio filtra por `negocio_id` y
+   respeta RLS. Nunca consultas "globales" en endpoints públicos.
+5. **Sin datos sensibles en logs** (contraseñas, tokens, OTP, tarjetas, INE).
+6. **El dominio no depende de Spring/JPA/HTTP.** Las dependencias apuntan hacia adentro
+   (arquitectura hexagonal).
+7. **Migraciones versionadas** (Flyway). Prohibido cambiar tablas a mano en cualquier entorno.
+8. **Dinero en `DECIMAL`, nunca `float`.**
+9. **Commits pequeños por objetivo**, con mensaje en español que explique el "por qué".
+10. **No hacer `git push`, `git switch`, reiniciar servicios ni tocar producción** sin
+    autorización explícita del dueño.
+11. **No escribir pruebas automatizadas salvo que el dueño lo pida**; si se piden, van donde
+    el repositorio lo indique. **Excepción obligatoria:** las pruebas de **contrato entre
+    servicios** y de **aislamiento entre negocios** siempre se escriben y deben pasar en CI.
+11.1 Yo agregaria que en esta ocacion si se haran testing para todo pero antes tenemos que generar cuales serian los test o que esperamos de esa duncion o de algun servicio, controlador etc, para ver todas las opciones porque lo mas complicado es los detalles porque aun no vemos como van a quedar en si.
+12. **Estados del pedido**: solo por las transiciones del doc 06. Nunca "saltar" estados.
+12.1 Aun hace falta elegir lso estatus de un pedido
+
+## Convenciones técnicas
+
+- Java 21, Spring Boot 3, PostgreSQL 16 + PostGIS, Angular + PWA.
+- Paquetes por módulo de negocio, no por capa técnica.
+- Nombres de tablas y columnas en español, `snake_case`.
+- Nombres de clases y métodos en español para conceptos de negocio (`Pedido`, `Envio`).
+- Variables de entorno para todo secreto; `.env.example` documentado, `.env` ignorado.
+- Formato de fecha en API: ISO-8601 UTC.
+
+## Definición de "terminado"
+
+Un cambio está terminado cuando: compila, la regla de negocio del documento se cumple, el
+flujo se puede recorrer en local y no rompe el aislamiento entre negocios. "Escribí el
+código" no es terminado.
+
+## Dónde está cada cosa
+
+| Tema | Documento |
+|---|---|
+| Requisitos y criterios de aceptación | `docs/04-requisitos.md` |
+| Categorías y atributos | `docs/05-catalogo-y-categorias.md` |
+| Tablas y reglas de integridad | `docs/06-modelo-de-datos.md` |
+| Precios y límites por plan | `docs/07-monetizacion-y-precios.md` |
+| Zonas, OTP, fallos de entrega | `docs/08-envios-y-logistica.md` |
+| Pagos y CFDI | `docs/09-pagos-y-facturacion.md` |
+| Seguridad, KYC, disputas | `docs/10-seguridad-y-confianza.md` |
+| Legal México | `docs/11-legal-mexico.md` |
+| Stack y estructura | `docs/12-arquitectura-tecnica.md` |
+| Fases y orden de construcción | `docs/13-roadmap-mvp.md` |
+| Decisiones abiertas | `docs/14-decisiones-pendientes.md` |
+| API pública (keys, scopes, webhooks) | `docs/15-api-publica.md` |
+| Importación de catálogo y sincronización de stock | `docs/16-sincronizacion-catalogo-stock.md` |
+| Cotización del envío y reglas de cobro | `docs/17-cotizador-y-cobro-envio.md` |
+| Devoluciones y garantías | `docs/18-devoluciones-y-garantias.md` |
+| Calendario comercial y campañas | `docs/19-calendario-comercial.md` |
+| Pedidos programados | `docs/20-pedidos-programados.md` |
+| Fiscal, cuentas y dinero de terceros | `docs/21-fiscal-y-dinero-de-terceros.md` |
+| Fletes y transportistas | `docs/22-fletes-y-transportistas.md` |
+| Stack completo, CI/CD, escalado y precios | `docs/23-stack-y-recursos.md` |
+| Documentación oficial de cada herramienta | `docs/24-herramientas-con-documentacion.md` |
+| Correo, respaldos y monitoreo | `docs/25-operacion-correo-respaldos-monitoreo.md` |
+| Seguridad del servidor y accesos | `docs/26-seguridad-servidor-accesos.md` |
+| Microservicios, entornos, pruebas y GitFlow | `docs/27-microservicios-arquitecturas-entornos-pruebas.md` |
+| Promoción entre entornos y registro de cambios | `docs/28-promocion-entornos-y-registro.md` |
+| Configuración, permisos y campañas | `docs/29-configuracion-permisos-campanas.md` |
+
+
+
+cambios realizados 
+AGENTS, CALUDE NOTAS DEL DUEÑO Y README
+00
+01
+02
+03
+04
+06
+07
+08
+09
+10
+12
+13
+14
+16
+19
+22
+23
+24
+26
+28
+
+---
+
+## 🗣️ Comentario del dueño (ronda 2)
+
+> «Tambien he visto que existen unas son como calificadores del negocio y que aparecen en google con referencial algo asi es como una card mas o menos eso es lo que quiere ver para ver si lo implementamos para calificar el negocio igual venderlos lo he visto como ves o como funciona mas bien para saber si me conviene venderlos o si se puede hacer y como lo podria hacer?»
+
+## 🤖 Respuesta del agente
+
+Lo que viste son **fichas de Google (Google Business Profile)** con estrellas y reseñas, y a veces
+estrellas en los resultados de búsqueda (datos estructurados `AggregateRating`).
+
+- **Sí conviene**: puedes vender "te creo y administro tu ficha de Google" como servicio extra del
+  plan (fotos, horario, categoría, respuesta a reseñas). Costo casi cero, ingreso adicional.
+- **Las reseñas las escribe el cliente en Google**, no la plataforma: no se inventan ni se compran.
+- **Mostrar nuestras estrellas en Google no se promete**: requiere datos estructurados y que Google
+  decida mostrarlos; además Google prohíbe reseñas "autoservidas". `[VERIFICAR]` políticas.
+- El detalle está en `docs/10-seguridad-y-confianza.md` §5 quater.
+
+Este archivo (`AGENTS.md`) es de **reglas para los agentes**; las decisiones de producto no se
+guardan aquí, sino en el documento del tema.

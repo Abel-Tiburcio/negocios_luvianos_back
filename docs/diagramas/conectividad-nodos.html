@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<style>
+  :root { font-family: inherit; }
+  svg { display:block; }
+  .box  { fill: var(--card); stroke: var(--border); stroke-width:1.5; rx:10; }
+  .hot  { fill: var(--card); stroke: var(--accent); stroke-width:2; rx:10; }
+  .t    { fill: var(--foreground); font-size:13px; font-weight:600; }
+  .s    { fill: var(--muted-foreground); font-size:11px; }
+  .lbl  { fill: var(--muted-foreground); font-size:10.5px; }
+  .ln   { stroke: var(--muted-foreground); stroke-width:1.4; fill:none; marker-end:url(#a); }
+  .lnhot{ stroke: var(--accent); stroke-width:1.8; fill:none; marker-end:url(#b); }
+  .dot  { fill: var(--accent); }
+</style>
+</head>
+<body>
+<svg width="1060" height="660" viewBox="0 0 1060 660" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+    <path d="M0,0 L8,4 L0,8 z" fill="var(--muted-foreground)"/>
+  </marker>
+  <marker id="b" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+    <path d="M0,0 L8,4 L0,8 z" fill="var(--accent)"/>
+  </marker>
+</defs>
+
+<!-- Columna 1: usuarios -->
+<rect class="box" x="12" y="60" width="158" height="86"/>
+<text class="t" x="26" y="86">Cliente</text>
+<text class="s" x="26" y="104">web / PWA</text>
+<text class="s" x="26" y="120">busca y compra</text>
+
+<rect class="box" x="12" y="180" width="158" height="86"/>
+<text class="t" x="26" y="206">Negocio</text>
+<text class="s" x="26" y="224">panel: productos,</text>
+<text class="s" x="26" y="240">pedidos, campañas</text>
+
+<rect class="box" x="12" y="300" width="158" height="86"/>
+<text class="t" x="26" y="326">Tú (admin)</text>
+<text class="s" x="26" y="344">2 pasos obligatorio</text>
+<text class="s" x="26" y="360">nodos, dinero, soporte</text>
+
+<!-- Cloudflare -->
+<rect class="box" x="222" y="60" width="132" height="326"/>
+<text class="t" x="236" y="170">Cloudflare</text>
+<text class="s" x="236" y="188">HTTPS · WAF</text>
+<text class="s" x="236" y="204">túneles</text>
+<text class="s" x="236" y="220">sin abrir</text>
+<text class="s" x="236" y="236">puertos</text>
+
+<!-- Plano de control -->
+<rect class="hot" x="404" y="60" width="268" height="326"/>
+<text class="t" x="420" y="86">PLANO DE CONTROL  (nube)</text>
+<text class="s" x="420" y="104">pequeño y siempre arriba</text>
+
+<rect class="box" x="420" y="118" width="236" height="40"/>
+<text class="s" x="432" y="134">Login único + permisos</text>
+<text class="s" x="432" y="150">(un usuario, una clave)</text>
+
+<rect class="box" x="420" y="166" width="236" height="46"/>
+<text class="s" x="432" y="182">Índice del catálogo</text>
+<text class="s" x="432" y="198">nombre · precio · foto · zona · nodo</text>
+
+<rect class="box" x="420" y="220" width="236" height="46"/>
+<text class="s" x="432" y="236">Gateway + revalidación</text>
+<text class="s" x="432" y="252">antes de cobrar pregunta al nodo</text>
+
+<rect class="box" x="420" y="274" width="236" height="46"/>
+<text class="s" x="432" y="290">Panel de nodos y métricas</text>
+<text class="s" x="432" y="306">latido · caídas · disco · versión</text>
+
+<rect class="box" x="420" y="328" width="236" height="42"/>
+<text class="s" x="432" y="344">Miniaturas 200/600 px</text>
+<text class="s" x="432" y="360">catálogo nunca se ve roto</text>
+
+<!-- Nodos -->
+<rect class="box" x="742" y="60" width="306" height="92"/>
+<text class="t" x="756" y="86">NODO CASA (tu PC) · sin UPS</text>
+<text class="s" x="756" y="104">4 negocios · base propia</text>
+<text class="s" x="756" y="120">latido cada 30 s · túnel de salida</text>
+<text class="s" x="756" y="136">si se cae, sus productos se ocultan</text>
+
+<rect class="box" x="742" y="176" width="306" height="92"/>
+<text class="t" x="756" y="202">NODO VPS-1</text>
+<text class="s" x="756" y="220">2 negocios · base propia</text>
+<text class="s" x="756" y="236">sigue vendiendo si la PC se cae</text>
+<text class="s" x="756" y="252">respaldos cifrados fuera de casa</text>
+
+<rect class="box" x="742" y="292" width="306" height="92"/>
+<text class="t" x="756" y="318">NODO VPS-2 (plan Pro)</text>
+<text class="s" x="756" y="336">1 negocio · base propia</text>
+<text class="s" x="756" y="352">recursos reservados por negocio</text>
+<text class="s" x="756" y="368">su plan paga esta VPS</text>
+
+<!-- Storage -->
+<rect class="box" x="742" y="420" width="306" height="80"/>
+<text class="t" x="756" y="446">Almacenamiento externo</text>
+<text class="s" x="756" y="464">imágenes centrales + respaldos diarios</text>
+<text class="s" x="756" y="480">(B2 / R2, cifrado)</text>
+
+<!-- Flechas horizontales -->
+<line class="ln" x1="172" y1="103" x2="218" y2="103"/>
+<line class="ln" x1="172" y1="223" x2="218" y2="223"/>
+<line class="ln" x1="172" y1="343" x2="218" y2="343"/>
+<line class="ln" x1="356" y1="180" x2="400" y2="180"/>
+<line class="ln" x1="356" y1="300" x2="400" y2="300"/>
+
+<!-- Control <-> nodos -->
+<line class="lnhot" x1="674" y1="140" x2="738" y2="106"/>
+<text class="lbl" x="676" y="128">revalidar</text>
+<line class="ln" x1="738" y1="130" x2="676" y2="164"/>
+<text class="lbl" x="676" y="180">eventos + latido</text>
+
+<line class="lnhot" x1="674" y1="220" x2="738" y2="222"/>
+<text class="lbl" x="680" y="214">revalidar</text>
+<line class="ln" x1="738" y1="240" x2="676" y2="240"/>
+<text class="lbl" x="680" y="256">eventos</text>
+
+<line class="ln" x1="674" y1="300" x2="738" y2="338"/>
+<line class="ln" x1="738" y1="356" x2="676" y2="320"/>
+
+<!-- Nodos -> storage -->
+<line class="ln" x1="820" y1="152" x2="820" y2="418"/>
+<line class="ln" x1="900" y1="268" x2="900" y2="418"/>
+<line class="ln" x1="980" y1="384" x2="980" y2="418"/>
+
+<!-- Leyenda -->
+<circle class="dot" cx="20" cy="560" r="4"/>
+<text class="s" x="32" y="564">Sale siempre del nodo hacia afuera (túnel): no se abre ningún puerto del módem ni del servidor.</text>
+<text class="s" x="12" y="590">Nodo caído = 2 minutos sin latido → sus productos salen del buscador; al volver, se resincroniza solo.</text>
+<text class="s" x="12" y="610">Precio y stock NUNCA se cobran con el índice: se revalidan contra el nodo dueño del negocio.</text>
+<text class="s" x="12" y="630">Cada negocio vive completo en un solo nodo. Mudarlo = exportar/importar de noche, con aviso de 48 h.</text>
+</svg>
+</body>
+</html>

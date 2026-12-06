@@ -1,0 +1,24 @@
+package mx.rutaluvianos.identidad.application.port;
+
+import java.util.Optional;
+
+import mx.rutaluvianos.identidad.domain.Correo;
+import mx.rutaluvianos.identidad.domain.Telefono;
+import mx.rutaluvianos.identidad.domain.Usuario;
+
+/**
+ * Puerto de salida para guardar y buscar usuarios (docs/50 seccion 5).
+ * Lo implementa {@code adapter/out/persistencia}; el dominio no sabe que existe SQL.
+ */
+public interface RepositorioUsuarios {
+
+    Optional<Usuario> buscarPorCorreo(Correo correo);
+
+    Optional<Usuario> buscarPorTelefono(Telefono telefono);
+
+    void guardar(Usuario usuario);
+
+    boolean existeCorreo(Correo correo);
+
+    boolean existeTelefono(Telefono telefono);
+}

@@ -1,0 +1,257 @@
+# 14 — Registro de decisiones
+
+Este es el **índice maestro**: toda decisión tomada o pendiente, con su estado y el documento donde se
+aplicó. Si algo aquí contradice a otro documento, **manda el documento del tema** y aquí se corrige.
+
+## Cómo se lee
+
+| Símbolo | Significado |
+|---|---|
+| ✅ | Decidida y aplicada en los documentos |
+| 🟡 | Decidida en parte; falta un dato o una aprobación |
+| 🔴 | Abierta: espera tu respuesta |
+
+**Sobre la numeración:** las decisiones **1 a 42 no existen** como números (al inicio se registraban por
+tema, sin número). La numeración empieza en **43** y hoy va en **72**. Las decisiones antiguas se citan
+por su tema y están en el §3.
+
+---
+
+## 1. Decisiones ABIERTAS (esperan tu respuesta)
+
+| # | Tema | Qué falta | Documento |
+|---|---|---|---|
+| **43** | **Cifras finales de planes y tarifas** | ✅ **CERRADA (05-12-2026): planes por capacidad** — Gratis $0/8% · Básico **$170**/5% · Intermedio **$320**/4% · Pro **$520**/2% · Ultra **$900**/0%, con prepago **−10%** (6 meses) y **−20%** (12 meses) sobre lista. La escalera B y el +25% quedan **sin efecto** | `07-...md` §26; `36-...md` §4 |
+| **44** | **Quién paga la comisión de la pasarela** (3.6% + $4) | ✅ **CERRADA**: la **absorbe el negocio** como línea visible en su corte; la plataforma **incentiva SPEI y efectivo** para no pagarla | `07-...md` §18; `09-...md` |
+| **70** | Entornos en la PC del dueño | 🟡 Confirmado: **DEV y QA en la PC sí**; PROD en casa solo con los 9 requisitos. Equipo: i5-10400F, 16 GB, Linux vacío + 2 TB con Windows | `35-infraestructura-casera.md` §4 y §7 |
+| **71** | Varios proyectos en la misma PC | Elegir **Docker + Traefik + subdominios** (recomendado) o **Proxmox con un contenedor por proyecto**. Faltan 5 datos (§8) | `35-...md` §8 |
+
+---
+
+## 2. Decisiones CERRADAS (numeradas)
+
+| # | Decisión | Documento |
+|---|---|---|
+| 47. Motor de base de datos | ✅ **DECIDIDA: PostgreSQL** (el dueño confirmó: «nos quedamos con postgres sql, los demás eran solo dudas»). Esquemas por servicio, RLS y PostGIS | `06-modelo-de-datos.md`, `27-...md` §4 |
+| 48. Descuento por completar datos | ✅ **DECIDIDA**: envío $50 → $35 con foto de fachada + entre calles + referencia; no se descuenta por seguir redes | `17-cotizador-y-cobro-envio.md` |
+| 49. Código de recolección | ✅ **DECIDIDA**: sí, dos códigos (negocio→repartidor y repartidor→cliente) | `04-requisitos.md` RF-U03 |
+| 50. Soporte con bot y SLA | ✅ **DECIDIDA**: bot primero; escalamiento a admin con **respuesta ≤4 h hábiles** (Lun–Sáb 9–19) | `04-requisitos.md` RF-U05 |
+| 51. Invitado con carrito | ✅ **Decidido**: el invitado llena carrito y al pagar se registra; selector cliente/negocio/repartidor; admin en URL aparte | `04-requisitos.md` RF-W01 a W03 |
+| 52. Roles por negocio | ✅ **Decidido**: el dueño crea roles dentro de su negocio, con techo (sin dinero ni permisos de plataforma) | `29-...md` §2 |
+| 53. Asignación de reparto | ✅ **Decidido**: se notifica a los disponibles y el primero que acepta se queda; a los 10 min asigna el admin | `04-requisitos.md` RF-W05 |
+| 54. Terminología | ✅ **Decidido**: `producto` agrupa **artículos** (no "variantes"); cada artículo con SKU y stock | `06-...md`, `04-requisitos.md` RF-C06 |
+| 55. Canal del código de entrega | ✅ **Decidido**: por **correo**; WhatsApp/SMS opcional y de pago | `08-...md` §6 |
+| 56. Foto de entrega | ✅ **Decidido**: opcional; obligatoria solo arriba de umbral (propuesta $500) y en fletes | `08-...md` §7 |
+| 57. Impago de suscripción | ✅ **Decidido**: 5 días de gracia → suspensión → baja de calificación → aviso en panel y correo | `04-requisitos.md` RF-G13 |
+| 58. Baja total por fallecimiento | ✅ **Decidido**: la persona o un familiar con acta puede solicitar la baja total; se conservan solo registros fiscales | `04-requisitos.md` RNF-05 |
+| 59. VPS definitivo | ✅ **DECIDIDA: VPS-2 de 8 GB (~€11 ≈ $236/mes)**, con **QA encendido solo al probar**. El $600 anterior era estimación sin fuente | `07-...md` §19; `27-...md` §6 |
+| 60. Geometría de zonas | ✅ **Decidido**: **círculos** por banda (con excepciones manuales); polígono solo cuando el círculo incluya zonas imposibles | `08-...md` §1 quater |
+| 61. "Aprovecha el viaje" | ✅ **Decidido**: descuento de envío cuando ya hay un viaje a esa banda/ventana ($30 → $20); lo absorbe la plataforma; nunca por debajo de la gasolina ni acumulable | `08-...md` §11 |
+| 62. Calificaciones: quién y quién las ve | ✅ **Decidido**: **negocio = público** (lo califican cliente y repartidor); **repartidor y cliente = internos** (solo admin: sirven para asignar paquetes y dar privilegios); **todo anónimo**; 1 por pedido, editable 48 h; sin comentario público hasta 3 calificaciones; doble ciego 7 días | `09-...md` §13; `10-...md` §5 |
+| 63. Seguimiento del repartidor | ✅ **Decidido**: MVP con estados + última ubicación cada 60 s solo durante `EN_RUTA`; mapa en vivo en fase 2; se borra a los 30 días | `09-...md` §12 |
+| 64. Entrada al sistema | ✅ **Decidido**: correo + contraseña (Argon2id) **o código por correo**; 2 pasos obligatorio solo para admin; bloqueo progresivo; sin login social en el MVP; invitado puede llenar carrito pero debe crear cuenta al pagar | `10-...md` §1 bis |
+| 65. Negocio pendiente de aprobación | ✅ **Decidido**: el negocio no aparece en el catálogo hasta que el admin revise sus datos (N2) | `10-...md` §1 bis |
+| 66. Retracto (art. 56 LFPC) | ✅ **Decidido el diseño**: botón "Quiero devolver" 5 días hábiles, negocio responde en 48 h, reembolso en 10 días hábiles; perecederos pagados de contado **no** aplican (excepción legal) | `11-...md` §2 bis |
+| 67. Quién factura | ✅ **Decidido**: el **negocio** factura el producto al cliente; la **plataforma** factura comisión, envío y mensualidad | `11-...md` §8 bis |
+| 68. Conservación de datos | ✅ **Decidido**: ubicación 30 días, foto 6 meses, INE mientras esté activo +1 año, mensajes del bot 90 días, pedidos 5 años | `11-...md` §1 bis |
+| 69. Prepago 1/6/12 meses | ✅ **DECIDIDA (opción A)**: 1 mes = precio lista (**+25%**), 6 meses **−10%**, 12 meses **−20%**; el año queda al precio mensual anterior. Cancelación anticipada: se devuelve lo no usado **a precio de lista** | `07-...md` §22 |
+| 70. Entornos en la PC del dueño | ✅ **CERRADA (05-12-2026)**: **DEV y QA en la PC**; **PROD en el VPS**. PROD en casa **NO** (queda documentado con sus 9 requisitos por si algún día se quiere). Equipo: i5-10400F, 16 GB, Linux vacío + 2 TB Windows | `35-...md` §4 y §7 |
+| 71. Varios proyectos en la misma PC | ✅ **CERRADA**: **Docker + Traefik por proyecto** con subdominios, usuario y carpeta propios; Proxmox solo si algún proyecto necesita otro sistema operativo | `35-...md` §8 |
+| 110. Alta de negocio | ✅ **DECIDIDO**: "Quiero vender" en **3 pasos** (datos · domicilio/horario/zonas · plan), con barra de progreso, validación al momento y **guardado parcial**; objetivo menos de 5 minutos. Sin CLABE ni INE en ese flujo | `41-...md` §3.4 |
+| 109. Foto del vehículo | ✅ **DECIDIDO**: **recomendada pero no obligatoria** para aprobar al repartidor en el MVP | `41-...md` §2.4 |
+| 127. Rechazo de pedidos | ✅ **DECIDIDO**: el negocio puede rechazar, pero **el motivo es obligatorio siempre** (8 motivos en lista cerrada + texto libre si es "OTRO"). Alimenta la tasa de rechazo, un reporte por zona y la ayuda al negocio | `45-...md` §1.8 |
+| 126. Dinero que ve el negocio | ✅ **DECIDIDO**: el dueño ve **solo dos números** por pedido — **lo que pagó el cliente** y **lo que le cayó a él** — más su corte. **No** ve el desglose de comisión ni el margen de la plataforma. `[PENDIENTE]` si en el corte se muestra el % del plan | `45-...md` §1.7 |
+| 136. Cuenta de admin vs cuenta de negocio | ✅ **DECIDIDO: B** — cuenta **aparte** para el negocio, con un **segundo celular** del dueño (un teléfono = una cuenta). El admin aprueba esa cuenta desde el panel | `52-...md` §4; `51-...md` §8 |
+| 135. Primer admin | ✅ **DECIDIDO**: **no hay registro público de admin**; el primero se crea **una vez** con `infra/scripts/crear-admin.sh` (se niega si ya existe uno), con **2 pasos obligatorio**; recuperación solo por servidor/Tailscale. Su negocio propio se **auto-aprueba** y queda auditado | `52-...md` |
+| 134. Cómo se asigna el rol | ✅ **DECIDIDO Y EXPLICADO** (doc 51): todos entran como **comprador** (automático); **vender** y **repartir** se **solicitan desde la app** y el **admin** los aprueba; **empleado** lo asigna el **dueño** invitando; el menú solo dibuja lo aprobado | `51-...md` |
+| 133. Orden de construcción de `usuario` | ✅ **DECIDIDO**: primero `usuario` (no `negocio`): ficha de tabla (39) → **dominio** (50) → casos de prueba (49) → puertos y casos de uso → persistencia/Flyway → API | `50-...md`; `40-...md` §0 ter |
+| 132. Precios configurables | ✅ **DECIDIDO**: **ningún precio en el código**; todos en `configuracion` **versionada** y editables desde **una pantalla** (planes, comisiones, bandas, recargos, descuentos, fletes, umbrales, límites, costos internos y bot), con motivo obligatorio, historial y vista de impacto | `48-...md` |
+| 131. Jerarquía y acceso consentido | ✅ **ADOPTADO** el modelo del proyecto de la tortillería: 5 niveles que ven **hacia abajo y nunca al lado**; el admin **no** entra a datos sensibles sin **código del dueño** o **orden de autoridad con folio y juez**; auditoría que **nadie** puede borrar (2 años); tabla de sensibilidad con 🔑/⚠️/👁 | `47-...md` |
+| 130. Inmutabilidad de plantillas | ✅ **DECIDIDO**: las plantillas del **sistema son inmutables**; para personalizar se **duplica** (copia del negocio) o se usan **ajustes individuales**. Nunca se modifica el perfil que usan otros | `44-...md` §3 bis y §10; `46-...md` §13 bis |
+| 128. Formato de perfiles | ✅ **ADOPTADO** el formato del proyecto de la tortillería: una **ficha por perfil** con ✅ HACE / 👁 VE / 🔑 con llave / 🚫 NO VE / 🚫 NO HACE + tabla resumen imprimible | `46-...md` |
+| 129. Diferencias con la tortillería | ✅ **DEFINIDAS 8**: sin báscula (zonas y horario en su lugar) · repartidor activo desde v1 · dueño ve solo 2 números · rechazo con motivo obligatorio · perfil "solo consulta" · nodos para operador/admin · fletes reservados · el dueño ve auditoría de su negocio | `46-...md` §13 |
+| 125. Dueños por negocio | ✅ **DECIDIDO**: **un solo dueño** por negocio; es quien crea los perfiles y permisos de sus empleados. La propiedad se puede **transferir** (una vez, con confirmación por correo y auditoría) | `45-...md` §1 |
+| 122. Repartidores | ✅ **CORREGIDO**: los repartidores son **de la plataforma**, no de un negocio; no existe perfil "repartidor del negocio" | `44-...md` §3.1; `45-...md` |
+| 123. Datos personales del empleado | ✅ **DECIDIDO**: el dueño administra la relación laboral (nombre, rol, permisos, estado, último acceso) y **NO ve** correo personal, compras como cliente, INE, sesiones, calificación interna ni chats | `45-...md` §1.3 |
+| 124. Perfiles uno por uno | ✅ **DECIDIDO**: se detallan **uno por uno**, empezando por **Dueño del negocio**; el resto queda en borrador hasta su turno | `45-...md` §1-§10 |
+| 119. Perfiles por default | ✅ **DISEÑADOS**: 5 de negocio (dueño, encargado, cajero, repartidor del negocio, solo consulta), 5 de plataforma (admin, operador, cobranza, soporte, repartidor) y 1 de cliente | `44-...md` §3 |
+| 120. Plantillas propias | ✅ **DECIDIDO**: el negocio puede **duplicar** una plantilla del sistema, ajustarla y asignarla a su gente (hasta 5 propias); la del sistema no se toca | `44-...md` §5 |
+| 121. Ajustes por persona | ✅ **DECIDIDO**: permisos **extra** + **negados** por asignación (los negados ganan), con **motivo obligatorio**, posibilidad de **caducidad** y **auditoría**; se calculan en el servidor, no en el token | `44-...md` §4 y §7 |
+| 115. Código de acceso | ✅ **DECIDIDO**: lo **genera el dueño** en su panel con alcance, **vigencia 15 min** (máx. hoy 23:59) y **1 uso** (máx. 3); se guarda **solo el hash SHA-256** y es **sólo lectura** | `42-...md` §4.1; `43-...md` §4 |
+| 116. Catálogo de acciones | ✅ **CERRADO v1**: 40 acciones en 8 grupos; los roles se definen por acciones, no por pantallas | `43-...md` §6 |
+| 117. Caducidad de datos | ✅ **DECIDIDO**: el negocio ve el teléfono/dirección del cliente **solo durante el pedido**; al cerrarlo, deja de verlos. El repartidor los ve solo mientras dura su entrega | `43-...md` §5 |
+| 118. Rol `soporte` | ✅ **AÑADIDO** a los roles de plataforma (además de `operador` y `cobranza`) | `43-...md` §1 |
+| 111. Direcciones del cliente | ✅ **DECIDIDO**: hasta **5 direcciones**, una principal | `41-...md` §2.1 |
+| 112. Jerarquía de permisos | ✅ **DISEÑADA**: 4 universos (plataforma, negocio, comprador, repartidor), alcance PLATAFORMA > NEGOCIO > PROPIO, **hacia abajo sí y hacia arriba nunca**; los permisos se deciden por el **contexto activo**, no por la persona | `42-...md` §1-§2 |
+| 113. Acceso a datos sensibles | ✅ **DISEÑADO**: nadie entra "porque quiere". Se necesita **llave**: código que el sistema manda al **dueño del negocio** (30 min, solo lectura, con aviso) u **orden de autoridad** registrada con documento. Todo queda en auditoría | `42-...md` §4 |
+| 114. Menú configurable | ✅ **DISEÑADO**: tabla `pantalla` (clave, ruta, permiso requerido, contexto, orden); el menú del front se arma desde ahí, no a mano | `42-...md` §5 |
+| 108. CLABE del negocio | ✅ **DECIDIDO**: se pide **antes del primer pago**, no para aprobar el negocio. Sin CLABE no se le puede liquidar, pero sí puede publicar y vender | `41-...md` §2.2 |
+| 107. Nombre y apellidos | ✅ **DECIDIDO**: **nombre y apellidos obligatorios desde el registro** (no se piden después) | `39-...md` §2; `41-...md` §2.1 |
+| 105. Intentos de acceso | ✅ **DECIDIDO**: **5 intentos → 15 min**; **10 → 1 hora + captcha**; todo configurable en `configuracion` | `39-...md` §7 y §11 |
+| 106. Datos por rol | ✅ **DISEÑADO**: la cuenta base es igual para todos (nombre, teléfono, correo, contraseña); los datos de negocio, repartidor o transportista se piden **solo al solicitar ese rol** y se aprueban | `41-...md` §2 |
+| 104. Modo de pruebas | ✅ **DECIDIDO**: configuración por entorno (en DEV/QA `captcha_siempre=true`, umbrales de 1 intento y bloqueo de 0 min), 8 **cuentas semilla** con roles fijos y claves de prueba del captcha. **No puede activarse en producción** (prueba automática que lo impide) | `39-...md` §11 |
+| 102. Correo y teléfono | ✅ **DECIDIDO (revisado)**: **los dos son obligatorios** en el registro. El correo se mantiene porque es el canal **gratis** del código de entrega (decisión 55 no cambia); el teléfono se confirma por SMS una vez y sirve para entrar y para que el repartidor llame. El correo se puede cambiar | `39-...md` §10 |
+| 103. Una sola app con roles | ✅ **DECIDIDO**: **una sola aplicación** con selector de modo (Comprar / Mi negocio / Repartir). Los roles nuevos (vender, repartir) se **solicitan y se aprueban**; el admin usa `admin.` aparte con 2 pasos | `03-...md` §10 |
+| 101. Fecha de nacimiento | ✅ **DECIDIDO**: **opcional**; se exige solo al comprar en categorías restringidas y ahí se valida la edad mínima. No se muestra en el perfil | `39-...md` §2 |
+| 100. Teléfono del usuario | ✅ **DECIDIDO**: **obligatorio desde el registro**, confirmado por **código SMS**; un solo número para todo (si cambia, se actualiza en sus datos); **un teléfono = una cuenta activa** | `39-...md` §2 y §9 |
+| 99. Orden de construcción | ✅ **DECIDIDO**: 1) ficha de la tabla → 2) **dominio** (entidades, objetos de valor, reglas) → 3) pruebas de dominio → 4) puertos y casos de uso → 5) adaptador JPA + migración Flyway → 6) API REST. El dominio **no** conoce la base ni Spring | `40-...md` §0 bis; `27-...md` §2 |
+| 96. Estructura del proyecto | ✅ **APROBADA**: monorepo con `services/` (hexagonal en 3 capas, clean code, DDD), `web/` (4 apps Angular), `infra/` y `docs/`. Aplica **solo** las arquitecturas ya documentadas (doc 27) y se arranca **únicamente con `usuario`** | `40-...md` §0, §0 bis y §1 |
+| 97. Separar dominio de persistencia | ✅ **APROBADO**: `domain/Usuario` (reglas, Java puro) separada de `UsuarioJpa` (tabla) unidas por un mapeador. Es lo que manda la arquitectura hexagonal | `40-...md` §1.4 |
+| 98. Pruebas del proyecto | ✅ **CERRADA**: obligatorias **contrato** y **aislamiento**; además las de prioridad **Alta**; 3 flujos E2E; el resto solo cuando el dueño lo pida. Casos en un documento por funcionalidad (`docs/49` + `docs/casos/`) | `40-...md` §3; `49-...md` |
+| 95. Diseño de BD por tabla | **En curso**: se aprobó empezar el diseño por `identidad/usuario` (doc 39) antes de escribir entidades o migraciones. Siguen `negocio`, `catalogo`, `envios`, `pedidos`, `pagos` | `39-...md`; `13-...md` Fase 0.5 |
+| 91. Dominio y subdominios | ✅ **DECIDIDO**: marca **Ruta Luvianos**; `rutaluvianos.com` principal (verificado libre 04-12-2026) y `ruta-luvianos.com` con redirección 301; subdominios `www`, `negocios`, `reparto`, `admin`, `api`, `estado`, `qa`, `nodos` | `38-...md` §1-§2 |
+| 92. Convenciones de nombres | ✅ **DECIDIDO**: servicios con prefijo `rl-`; tablas y columnas **snake_case singular**; paquete Java `mx.rutaluvianos.<servicio>`; variables `RL_`; nodos `nodo-casa`, `nodo-vps-1`; versiones SemVer | `38-...md` §5-§11 |
+| 93. Repositorio | ✅ **CERRADA**: **monorepo** `rutaluvianos` con `/services`, `/web`, `/infra`, `/docs` | `38-...md` §6 |
+| 94. Nombre del bot | ✅ **CERRADA**: el bot se llama **Ruti** | `38-...md` §12 |
+| 89. Datos del cliente | ✅ **Decidido**: la **cuenta del cliente vive en el plano de control** (es global); su pedido vive en el nodo del negocio, con **copia de la cabecera** en el control para que "Mis pedidos" funcione aunque el nodo esté caído | `37-...md` §0 bis |
+| 90. Dónde va el plano de control | ✅ **Decidido**: al inicio **todo en la PC** (costo $0); al primer cliente de pago, el plano de control se muda a una **VPS-1**; los negocios se quedan en su nodo | `37-...md` §0 ter |
+| 87. Métricas por nodo | ✅ **Decidido**: latido cada 30 s con CPU/RAM/disco/latencia/versión; historial de caídas con duración y causa; alertas a Telegram y correo diciendo **qué nodo se cayó y cuántos negocios afecta** | `37-...md` §5 |
+| 88. Conexiones | ✅ **Decidido**: todo sale del nodo hacia afuera por túnel (sin abrir puertos); control→nodo con mTLS/token para revalidar; nodo→control con HMAC para eventos y latido | `37-...md` §2 |
+| 84. Buscador con varios nodos | ✅ **Decidido**: el cliente ve **un solo buscador**; el plano de control guarda un **índice del catálogo**, se actualiza por eventos, se filtra por zona de cobertura y **se revalida contra el nodo dueño antes de cobrar** | `36-...md` §9 |
+| 85. Nodo caído | ✅ **DECIDIDO**: si un nodo está apagado **no se muestra nada de él**; a los 2 min sin latido sus productos salen del buscador y vuelven solos al recuperarse. En una ficha ya abierta: "esta tienda no está disponible en este momento" | `37-...md` §6 |
+| 86. Imágenes centralizadas | ✅ **Decidido**: miniatura (200 px) y tarjeta (600 px) **replicadas al centro**; el detalle (1,200 px) se sirve del nodo | `36-...md` §9.4 |
+| 81. Planes por capacidad | ✅ **CERRADA**: planes atados a **dónde corre**: Gratis y Básico/Intermedio en la **PC**, Pro en **VPS compartida**, Ultra en **VPS propia**. Precios $0 / $170 / $320 / $520 / $900 | `36-...md` §3-§4; `07` §26 |
+| 82. Un negocio = un nodo | ✅ **CERRADA**: cada negocio vive completo en **un nodo**; un **plano de control** en la nube guarda el índice del catálogo. Mudar de nodo = exportar/importar de noche | `36-...md` §2; `37-...md` |
+| 83. Límites por plan | ✅ **DECIDIDO (opción A)**: 10/40/100/300 productos y **50 / 500 / 1,500 / 5,000 unidades** de stock; imágenes 1/3/5/5/5 por producto | `36-...md` §4 |
+| 79. Reglas de fletes | ✅ **Decidido**: anticipo **100%** retenido hasta OTP; **3 de cada 5** cancelaciones = suspensión; comisión 12–15%; sin seguro de plataforma en fase 2; calificación interna anónima | `22-...md` §8.1 |
+| 80. Modelo de fletes desde el día 1 | ✅ **Decidido**: crear `servicio`, `transportista`, `vehiculo`, `solicitud_flete`, `oferta_flete` y `viaje` desde el inicio, aunque la función se active en fase 2 | `22-...md` §8.2 |
+| 76. Precio de evento | ✅ **Decidido**: tabla `precio_evento` **por artículo**, puede subir o bajar, vigencia automática, se muestra el precio normal tachado, la comisión se calcula sobre el precio cobrado y no se puede fingir un descuento | `19-...md` §6.1 |
+| 77. Campañas por suscripción | ✅ **Diseñado**: recordatorios a 30/15/7 días, carga de precios de evento, banner y publicidad según plan *(los números por plan se aprueban con la 43)* | `19-...md` §6.2 |
+| 78. Expo Feria Luvianos | ✅ **Verificada** del **12 al 20 de diciembre** (2026) en dos fuentes; es el pico del año. Confirmar cada año con el ayuntamiento | `19-...md` §7 |
+| 73. Migración P1→P2 | ✅ **Decidido**: JSON por **API REST** con el contrato de P2; los **artículos van dentro de su producto**; ensayo en seco y rechazo por fila | `16-...md` §12.1 |
+| 74. Venta en mostrador | ✅ **Decidido**: se registra siempre; descuenta stock; **no** genera envío ni comisión; se espeja al otro sistema para reportes | `16-...md` §12.2 |
+| 75. Dueño del dato por SKU | ✅ **Decidido**: precio y stock de SKUs nacidos en P1 = **P1**; peso/medidas/categoría/imágenes = **P2**; pedidos y entregas = **P2** | `16-...md` §12.3 |
+| 72. Orden de arranque | ✅ **Decidido**: antes de escribir código se diseña la **base de datos** (diagrama + ficha por tabla en español) y el dueño la aprueba; después gateway, identidad y catalogo. Cada fase cierra con funciona + se entiende + se aprueba | `13-...md` §0 y Fase 0.5 |
+
+---
+
+## 3. Decisiones registradas sin número (fundacionales y operativas)
+
+Estas se tomaron antes de numerar. Se citan por su tema.
+
+| Tema | Decisión | Consecuencia documentada |
+|---|---|---|
+| Modelo comercial | **Híbrido**: la plataforma es **intermediaria** para productos de terceros **y además vende** (productos propios) | Hay dos tipos de vendedor en el catálogo (`TERCERO` / `PROPIO`); la responsabilidad y la factura cambian según el tipo. Ver `06-modelo-de-datos.md` |
+| Reparto | **Lo hace el dueño** al inicio; los otros modelos quedan configurables para después | El costo por envío es tiempo + gasolina del dueño; hay techo de capacidad real (ver `07-monetizacion-y-precios.md`) |
+| Envíos incluidos | Sí, **por plan y por zona**, con límite mensual (ej. 5) y **peso máximo por bulto**; lo extra se paga | Los envíos incluidos son costo variable: se recalcula el margen con costos medidos |
+| Monetización | Primero **enganchar** negocios y clientes; precios se ajustan al crecer | Plan de entrada barato, pero **con topes duros** de envíos y peso |
+| Cobertura | Solo local por ahora; municipios y zonas **configurables** (sin definir) | Zonas como datos, no como código |
+| Visibilidad | Los planes mayores tienen **prioridad en el listado**, pero **con piso de reputación**: pagar más no compensa malas referencias | Regla de ranking con exclusión por calificación (ver `04-requisitos.md`, módulo K) |
+| "Además vende" | Aclarado: **intermediaria para todos**; el negocio del dueño es un inquilino `PROPIO` que se integra **por API REST** (key por negocio) y **paga su suscripción** | Nuevo documento `15-api-publica.md`; campos `modo_integracion` y tabla `api_key` |
+| ~~VPS Opción B: b3-8 ($806/mes)~~ | ❌ **SUPERADA por la decisión 59**: se contrató **VPS-2 de 8 GB (~$236/mes)** con QA encendido solo al probar | `07-...md` §19; `27-...md` §6 |
+| Costo de la pasarela | **Hallazgo**: la tarjeta cuesta ~6.1% de la venta, más que la comisión de los planes Básico/Negocio/Pro. Propuesta: **pasarlo al negocio** como línea en el corte (opción A) e incentivar SPEI/efectivo | `07-monetizacion-y-precios.md` §18 |
+| Confianza por monto (corregido) | El efectivo se desbloquea por **monto acumulado** comprado ($1,500 / $5,000 / $15,000) + entregas completadas y sin incidentes; nunca por número de pedidos. 5 chicles no desbloquean $5,000 | `10-seguridad-y-confianza.md` §5 ter |
+| Escalera para Luvianos | **Propuesta**: Gratis 8% · Básico **$100/4%** (conviene desde $2,500) · Negocio $300/2% · Pro $700/0%. Sustituye la de $300/$600/$1,200 que exigía $10,000 de ventas | `07-monetizacion-y-precios.md` §17 (pendiente aprobar) |
+| Imágenes | Doble compresión (front + back), 1,600 px, WebP q80, 3 tamaños y **EXIF eliminado**. El back nunca confía en el front | `23-stack-y-recursos.md` §4 bis |
+| Botón de pánico | `emergency.sh` con 6 niveles (mantenimiento, congelar dinero, pausar reparto, escalar a cero, aislar, restaurar), auditado y con aviso por Telegram | `26-seguridad-servidor-accesos.md` §9 |
+| Calificación de transportistas | Se califican como un repartidor; cancelaciones repetidas reducen viajes; viaje sin OTP/evidencia no se le paga | `22-fletes-y-transportistas.md` |
+| Ficha de Google | Se vende como servicio extra (crear/administrar ficha y reseñas). **No** se prometen estrellas en Google; reseñas autoservidas prohibidas `[VERIFICAR]` | `10-seguridad-y-confianza.md` §5 quater |
+| Cliente que no llega (no-show) | 1.ª vez aviso, 3.ª en 90 días restricción; solo con evidencia (hora/aviso). Si el negocio cambió la hora, la culpa es del negocio | `08-envios-y-logistica.md` §8 bis |
+| Configuración por niveles | Cuatro niveles (global, municipio/zona, plan, negocio) en una tabla `configuracion` con prioridad; **nada de precios o límites en el código**; cambio efectivo en < 1 min y auditado | `29-configuracion-permisos-campanas.md` §1 |
+| Permisos | Roles + **permisos por scope**, validados en gateway, servicio y base (RLS). Soporte no mueve dinero; repartidor solo ve lo asignado | `29-...md` §2 |
+| Campañas | Modelo completo: `evento`, `campana`, `cupon`, `paquete_temporada`. Vigencia automática, prioridad, reporte por campaña y **paquete de temporada vendible** | `29-...md` §3; calendario en `19-calendario-comercial.md` |
+| Pruebas | Obligatorias: **contrato entre servicios** y **aislamiento entre negocios**. Las demás (unitarias, integración, E2E) solo cuando el dueño lo pida | `27-...md` §7; `AGENTS.md` regla 11 |
+| Despliegues | **Todo por CI/CD workflows de GitHub Actions** (ci, release→QA, promote-prod con aprobación, rollback, security, nightly). Cero SSH a producción; GitHub guarda el historial de cada ejecución | `28-...md` §12 |
+| Flujo dev→qa→prod | Se desarrolla y prueba en la **PC**, se prueba en **QA** y solo si cumple se promueve a **PROD**, siempre con el **mismo artefacto** (mismo digest) | `28-promocion-entornos-y-registro.md` §1 |
+| Registro de cambios | Todo queda registrado: commit, versión, digest de imágenes, migraciones, variables y **tabla `despliegue`** + `RELEASES.md`. Nada se cambia a mano sin anotarlo | `28-promocion-entornos-y-registro.md` §2–§10 |
+| Arquitectura | **Microservicios desde el inicio** (decisión del dueño), con hexagonal + clean code + patrones, 3 entornos (dev/qa/prod), k3s en el VPS y GitFlow simplificado | `27-microservicios-arquitecturas-entornos-pruebas.md` |
+| Tamaño de VPS | ✅ **Resuelta con la 59**: 8 GB (VPS-2). Microservicios no caben en 4 GB (un entorno ≈ 4.9 GB) | `27-...md` §6 |
+| Spring Cloud | Solo lo necesario: se usa **Spring Cloud Gateway** (microservicios) y **Resilience4j**; nada de Config Server ni Eureka al inicio | `24-...md` §16; `27-...md` §3 |
+| Seguridad del servidor | SSH solo con llaves, root deshabilitado, UFW (22/80/443), fail2ban, actualizaciones automáticas, PostgreSQL/MinIO sin puerto público, 2FA en todas las cuentas y alerta de login por Telegram | `26-seguridad-servidor-accesos.md` |
+| Correo | Tres correos separados: dominio (Zoho), transaccional (Resend/SES) y alertas. **Nunca** enviar desde el VPS con SMTP propio al inicio; SPF/DKIM/DMARC obligatorios | `25-operacion-correo-respaldos-monitoreo.md` §1 |
+| Respaldos | `pg_dump` diario + WAL, imágenes con restic, copia **fuera del VPS** (B2/S3), retención 7/4/12 y **prueba de restauración mensual**. RPO ≤ 24 h, RTO ≤ 2 h | `25-operacion-correo-respaldos-monitoreo.md` §2 |
+| Monitoreo | UptimeRobot (externo) + Actuator/Prometheus/Grafana (interno) + Sentry; alertas a correo y **Telegram**; rutinas diaria/semanal/mensual | `25-operacion-correo-respaldos-monitoreo.md` §3 y §4 |
+| Nginx | **Sí, es la puerta de entrada**: sirve la web, termina HTTPS, hace de proxy hacia la API y **redirige** `ruta-luvianos.com` y `www` al dominio principal (301) | `23-stack-y-recursos.md` §3 bis |
+| Lista "revisar después" | Kafka, Terraform, Redis, CDN, motor de búsqueda, K8s, app nativa, balanceador y réplica de lectura quedan anotados con su disparador | `23-stack-y-recursos.md` §12 bis |
+| Caché | **Sí, desde fase 1**: imágenes en Nginx/navegador, catálogo y configuración en memoria; precio y stock **se revalidan siempre** antes de cobrar | `23-stack-y-recursos.md` §5 ter |
+| Kafka | **No por ahora: nos quedamos con outbox + webhooks.** Queda anotado en la lista de "revisar después" con su disparador (varios servicios o exigencia de un tercero) | `23-stack-y-recursos.md` §5 y §12 bis |
+| Terraform | **No por ahora**: Compose + runbook con un solo VPS. Anotado para revisar al pasar a nube o a más de un servidor | `23-stack-y-recursos.md` §7 y §12 bis |
+| CI/CD | **GitHub Actions**: build → test → análisis → imagen Docker → staging; producción con aprobación del dueño. `main` protegida | `23-stack-y-recursos.md` §6 |
+| Imágenes | Máx. 5 MB de entrada; se redimensiona a 1,600 px, se generan 3 tamaños en WebP, **se elimina el EXIF** (GPS) y se guardan en MinIO con cuota por plan | `23-stack-y-recursos.md` §4 |
+| Escalado | Vertical (b3-8 → b3-16) → separar base/imágenes → segundo VPS → K8s solo con varios nodos. Umbrales: RAM >80 %, CPU >70 %, disco >70 % | `23-stack-y-recursos.md` §8 |
+| Acceso del repartidor | **Login propio** (usuario repartidor): solo ve las entregas asignadas a él | `03-roles-permisos.md`; RF-F13 |
+| Ubicaciones | El **punto del negocio es público** (el cliente debe ubicarlo); el **punto del cliente** se revela al negocio al pagar y al repartidor al asignarse; el repartidor recibe **hoja de ruta con pin, referencia y teléfono**, disponible sin señal | `08-envios-y-logistica.md` §7 bis; RF-F11 y F12 |
+| Configuración de horarios | El **admin** configura horario del reparto y recargos; **cada negocio** su propio horario. **Fuera de horario hay recargo y no aplican los envíos incluidos del plan** | `08-envios-y-logistica.md` §4 y §4 bis; `17-cotizador-y-cobro-envio.md` |
+| Fletes (cargas grandes) | **Sí, como servicio aparte en fase 2**: transportistas independientes con auto/camioneta/camión, cotización por vehículo + km, comisión 12–15%. El modelo de datos se deja listo desde ahora | `22-fletes-y-transportistas.md` |
+| Envíos de cortesía | **5 en el primer mes** del plan gratis, sujetos al límite de la moto (10 kg) | `07-monetizacion-y-precios.md` §11; RF-K10 y K11 |
+| Documentación del dinero ajeno | Regla: **todo lo que no es nuestro se documenta; solo lo nuestro se declara**. Liquidación mensual + transferencia + evidencia por pedido + CFDI propio | `21-fiscal-y-dinero-de-terceros.md` §2 quinquies; requisitos RF-R01 a R06 |
+| Negocios sin RFC | **Realidad de Luvianos: casi ninguno tiene RFC.** Plan propuesto: aceptarlos con contrato de intermediación y acompañarlos a inscribirse en el SAT (gratuito) en 3 meses; mientras, la plataforma solo factura su comisión y envío | `21-fiscal-y-dinero-de-terceros.md` §2 quater |
+| Horarios | **Pedidos 24/7/365**; la **entrega a domicilio solo en horario configurable**. Fuera de horario → pedido programado | `08-envios-y-logistica.md` §4 |
+| Dinero de terceros (SAT) | El cobro del producto es del negocio; se recibe en **cuenta concentradora** separada y se liquida con corte. Falta definir con contador: régimen (RESICO vs persona moral), CFDI de comisión y envío, y retenciones `[VERIFICAR]` | `21-fiscal-y-dinero-de-terceros.md` |
+| Pedidos programados | **Sí**, con pago anticipado y entrega en el día/ventana elegida. El envío incluido se descuenta del **mes de la entrega**; si ya no le quedan, se avisa a negocio y cliente **antes de pagar** y el envío se cobra | `20-pedidos-programados.md`; requisitos RF-Q01 a Q08 |
+| Calendario comercial | **Cargar todos los eventos del año** (fijos + movibles calculados) y usarlos en campañas y **paquetes de temporada vendibles en los planes**. Queda para integrarse al final | `19-calendario-comercial.md`; requisitos RF-P01 a P06 |
+| Comisión por venta | **Escalera A**: Gratis 8% / Básico $300 5% / Negocio $600 3% / Pro $1,200 0% (números finales pendientes). Comisión solo sobre ventas de la plataforma, por pedido entregado, con aviso automático cuando conviene cambiar de plan | `07-monetizacion-y-precios.md` §15 y §16 |
+| Categorías del catálogo | **Todo lo legal**, con árbol inicial de 17 categorías. Cerradas hasta permiso: medicamentos, alcohol, tabaco, suplementos con promesas de salud. Prohibidas siempre: pirotecnia, armas, animales vivos, dinero, documentos oficiales, falsificados | `05-catalogo-y-categorias.md` §4 bis |
+| Nombre y dominio | **Ruta Luvianos** — `rutaluvianos.com` (principal, libre) + `ruta-luvianos.com` (respaldo/redirección) | `02-vision-y-alcance.md` §1 bis; `README.md` |
+| Devoluciones | Política obligatoria y visible en términos y aviso de privacidad. **El cliente lleva el producto**; si pide que lo recojan, **él paga** el viaje. Si falla el negocio, el traslado se le descuenta | `18-devoluciones-y-garantias.md`; requisitos RF-O01 a O07 |
+| Varios negocios por dueño | **Sí**, incluso en la misma localidad (cada uno con su plan). **Otro municipio = sin cobertura**; solo con un tercero subcontratado | `02-vision-y-alcance.md` §4 bis; `08-envios-y-logistica.md` |
+| Subsidio del envío | **Pendiente por acuerdo**: se define después del plan. Regla vigente: **incluido hasta el cupo del plan; al agotarse lo paga el cliente** | `17-cotizador-y-cobro-envio.md` §8 y §9 |
+| Cobro del envío | El sistema **cotiza** (banda de distancia + km + peso + vehículo) y **cobra antes** de preparar; el efectivo contra entrega solo si el cliente cumple requisitos. La cotización se congela 15 min | `17-cotizador-y-cobro-envio.md`; `04-requisitos.md` módulo N |
+| Municipio piloto | **Luvianos, Estado de México**: rural, 28,822 hab., 164 localidades, cabecera con 8,704; CP 51440–51468. Zonas por **localidad** y tarifa por **banda de distancia** | `08-envios-y-logistica.md` §1 ter; `07-monetizacion-y-precios.md` §13 bis |
+| Infraestructura inicial | **VPS-2 de OVH de 8 GB (~€11 ≈ $236/mes)**, con QA encendido solo al probar; DEV/QA en la PC del dueño. **Descartados**: b3-8 ($806) y b3-32 ($3,218) | `07-...md` §19; `35-...md` |
+| Plan gratuito (v2) | Registro básico del negocio · **10 productos** · **10 unidades de stock total** · **envíos incluidos solo el primer mes** (cantidad configurable) · **sin posicionamiento** · bot 10 mensajes · comisión 8% · sin API. Del mes 2 en adelante el envío se cotiza y se cobra | `07-monetizacion-y-precios.md` §11; `04-requisitos.md` RF-K09 y K10 |
+| Cupo del bot | Va en el **plan del negocio** (10 gratis / 200 / 500 / 2,000 / 5,000); el **cliente** tiene solo un **tope diario** de 10–20 mensajes. No se venden paquetes al inicio: el costo real es ~$0.007 MXN por mensaje | `07-monetizacion-y-precios.md` §12 |
+| Comportamiento del bot | El bot **llena los filtros del buscador** con lo que el usuario pide ("busca medicinas" → categoría y atributos aplicados) y responde corto; nunca inventa productos | `04-requisitos.md` RF-D06/D06b/D06c; `05-catalogo-y-categorias.md` §5 |
+| Puntos y modalidades de entrega | Los define **solo el admin** (domicilio, punto de recogida, retiro en negocio); negocio y cliente eligen entre lo habilitado | `08-envios-y-logistica.md` §1 bis; `04-requisitos.md` RF-F09/F10 |
+| Peso y vehículo | **Moto por defecto: menos de 10 kg**; carro/camioneta configurable por el admin, con tarifa distinta por zona | `08` §2; `06-modelo-de-datos.md` tabla `vehiculo`; `07` §10 ter |
+| Cobertura y zonas | **Por municipio → colonia** (catálogo oficial SEPOMEX + INEGI); mapa público que muestra **dónde se puede pedir** y el **pin de entrega**; sin cobertura ⇒ lista de espera | `08-envios-y-logistica.md` §1; `06-modelo-de-datos.md` tablas `municipio`/`colonia`/`zona_colonia`; `12-arquitectura-tecnica.md` §4 bis |
+| Cobro de la mensualidad | **Varias formas**: transferencia, tarjeta o efectivo; el **efectivo para el negocio también se gana** con historial de pago puntual (ej. 3 meses) | `09-pagos-y-facturacion.md` §11; `04-requisitos.md` RF-G12 y RF-G13 |
+| Orden del pago | **Primero paga, después se envía.** El efectivo contra entrega es un **privilegio por reputación** (con topes de monto y de pedidos), no el modo por defecto | `09-pagos-y-facturacion.md` §1 bis y §10; `04-requisitos.md` RF-G07 a G11; `10-seguridad-y-confianza.md` §5 bis |
+| Pedido multi-negocio | **No**: un pedido = un negocio; el carrito con dos negocios genera dos pedidos con folio y OTP propios. **Sí** se permite agrupar el traslado en un solo viaje | `04-requisitos.md` RF-E10, RF-F07/F08; `06-modelo-de-datos.md` tabla `viaje`; `08-envios-y-logistica.md` sección 5 bis |
+| Sincronización P1 ↔ P2 | **Plataforma 2 define el contrato**; migración P1→P2 validada contra ese contrato; **avisos de venta en ambos sentidos**; detalle pendiente (modo genérico) | `16-sincronizacion-catalogo-stock.md`, sección 10 |
+| Alcance del API (día 1) | Cargar el **catálogo con los datos que el envío necesita** (peso y medidas incluidos) y **descontar stock en el sistema de origen** cuando se venda en la plataforma | Nuevo documento `16-sincronizacion-catalogo-stock.md`; requisitos del módulo M |
+
+---
+
+## 4. Dudas diferidas por acuerdo del dueño
+
+No se cierran ahora; se revisan cuando estén cerradas las demás.
+
+| # | Tema | Estado |
+|---|---|---|
+| P1 | Verificación de identidad (qué se pide al cliente y qué al negocio) | **Pospuesto** |
+| P2 | Subsidio del envío por el negocio ("envío gratis") | **Pospuesto** (depende del plan) |
+| P3 | Propina al repartidor en la app | Fase 2 |
+| P4 | ~~Nombre del proyecto y dominio~~ | ✅ **Resuelto**: Ruta Luvianos (`rutaluvianos.com`) |
+| P5 | Precios y límites de los planes pagados | **Pospuesto al final** (decisión 43) |
+| P6 | Registro fiscal del vendedor (RFC, constancia, cuándo se exige) | **Pospuesto** (fase 1–3 meses) |
+
+---
+
+## 5. Las preguntas viejas (D1–D10): cómo quedaron
+
+Se conservan aquí como historial, **ya resueltas**:
+
+| # | Pregunta | Cómo quedó |
+|---|---|---|
+| D1 | ¿La plataforma vende o intermedia? | **Intermedia** el producto (el negocio es el proveedor) y **vende el servicio de reparto** |
+| D2 | ¿Quién reparte? | **El dueño al inicio**, con su moto; los otros modelos quedan configurables |
+| D3 | ¿Un pedido con varios negocios? | **No**: un pedido = un negocio; el traslado sí se puede agrupar en un viaje |
+| D4 | Cupo del bot | Cuenta **por mensaje del usuario**, **10 al día** para el cliente, se renueva a medianoche; al agotarse se avisa y se ofrecen los filtros manuales |
+| D5 | Zonas y precio de envío | **Círculos por banda A–D**, precio por distancia + peso + vehículo; ventanas configurables |
+| D6 | Qué se puede enviar | **Moto: menos de 10 kg**; frágiles y refrigerados con recargo; lista de prohibidos en el doc 08 |
+| D7 | Verificación de identidad | Comprador: correo y teléfono verificados. Negocio: revisión manual (N2). Se guarda **solo el resultado**, no la foto de la INE |
+| D8 | Modelo de pago inicial | Transferencia + efectivo contra entrega (ganado por reputación); tarjeta fase 2; **límite de efectivo $800** |
+| D9 | Suscripciones | Cobro manual al inicio; efectivo solo con historial; impago → **5 días de gracia y suspensión** |
+| D10 | Alcance y nombre | **Luvianos, Edomex**; **Ruta Luvianos**. Falta definir la **figura legal** con el contador |
+
+---
+
+## 6. Sub-preguntas antiguas: también resueltas
+
+| Sub-pregunta | Cómo quedó |
+|---|---|
+| "Además vende": ¿productos propios o de negocios? | El **negocio del dueño es un inquilino `PROPIO`** integrado por API, con su suscripción |
+| "El envío se paga al final" | **No**: se cotiza y se cobra **antes**; el efectivo contra entrega es un privilegio |
+| Límite de envíos incluidos: ¿por negocio o por zona? | **Por negocio**, y se reinicia el día 1 de cada mes; los pedidos programados descuentan del **mes de la entrega** |
+
+---
+
+## 📌 Pendientes de este documento
+
+- [ ] Cerrar la **43** (cifras) y la **44** (pasarela) al final.
+- [ ] Que el dueño elija **Docker+Traefik** o **Proxmox** (decisión 71).
+- [ ] Confirmar la **figura legal** (persona física con actividad empresarial vs. persona moral) con el
+      contador.
+
+**Estado: 🟡 ABIERTO por diseño** — es el registro vivo; se actualiza con cada decisión nueva.

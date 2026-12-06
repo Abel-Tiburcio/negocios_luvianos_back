@@ -1,0 +1,264 @@
+# 50 — Modelo de dominio: `Usuario` (identidad)
+
+> Último documento antes de escribir código (Fase 0.5, doc 13). Define **qué clases** existen en el dominio,
+> **qué métodos** tienen, **qué reglas** no se pueden violar y **qué eventos** se emiten.
+>
+> **Regla dura:** nada de `@Entity`, `@Column`, `@Autowired` ni HTTP en el dominio. Java puro.
+
+---
+
+## 1. Dónde vive
+
+```
+services/identidad/src/main/java/mx/rutaluvianos/identidad/domain/
+├── Usuario.java              ← agregado raíz
+├── UsuarioId.java            ← objeto de valor (identificador)
+├── Correo.java               ← objeto de valor
+├── Telefono.java             ← objeto de valor
+├── NombrePersona.java        ← objeto de valor (nombre + apellidos)
+├── Contrasena.java           ← objeto de valor (solo valida; el hash es de infraestructura)
+├── EstadoUsuario.java        ← enumeración con transiciones
+├── NivelConfianza.java       ← enumeración (la REGLA; los montos llegan por configuración)
+├── UmbralNivel.java          ← objeto de valor: monto + entregas + días mínimos de un nivel
+├── ErrorDominio.java         ← base de las excepciones
+├── <15 excepciones>          ← CorreoInvalido, TelefonoInvalido, ContrasenaDebil, NombreInvalido,
+│                                MontoInvalido, CorreoYaRegistrado, TelefonoYaRegistrado,
+│                                TransicionInvalida, UsuarioNoActivo, UsuarioBloqueado,
+│                                MotivoRequerido, FechaNacimientoRequerida, FechaNacimientoInvalida,
+│                                HashInvalido, CalificacionInvalida
+└── evento/
+    ├── UsuarioRegistrado.java
+    ├── CorreoVerificado.java
+    ├── TelefonoConfirmado.java
+    ├── UsuarioSuspendido.java
+    └── UsuarioDadoDeBaja.java
+```
+
+---
+
+## 2. Objetos de valor (lo que no puede existir "mal")
+
+| Clase | Qué garantiza | Si viene mal |
+|---|---|---|
+| `Correo` | Formato válido y **normalizado a minúsculas** | Lanza `CorreoInvalido` |
+| `Telefono` | 10 dígitos, formato **E.164 (+52…)** | Lanza `TelefonoInvalido` |
+| `NombrePersona` | Nombre y apellidos con 2–60 caracteres, sin solo espacios ni números | Lanza `NombreInvalido` |
+| `Contrasena` | Mínimo **10 caracteres**; no es igual al correo ni al teléfono | Lanza `ContrasenaDebil` |
+| `UsuarioId` | UUID generado por la app (nunca por la base) | — |
+
+**Por qué objetos de valor:** si el correo es un `Correo` y no un `String`, es **imposible** que exista en el
+sistema un usuario con correo inválido. La validación no se repite en cada caso de uso.
+
+---
+
+## 3. El agregado `Usuario`
+
+### 3.1 Estado interno (solo lo del negocio)
+
+```java
+UsuarioId id
+NombrePersona nombre
+Correo correo
+Telefono telefono
+String contrasenaHash             // el hash lo produce infraestructura; el dominio solo lo guarda
+Instant correoVerificadoEn        // null si no se ha verificado
+Instant telefonoVerificadoEn
+EstadoUsuario estado
+int pedidosEntregados
+Dinero montoCompradoTotal
+BigDecimal calificacionInterna    // null hasta tener calificaciones
+LocalDate fechaNacimiento         // opcional
+boolean aceptaMarketing
+Instant creadoEn
+Instant actualizadoEn
+Instant contrasenaActualizadaEn
+Instant correoPendienteVerificacionEn   // null si no hay cambio de correo en curso
+Correo correoPendiente                  // el nuevo correo, antes de verificar
+NivelConfianza nivelConfianza           // se persiste: la invariante 6 exige recordarlo
+Instant bloqueadoEn
+String bloqueoMotivo
+Instant bajaEn
+String bajaMotivo
+List<Object> eventos              // eventos de dominio pendientes de publicar
+```
+
+### 3.2 Métodos (con su regla)
+
+| Método | Qué hace | Regla que aplica |
+|---|---|---|
+| `registrar(...)` (estático) | Crea el usuario en estado `PENDIENTE` | Correo, teléfono, nombre y contraseña válidos; emite `UsuarioRegistrado` |
+| `verificarCorreo(Instant)` | Marca el correo verificado | Idempotente: si ya estaba, no falla |
+| `confirmarTelefono(Instant)` | Marca el teléfono confirmado | Idempotente |
+| `activar(Instant ahora)` | Pasa a `ACTIVO` | **Solo** si correo **y** teléfono están verificados; sella `actualizadoEn` |
+| `iniciarSesion()` → `puedeIniciarSesion()` | Dice si puede entrar | `SUSPENDIDO` sí (para ver el motivo); `BLOQUEADO` y `BAJA` no |
+| `puedeComprar()` | Dice si puede comprar | Requiere `ACTIVO` + correo y teléfono verificados |
+| `puedeVender(boolean tieneRolDeNegocioAprobado)` | Dice si puede operar un negocio | `puedeComprar()` **y** el rol aprobado, que llega como parámetro (lo resuelve el caso de uso) |
+| `suspender(String motivo, Instant)` | Pasa a `SUSPENDIDO` | Motivo obligatorio; no se puede suspender a un `BLOQUEADO`; emite `UsuarioSuspendido` |
+| `reactivar(Instant ahora)` | Vuelve a `ACTIVO` | Solo desde `SUSPENDIDO`; sella `actualizadoEn` |
+| `bloquear(String motivo, Instant ahora)` | Pasa a `BLOQUEADO` **guardando motivo y fecha** | Solo admin; emite `UsuarioBloqueado` (queda rastro para auditoría) |
+| `darDeBaja(String motivo, Instant)` | Pasa a `BAJA` y **anonimiza** nombre y teléfono | No se puede volver atrás; emite `UsuarioDadoDeBaja` |
+| `cambiarContrasena(String nuevoHash, Instant ahora)` | Guarda el hash nuevo | **`ahora` es obligatorio**: actualiza `contrasenaActualizadaEn` (no hay versión sin fecha; omitirla era un bug) |
+| `solicitarCambioCorreo(Correo nuevo, Instant ahora)` | Guarda el correo pendiente + **la fecha de solicitud** | El correo **no** cambia hasta verificar el nuevo; es el único método que escribe `correoPendienteVerificacionEn` |
+| `confirmarCambioCorreo(Instant)` | Aplica el correo nuevo | Emite aviso al correo anterior (lo hace el caso de uso) |
+| `registrarPedidoEntregado(Dinero monto, Instant ahora, Map<NivelConfianza,UmbralNivel> umbrales)` | Suma pedidos y monto | **Recalcula el nivel** en la misma llamada (no se deja para después) |
+| `calcularNivelConfianza(Map<NivelConfianza,UmbralNivel> umbrales, Instant ahora)` | Devuelve el nivel que le corresponde | Los umbrales **llegan por parámetro**: los montos y días viven en `configuracion` (doc 48), nunca en el código |
+| `registrarFechaNacimiento(LocalDate fecha, Instant ahora)` | Guarda la fecha cuando se pide al comprar | **Se pide al comprar alcohol/tabaco**, no en el alta; fecha nula, futura o anterior a **120 años** = error; no pisa una fecha ya capturada |
+| `rehidratar(...)` (estático) | Reconstruye un usuario **desde la base** | **No emite eventos**; **permite `contrasenaHash` nulo** (cuenta que solo entra con código) y **valida las invariantes**: `ACTIVO` exige ambas verificaciones, `BAJA` exige `bajaEn` y `bajaMotivo`, y `BAJA` no puede tener correo pendiente |
+| `actualizarCalificacion(BigDecimal calificacion, Instant ahora)` | Guarda el promedio interno | Solo la escribe el sistema; acepta **1–5 con máximo 2 decimales** (4.999 se rechaza, no se redondea) |
+| `puedeComprarCategoriaRestringida(LocalDate hoy)` | Valida edad (**18 años**, dato legal) | Si falta `fechaNacimiento` lanza `FechaNacimientoRequerida` para que la app la pida |
+
+### 3.3 Invariantes (si se rompe una, es un error de programación)
+
+1. Un `Usuario` **nunca** existe sin `correo`, `telefono` y `nombre` válidos.
+2. `correo` y `telefono` no cambian **sin** verificación del nuevo valor.
+3. `estado = ACTIVO` exige correo **y** teléfono verificados.
+4. `BAJA` es **terminal** (no hay vuelta).
+5. El monto comprado **nunca** disminuye.
+6. El nivel de confianza **solo** sube por las reglas de la §4; bajar requiere un incidente auditado.
+7. Un usuario `BLOQUEADO` **no** puede iniciar sesión, ni con código por correo.
+8. La contraseña en claro **no** se guarda nunca (solo el hash).
+
+---
+
+## 4. `EstadoUsuario` y `NivelConfianza`
+
+```
+PENDIENTE ──(verifica correo + teléfono)──► ACTIVO
+ACTIVO ──(incidente/motivo)──► SUSPENDIDO ──(apelación)──► ACTIVO
+ACTIVO ──(fraude / orden)──► BLOQUEADO
+PENDIENTE ──(cuenta fraudulenta recién registrada)──► BLOQUEADO
+ACTIVO · SUSPENDIDO · PENDIENTE ──(pide baja)──► BAJA  (terminal, anonimiza)
+BLOQUEADO ──(baja forzada por el admin, tras orden)──► BAJA
+```
+
+| Nivel | Requisito | Qué desbloquea |
+|---|---|---|
+| **0 Nuevo** | $0 | Nada especial |
+| **1 Confiable** | **$1,500** comprados + 5 entregas + 90 días sin incidentes | Efectivo contra entrega hasta **$300** |
+| **2 Frecuente** | **$5,000** + 15 entregas + 180 días | Efectivo hasta **$500** |
+| **3 Preferente** | **$15,000** + 30 entregas + 365 días | Efectivo hasta **$800** |
+
+Los montos viven en `configuracion` (doc 48), **no** en el código: el enum solo conoce la **regla**, los
+números los recibe.
+
+---
+
+## 5. Puertos que el dominio necesita (interfaces, sin implementación)
+
+| Puerto | Para qué | Quién lo implementa |
+|---|---|---|
+| `RepositorioUsuarios` | `buscarPorCorreo`, `buscarPorTelefono`, `guardar`, `existeCorreo`, `existeTelefono` | `adapter/out/persistencia` |
+| `ServicioHash` | `hash(contrasena)`, `coincide(contrasena, hash)` | Adaptador con Argon2id |
+| `EnviadorCodigo` | Mandar código por correo o SMS | Adaptador de notificaciones |
+| `Reloj` | Obtener "ahora" | Adaptador de tiempo (para poder probar sin esperar) |
+| `GeneradorId` | Crear `UsuarioId` | UUID |
+| `PublicadorEventos` | Publicar eventos al outbox | Adaptador de eventos |
+
+> **Dónde van los puertos:** en `services/identidad/src/main/java/mx/rutaluvianos/identidad/application/port/`.
+> El dominio los **necesita** pero no los declara: hexagonal pone los puertos en la capa de aplicación.
+> `[CORREGIDO 05-12-2026]` la versión anterior de este documento los listaba dentro de `domain/`.
+
+**Consecuencia:** el dominio se puede probar **sin base de datos, sin correo y sin reloj real**.
+
+---
+
+## 6. Eventos de dominio
+
+| Evento | Cuándo | Quién lo escucha |
+|---|---|---|
+| `UsuarioRegistrado` | Al crear la cuenta | `notificaciones` (manda verificación) |
+| `CorreoVerificado` | Al confirmar correo | `identidad` (intenta activar) |
+| `TelefonoConfirmado` | Al confirmar teléfono | `identidad` (intenta activar) |
+| `UsuarioSuspendido` | Suspensión | `notificaciones`, `admin-bff` |
+| `UsuarioBloqueado` (evento) | Bloqueo | `notificaciones`, `admin-bff` |
+| `UsuarioDadoDeBaja` | Baja | `identidad` (anonimiza), auditoría |
+
+Se publican por **outbox** (doc 23 §5): si el servicio que escucha está caído, el evento no se pierde.
+
+---
+
+## 7. Qué **no** va en el dominio
+
+| No va | Dónde va |
+|---|---|
+| El hash real de la contraseña | Adaptador `ServicioHash` (Argon2id) |
+| SQL, JPA, columnas | `adapter/out/persistencia` |
+| HTTP, JSON, DTOs | `adapter/in/rest` |
+| Plantillas de correo | `notificaciones` |
+| Reglas de permisos por acción | `application` (servicio de autorización) |
+| Números de precios y umbrales | `configuracion` |
+
+---
+
+## 8. Errores de dominio (los que verá el front)
+
+| Error | Mensaje al usuario | HTTP |
+|---|---|---|
+| `CorreoInvalido` | "Revisa tu correo" | 400 |
+| `TelefonoInvalido` | "El teléfono debe tener 10 dígitos" | 400 |
+| `ContrasenaDebil` | "Mínimo 10 caracteres" | 400 |
+| `CorreoYaRegistrado` | "Si ese correo está registrado, te enviamos un mensaje" | 200 (no revela) |
+| `TelefonoYaRegistrado` | "Ese teléfono ya tiene una cuenta" | 409 |
+| `UsuarioNoActivo` | "Confirma tu correo y teléfono para continuar" | 403 |
+| `CuentaBloqueada` (excepción) | "Tu cuenta está bloqueada. Escríbenos" | 403 |
+| `TransicionInvalida` | (error interno, no se muestra) | 500 |
+| `MotivoRequerido` | (error interno) | 500 |
+| `FechaNacimientoRequerida` | "Para comprar este producto necesitamos tu fecha de nacimiento" | 422 |
+| `FechaNacimientoInvalida` | "Revisa tu fecha de nacimiento" (incluye futura o > 120 años) | 400 |
+| `HashInvalido` | (error interno) | 500 |
+| `CalificacionInvalida` | (error interno) | 500 |
+
+---
+
+## 9. Casos de uso que usan este dominio (los primeros a construir)
+
+| Caso de uso | Qué hace | Usa del dominio |
+|---|---|---|
+| `RegistrarUsuario` | Crea la cuenta y manda los dos códigos | `Usuario.registrar` |
+| `VerificarCorreo` | Confirma el correo y activa si ya hay teléfono | `verificarCorreo`, `activar` |
+| `ConfirmarTelefono` | Confirma el teléfono y activa si ya hay correo | `confirmarTelefono`, `activar` |
+| `IniciarSesion` | Contraseña o código + bloqueo progresivo | `puedeIniciarSesion` |
+| `CambiarContrasena` | Cambia y cierra sesiones | `cambiarContrasena` |
+| `SolicitarBaja` | Da de baja y anonimiza | `darDeBaja` |
+
+---
+
+## 10. Cómo se sabe que el dominio está bien hecho
+
+1. Se ejecuta **sin base de datos y sin Spring** (una prueba de dominio corre en milisegundos).
+2. **No** hay ninguna importación de `org.springframework`, `jakarta.persistence` ni `java.net.http`.
+3. Los 16 casos de `docs/casos/01-identidad-usuario.md` pasan usando solo el dominio (los de dominio).
+4. Cambiar PostgreSQL, el proveedor de correo o el de SMS **no** toca ni un archivo de `domain/`.
+
+**Estado: ✅ CERRADO Y APROBADO** — el dominio se implementó y el revisor lo aprobó en tercera vuelta
+(05-12-2026): puertas duras 8/8, reglas 10/10, calidad 7/7, 123 pruebas verdes.
+
+---
+
+## 11. Correcciones aplicadas tras la revisión del 05-12-2026
+
+| # | Qué se corrigió en este documento | Motivo |
+|---|---|---|
+| 1 | Se agregaron `nivelConfianza`, `contrasenaActualizadaEn`, `correoPendiente`, `bloqueadoEn` y `bloqueoMotivo` al estado | El código los necesitaba y no estaban documentados |
+| 2 | `cambiarContrasena` y `registrarPedidoEntregado` **exigen** la fecha (y el segundo recalcula el nivel) | Las versiones sin fecha omitían efectos que este documento exige |
+| 3 | `puedeVender(boolean)` y `calcularNivelConfianza(umbrales, ahora)` con parámetros | Los montos no pueden estar en el código |
+| 4 | Se agregan `registrarFechaNacimiento` y `rehidratar` | Sin ellos no se puede pedir la edad al comprar ni cargar desde la base |
+| 5 | `bloquear` guarda motivo y fecha y emite evento | Auditoría de cambios de estado |
+| 6 | Se permite `PENDIENTE → BLOQUEADO` | Una cuenta fraudulenta recién registrada debe poder bloquearse |
+| 7 | Los puertos van a `application/port/` | Es donde manda hexagonal |
+| 8 | Se documentan los 5 errores que faltaban | Estaban en el código sin ficha |
+
+**Estado: ✅ CERRADO** (actualizado con la revisión del revisor).
+
+---
+
+## 12. Correcciones de la **segunda** revisión (05-12-2026)
+
+| # | Decisión |
+|---|---|
+| 1 | **Sin nombre repetido:** la **excepción** se llama `CuentaBloqueada` y el **evento** `UsuarioBloqueado`. Antes había dos clases con el mismo nombre |
+| 2 | **`rehidratar` permite `contrasenaHash` nulo** (cuenta que solo entra con código, como dice `docs/39` §2) **y valida invariantes**: `ACTIVO` exige ambas verificaciones; `BAJA` exige fecha y motivo y no puede tener correo pendiente |
+| 3 | **Baja voluntaria permitida** desde `ACTIVO`, `SUSPENDIDO` y `PENDIENTE`; desde `BLOQUEADO` solo la hace el admin. Queda dibujado en la §4 |
+| 4 | **Calificación** de 1 a 5 **con máximo 2 decimales**; `4.999` se rechaza (coincide con `numeric(3,2)` de la base) |
+| 5 | **`solicitarCambioCorreo`** recibe `Instant` y escribe `correoPendienteVerificacionEn` (antes quedaba un campo sin productor) |
+| 6 | Se documenta la regla de los **120 años** como control de dato imposible |

@@ -1,0 +1,13 @@
+# Java
+.build/
+*.class
+target/
+build/
+out/
+
+# Herramientas locales (no se versiona el jar)
+.tools/
+
+# Sistema
+.DS_Store
+*.log
