@@ -68,9 +68,53 @@
 **tiene** que refrescar y reintentar; no se reintenta solo en el servidor, porque podría repetir una acción
 que la persona ya no quiere (decisión 159).
 
+### Cómo se implementa: **una sola puerta** (decisión 168)
+
+En vez de escribir un `@ExceptionHandler` por cada error del framework (que es lo que hicimos al principio y ya
+iba por **nueve**), el consejo **extiende la clase base de Spring**:
+
+```java
+@RestControllerAdvice
+public class ManejadorDeErrores extends ResponseEntityExceptionHandler {
+
+    @ExceptionHandler(ErrorDominio.class)          // los errores del NEGOCIO, con su tabla
+    ResponseEntity<Problema> deDominio(...);
+
+    @Override                                       // TODOS los del framework, en un solo sitio
+    protected ResponseEntity<Object> handleExceptionInternal(
+            Exception ex, Object body, HttpHeaders headers,
+            HttpStatusCode estado, WebRequest peticion) { ... }
+
+    @ExceptionHandler(Exception.class)              // solo lo verdaderamente inesperado
+    ResponseEntity<Problema> inesperado(...);
+}
+```
+
+| Por qué es mejor | Detalle |
+|---|---|
+| **Cubre lo que no hemos previsto** | Cualquier excepción nueva del framework pasa por `handleExceptionInternal`, sin escribir otro handler |
+| **No se olvida ninguna** | Hoy hay que acordarse de añadir un `@ExceptionHandler` por cada caso; con la clase base, viene de fábrica |
+| **Un solo lugar para el formato** | El cuerpo RFC 7807 se arma **una vez**, no nueve |
+| **Respeta las cabeceras** | El 405 conserva su `Allow` (viaja en `HttpHeaders`) |
+
+**La tabla que se aplica** (por estado, no por clase de excepción):
+
+| Estado | `codigo` |
+|---|---|
+| 400 | `PETICION_INVALIDA` |
+| 404 | `RUTA_NO_ENCONTRADA` |
+| 405 | `METODO_NO_PERMITIDO` |
+| 406 | `FORMATO_NO_ACEPTABLE` |
+| 413 | `CUERPO_DEMASIADO_GRANDE` |
+| 415 | `FORMATO_NO_SOPORTADO` |
+
+**Lo que no cambia:** los errores de negocio siguen con su tabla (400/401/403/409/429) y el 500 nunca filtra
+detalle técnico.
+
 **Regla de oro de los errores del framework (decisión 163):** el manejador genérico `Exception.class` **solo**
-atiende lo verdaderamente inesperado. Los errores que produce el propio servidor web (ruta inexistente, método
-equivocado, formato no aceptable, JSON inválido) tienen su **manejador específico** y su HTTP correcto. Si no,
+atiende lo verdaderamente inesperado. Los errores que produce el propio servidor web (ruta inexistente, método equivocado, formato no aceptable, JSON
+inválido) **pasan todos por `handleExceptionInternal`** (una sola puerta, §"Cómo se implementa") y salen con su
+HTTP correcto. Si no,
 un escáner que pide `/wp-admin` genera un **500** y llena las alertas de falsos positivos.
 
 **Regla de oro del 500:** al cliente se le dice "algo salió mal, intenta de nuevo"; el detalle real va **solo** al

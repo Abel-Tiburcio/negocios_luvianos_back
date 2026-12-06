@@ -14,6 +14,7 @@ import mx.rutaluvianos.identidad.application.port.Reloj;
 import mx.rutaluvianos.identidad.application.port.RepositorioCodigos;
 import mx.rutaluvianos.identidad.application.port.RepositorioUsuarios;
 import mx.rutaluvianos.identidad.application.port.ServicioHash;
+import mx.rutaluvianos.identidad.application.port.Transaccion;
 import mx.rutaluvianos.identidad.domain.CodigoAcceso;
 import mx.rutaluvianos.identidad.domain.CodigoId;
 import mx.rutaluvianos.identidad.domain.Correo;
@@ -50,6 +51,16 @@ import mx.rutaluvianos.identidad.domain.error.TelefonoInvalido;
  *
  * <p>Coordina; las reglas las ponen el dominio ({@link LimiteDeEnvios}, {@link CodigoAcceso}) y los
  * objetos de valor. No lee el reloj del sistema ni habla con la base: todo pasa por puertos.</p>
+ *
+ * <p><strong>Atomicidad (decisión 167, docs/56 §11).</strong> Pedir un código escribe dos veces:
+ * invalida los anteriores y guarda el nuevo. Las dos escrituras van dentro de una sola
+ * transacción, mediante el puerto {@link Transaccion}: si el guardado del nuevo falla, los
+ * anteriores <strong>siguen sirviendo</strong>. Antes, cada escritura abría su propia transacción
+ * y un fallo en la segunda dejaba a la persona sin el código viejo y sin el nuevo.</p>
+ *
+ * <p><strong>El envío queda fuera de la transacción, a propósito</strong> (igual que el correo del
+ * registro): un SMS o un correo no se pueden deshacer. Se envía cuando el código ya está
+ * confirmado; si el envío falla, el código existe y se puede pedir otro.</p>
  */
 public final class SolicitarCodigo {
 
@@ -59,13 +70,15 @@ public final class SolicitarCodigo {
     private final EnviadorCodigo enviador;
     private final Reloj reloj;
     private final GeneradorCodigo generadorCodigo;
+    private final Transaccion transaccion;
 
     public SolicitarCodigo(RepositorioUsuarios usuarios,
                            RepositorioCodigos codigos,
                            ServicioHash servicioHash,
                            EnviadorCodigo enviador,
                            Reloj reloj,
-                           GeneradorCodigo generadorCodigo) {
+                           GeneradorCodigo generadorCodigo,
+                           Transaccion transaccion) {
         this.usuarios = Objects.requireNonNull(usuarios, "El repositorio de usuarios es obligatorio");
         this.codigos = Objects.requireNonNull(codigos, "El repositorio de códigos es obligatorio");
         this.servicioHash = Objects.requireNonNull(servicioHash, "El servicio de hash es obligatorio");
@@ -73,6 +86,7 @@ public final class SolicitarCodigo {
         this.reloj = Objects.requireNonNull(reloj, "El reloj es obligatorio");
         this.generadorCodigo = Objects.requireNonNull(generadorCodigo,
                 "El generador de códigos es obligatorio");
+        this.transaccion = Objects.requireNonNull(transaccion, "La transacción es obligatoria");
     }
 
     public CodigoEnviado ejecutar(SolicitudCodigo solicitud) {
@@ -103,10 +117,14 @@ public final class SolicitarCodigo {
             return respuesta(canal);
         }
 
-        // 4 a 6. Los codigos viejos dejan de servir y se guarda el nuevo, ya hasheado.
-        String codigoEnClaro = crearYGuardar(usuario.id(), tipo, ahora);
+        // 4 a 6. Dentro de una sola transacción: los códigos viejos dejan de servir y se guarda
+        // el nuevo, ya hasheado. Si el guardado falla, la invalidación se revierte con él: la
+        // persona conserva el código que ya tenía.
+        String codigoEnClaro = transaccion.ejecutar(
+                () -> crearYGuardar(usuario.id(), tipo, ahora));
 
-        // 7. El codigo en claro solo viaja al enviador; nunca se persiste.
+        // 7. Fuera de la transacción, con el código ya confirmado: el código en claro solo viaja
+        // al enviador y nunca se persiste.
         enviar(canal, usuario, codigoEnClaro);
 
         return respuesta(canal);
@@ -154,7 +172,10 @@ public final class SolicitarCodigo {
         return codigos.contarEnviados(usuarioId, tipo, ahora.minus(ventana));
     }
 
-    /** Pasos 4 a 6: invalida los anteriores, genera el codigo y guarda solo su hash. */
+    /**
+     * Pasos 4 a 6, <strong>dentro de la transacción</strong>: invalida los anteriores, genera el
+     * código y guarda solo su hash. Nunca se envía nada aquí: un envío no se puede revertir.
+     */
     private String crearYGuardar(UsuarioId usuarioId, TipoCodigo tipo, Instant ahora) {
         codigos.invalidarAnteriores(usuarioId, tipo, ahora);
         String codigoEnClaro = generadorCodigo.generar();

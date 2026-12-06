@@ -1,31 +1,19 @@
 package mx.rutaluvianos.identidad.adapter.in.rest;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.util.Map;
-import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.http.converter.HttpMessageNotReadableException;
-import org.springframework.web.HttpMediaTypeNotAcceptableException;
-import org.springframework.web.HttpMediaTypeNotSupportedException;
-import org.springframework.web.HttpRequestMethodNotSupportedException;
-import org.springframework.web.bind.MethodArgumentNotValidException;
-import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
-import org.springframework.web.multipart.MaxUploadSizeExceededException;
-import org.springframework.web.servlet.resource.NoResourceFoundException;
-
-import com.fasterxml.jackson.databind.ObjectMapper;
-
-import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.web.context.request.ServletWebRequest;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import mx.rutaluvianos.identidad.domain.error.CalificacionInvalida;
 import mx.rutaluvianos.identidad.domain.error.CodigoAgotado;
@@ -57,20 +45,27 @@ import mx.rutaluvianos.identidad.domain.error.UsuarioNoActivo;
 
 /**
  * Traduce la jerarquía {@link ErrorDominio} al formato único de error de la plataforma
- * (docs/59 §2), traduce también los errores propios del framework web (404, 405, 406 y 400 de
- * cuerpo ilegible) y convierte en 500 <strong>solo</strong> lo verdaderamente inesperado, sin
- * detalle técnico (decisión 163).
+ * (docs/59 §2) y, para <strong>todo</strong> lo que produce el framework web, usa una sola
+ * puerta: {@link #handleExceptionInternal} (decisión 168).
+ *
+ * <p>Extiende {@link ResponseEntityExceptionHandler}: Spring ya sabe qué excepciones suyas
+ * existen y con qué estado HTTP salen; aquí solo se decide qué cuerpo y qué registro les
+ * corresponde. Así cualquier excepción nueva del framework —incluidas las que hoy nadie
+ * contempló, como {@code MethodArgumentTypeMismatchException}— sale como RFC 7807 sin escribir
+ * otro {@code @ExceptionHandler}.</p>
  *
  * <p>Es un adaptador de entrada: conoce HTTP y Spring, y por eso vive en
  * {@code adapter/in/rest}. El dominio no sabe nada de códigos de estado.</p>
  *
  * <p><strong>Regla de oro del 500:</strong> a la persona se le dice solo "algo salió mal"; el
  * mensaje real y la pila van al registro del servidor con la misma traza que recibe el cliente.
- * Los errores del framework se registran como {@code WARN} (son peticiones mal formadas, no
- * fallos del servicio): así un escáner que pide {@code /wp-admin} no dispara alertas de 500.</p>
+ * Los errores <em>4xx</em> del framework se registran como {@code WARN} (son peticiones mal
+ * formadas, no fallos del servicio): así un escáner que pide {@code /wp-admin} no dispara
+ * alertas de 500. Un <em>5xx</em> del framework sí es un fallo del servicio y va como
+ * {@code ERROR}, igual que el 500 inesperado.</p>
  */
 @RestControllerAdvice
-public class ManejadorDeErrores {
+public class ManejadorDeErrores extends ResponseEntityExceptionHandler {
 
     private static final Logger REGISTRO = LoggerFactory.getLogger(ManejadorDeErrores.class);
 
@@ -119,12 +114,7 @@ public class ManejadorDeErrores {
             Map.entry("PETICION_INVALIDA", "La petición no es válida"),
             Map.entry("ERROR_INTERNO", "Algo salió mal"));
 
-    private final ObjectMapper json;
-
-    public ManejadorDeErrores(ObjectMapper json) {
-        this.json = json;
-    }
-
+    /** Los errores de negocio conservan su tabla propia (400/401/403/409/429). */
     @ExceptionHandler(ErrorDominio.class)
     public ResponseEntity<Problema> errorDeDominio(ErrorDominio error) {
         Traduccion traduccion = traducir(error);
@@ -135,99 +125,69 @@ public class ManejadorDeErrores {
     }
 
     /**
-     * Ruta que no existe (docs/59 §2, decisión 163): 404 en RFC 7807 en vez del 500 genérico.
-     * Es el caso de un escáner pidiendo {@code /wp-admin}; debe quedar como WARN, no como ERROR.
-     */
-    @ExceptionHandler(NoResourceFoundException.class)
-    public ResponseEntity<Problema> rutaNoEncontrada(NoResourceFoundException error) {
-        return errorDelFramework(HttpStatus.NOT_FOUND, "RUTA_NO_ENCONTRADA", DETALLE_RUTA);
-    }
-
-    /**
-     * Método no permitido: 405 con la cabecera {@code Allow} que exige RFC 9110 §15.5.6, para
-     * que quien integró sepa qué métodos sí existen en esa dirección.
-     */
-    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
-    public ResponseEntity<Problema> metodoNoPermitido(HttpRequestMethodNotSupportedException error) {
-        Traduccion traduccion = new Traduccion(
-                HttpStatus.METHOD_NOT_ALLOWED, "METODO_NO_PERMITIDO", DETALLE_METODO, null);
-        String traza = FiltroDeTraza.trazaActual();
-        REGISTRO.warn("traza={} codigo={} status={}", traza, traduccion.codigo(),
-                traduccion.estado().value());
-        ResponseEntity.BodyBuilder respuesta = ResponseEntity.status(traduccion.estado())
-                .contentType(MediaType.APPLICATION_PROBLEM_JSON);
-        Set<HttpMethod> permitidos = error.getSupportedHttpMethods();
-        if (permitidos != null && !permitidos.isEmpty()) {
-            respuesta.allow(permitidos.toArray(HttpMethod[]::new));
-        }
-        return respuesta.body(cuerpo(traduccion, traza));
-    }
-
-    /**
-     * Formato de respuesta no aceptable: 406. Se escribe el cuerpo a mano porque el cliente ya
-     * declaró que no acepta {@code application/problem+json}: si se devolviera como
-     * {@code ResponseEntity}, Spring intentaría negociar otra vez y dejaría la respuesta sin
-     * cuerpo.
-     */
-    @ExceptionHandler(HttpMediaTypeNotAcceptableException.class)
-    public void formatoNoAceptable(HttpServletResponse respuesta) throws IOException {
-        Traduccion traduccion = new Traduccion(
-                HttpStatus.NOT_ACCEPTABLE, "FORMATO_NO_ACEPTABLE", DETALLE_FORMATO, null);
-        String traza = FiltroDeTraza.trazaActual();
-        REGISTRO.warn("traza={} codigo={} status={}", traza, traduccion.codigo(),
-                traduccion.estado().value());
-        respuesta.setStatus(traduccion.estado().value());
-        respuesta.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
-        respuesta.setCharacterEncoding(StandardCharsets.UTF_8.name());
-        respuesta.getWriter().write(json.writeValueAsString(cuerpo(traduccion, traza)));
-    }
-
-    /** JSON mal formado o tipo equivocado: 400 sin exponer el mensaje técnico de Jackson. */
-    @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<Problema> cuerpoIlegible(HttpMessageNotReadableException error) {
-        return errorDelFramework(HttpStatus.BAD_REQUEST, "PETICION_INVALIDA", DETALLE_PETICION);
-    }
-
-    /** Campo obligatorio faltante o inválido: 400 sin exponer nombres de clases de Spring. */
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Problema> cuerpoInvalido(MethodArgumentNotValidException error) {
-        return errorDelFramework(HttpStatus.BAD_REQUEST, "PETICION_INVALIDA", DETALLE_PETICION);
-    }
-
-    /**
-     * Parámetro obligatorio ausente o con un tipo que no se puede convertir: 400 (decisión 165).
+     * <strong>Una sola puerta para todo lo que lanza el framework</strong> (decisión 168).
      *
-     * <p>Es una petición mal formada, no un fallo del servicio; el mensaje de Spring —que incluye
-     * el nombre del parámetro y la clase del tipo esperado— se queda en el registro. El cliente
-     * recibe el texto fijo y la traza.</p>
+     * <p>La clase base le pasa aquí cada excepción suya con el estado que ya eligió y, cuando
+     * aplica, las cabeceras que el protocolo exige (el {@code Allow} del 405, el {@code Accept}
+     * del 415). Aquí se arma el cuerpo RFC 7807 <em>una vez</em>, con la tabla por estado de
+     * docs/59 §2, en vez de repetirlo en nueve manejadores.</p>
+     *
+     * <p><strong>Regla para estados fuera de la tabla:</strong> si es 4xx se responde
+     * {@code PETICION_INVALIDA} (fue culpa de quien llamó, y no se inventa un código nuevo por
+     * cada excepción que Spring agregue); si es 5xx, {@code ERROR_INTERNO} con el texto fijo de
+     * siempre, nunca con el detalle técnico.</p>
+     *
+     * <p><strong>El 406 conserva su cuerpo.</strong> Quien pide {@code Accept: application/xml}
+     * ya declaró que no acepta {@code application/problem+json}; por eso el {@code Content-Type}
+     * se fija aquí explícitamente. Así Spring escribe el cuerpo en vez de renegociar, volver a
+     * fallar y dejar el 406 vacío. Verificado en vivo contra el servidor real (ver docs/59 §2 y
+     * la prueba {@code formatoNoAceptableEs406}).</p>
      */
-    @ExceptionHandler({MissingServletRequestParameterException.class,
-            MethodArgumentTypeMismatchException.class})
-    public ResponseEntity<Problema> parametroInvalido(Exception error) {
-        return errorDelFramework(HttpStatus.BAD_REQUEST, "PETICION_INVALIDA", DETALLE_PETICION);
+    @Override
+    protected ResponseEntity<Object> handleExceptionInternal(
+            Exception error, Object cuerpoOriginal, HttpHeaders cabecerasOriginales,
+            HttpStatusCode estado, WebRequest peticion) {
+
+        int codigoHttp = estado.value();
+        String traza = FiltroDeTraza.trazaActual();
+        Traduccion traduccion = porEstado(estado);
+
+        // Igual que la clase base: si la respuesta ya se empezó a enviar (un error a mitad de
+        // una respuesta en streaming), no hay nada que escribir; intentarlo lanzaría otra
+        // excepción encima del error original.
+        if (peticion instanceof ServletWebRequest servlet
+                && servlet.getResponse() != null && servlet.getResponse().isCommitted()) {
+            return null;
+        }
+
+        // Los 4xx son peticiones mal formadas (WARN); un 5xx del framework sí es un fallo del
+        // servicio (ERROR, con la pila) y por eso se distingue aquí.
+        if (codigoHttp >= 500) {
+            REGISTRO.error("traza={} codigo={} status={} error del framework",
+                    traza, traduccion.codigo(), codigoHttp, error);
+        } else {
+            REGISTRO.warn("traza={} codigo={} status={}", traza, traduccion.codigo(), codigoHttp);
+        }
+
+        // Nunca se reutiliza la instancia de la excepción: se copia para no alterarla. Las
+        // cabeceras que el protocolo exige viajan intactas: Allow en el 405, Accept en el 415/406.
+        HttpHeaders cabeceras = new HttpHeaders();
+        if (cabecerasOriginales != null) {
+            cabeceras.putAll(cabecerasOriginales);
+        }
+        // El Content-Type se fija a mano: así Spring escribe el cuerpo aunque el cliente haya
+        // dicho que no acepta JSON (el caso del 406) en vez de renegociar y dejarlo vacío.
+        cabeceras.setContentType(MediaType.APPLICATION_PROBLEM_JSON);
+
+        return new ResponseEntity<>(cuerpo(traduccion, traza), cabeceras, estado);
     }
 
     /**
-     * {@code Content-Type} no soportado en un POST: 415 (decisión 165, RFC 9110 §15.5.16).
-     * Sin detalle técnico: no se dice qué convertidores tiene el servidor.
+     * Cualquier otra excepción: 500 con texto fijo y alerta. La pila va solo al registro.
+     *
+     * <p>Solo entra aquí lo que ni la tabla del dominio ni la clase base de Spring reconocen:
+     * un fallo de programación de verdad, no un error de la petición.</p>
      */
-    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
-    public ResponseEntity<Problema> formatoNoSoportado(HttpMediaTypeNotSupportedException error) {
-        return errorDelFramework(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "FORMATO_NO_SOPORTADO",
-                DETALLE_FORMATO_ENVIADO);
-    }
-
-    /**
-     * Cuerpo mayor al límite configurado: 413 (decisión 165). Va con texto fijo, sin tamaños ni
-     * nombres de archivo; el detalle real queda en el registro con la traza.
-     */
-    @ExceptionHandler(MaxUploadSizeExceededException.class)
-    public ResponseEntity<Problema> cuerpoDemasiadoGrande(MaxUploadSizeExceededException error) {
-        return errorDelFramework(HttpStatus.PAYLOAD_TOO_LARGE, "CUERPO_DEMASIADO_GRANDE",
-                DETALLE_CUERPO_GRANDE);
-    }
-
-    /** Cualquier otra excepción: 500 con texto fijo y alerta. La pila va solo al registro. */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Problema> errorInesperado(Exception error) {
         String traza = FiltroDeTraza.trazaActual();
@@ -238,13 +198,25 @@ public class ManejadorDeErrores {
         return problema(traduccion, traza);
     }
 
-    /** Los errores del framework son peticiones mal formadas: se registran como WARN. */
-    private static ResponseEntity<Problema> errorDelFramework(
-            HttpStatus estado, String codigo, String detalle) {
-        Traduccion traduccion = new Traduccion(estado, codigo, detalle, null);
-        String traza = FiltroDeTraza.trazaActual();
-        REGISTRO.warn("traza={} codigo={} status={}", traza, codigo, estado.value());
-        return problema(traduccion, traza);
+    /**
+     * Tabla por estado de docs/59 §2 (no por clase de excepción: así una excepción nueva del
+     * framework cae en el código correcto sin tocar esta clase).
+     */
+    private static Traduccion porEstado(HttpStatusCode estado) {
+        return switch (estado.value()) {
+            case 400 -> new Traduccion(estado, "PETICION_INVALIDA", DETALLE_PETICION, null);
+            case 404 -> new Traduccion(estado, "RUTA_NO_ENCONTRADA", DETALLE_RUTA, null);
+            case 405 -> new Traduccion(estado, "METODO_NO_PERMITIDO", DETALLE_METODO, null);
+            case 406 -> new Traduccion(estado, "FORMATO_NO_ACEPTABLE", DETALLE_FORMATO, null);
+            case 413 -> new Traduccion(estado, "CUERPO_DEMASIADO_GRANDE", DETALLE_CUERPO_GRANDE,
+                    null);
+            case 415 -> new Traduccion(estado, "FORMATO_NO_SOPORTADO", DETALLE_FORMATO_ENVIADO,
+                    null);
+            // Regla documentada arriba: 4xx desconocido -> PETICION_INVALIDA; 5xx -> ERROR_INTERNO.
+            default -> estado.is4xxClientError()
+                    ? new Traduccion(estado, "PETICION_INVALIDA", DETALLE_PETICION, null)
+                    : new Traduccion(estado, "ERROR_INTERNO", DETALLE_INTERNO, null);
+        };
     }
 
     private static ResponseEntity<Problema> problema(Traduccion traduccion, String traza) {
@@ -347,7 +319,7 @@ public class ManejadorDeErrores {
     }
 
     /** Resultado interno de traducir: HTTP, código estable, texto y espera opcional. */
-    private record Traduccion(HttpStatus estado, String codigo, String detalle,
+    private record Traduccion(HttpStatusCode estado, String codigo, String detalle,
             Long reintentarEnSegundos) {
     }
 }

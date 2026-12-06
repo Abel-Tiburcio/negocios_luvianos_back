@@ -9,16 +9,20 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.RecordComponent;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import mx.rutaluvianos.identidad.application.caso.SolicitarCodigo;
 import mx.rutaluvianos.identidad.application.dto.CanalEnvio;
 import mx.rutaluvianos.identidad.application.dto.CodigoEnviado;
 import mx.rutaluvianos.identidad.application.dto.SolicitudCodigo;
 import mx.rutaluvianos.identidad.application.dto.UsuarioCreado;
+import mx.rutaluvianos.identidad.application.port.EnviadorCodigo;
+import mx.rutaluvianos.identidad.application.port.Transaccion;
 import mx.rutaluvianos.identidad.domain.CodigoAcceso;
 import mx.rutaluvianos.identidad.domain.Correo;
 import mx.rutaluvianos.identidad.domain.Telefono;
@@ -342,6 +346,44 @@ class SolicitarCodigoTest {
                 () -> assertThrows(CodigoInvalido.class, () -> contexto.solicitarCodigo()
                         .ejecutar(new SolicitudCodigo(ContextoDePrueba.CORREO, null))),
                 () -> assertEquals(1, contexto.enviador.porCorreo().size()));
+    }
+
+    @Test
+    @DisplayName("167: el código se guarda dentro de una sola transacción y el envío queda fuera")
+    void elCodigoSeGuardaEnUnaSolaTransaccionYElEnvioQuedaFuera() {
+        contexto.registrar();
+        List<String> orden = new ArrayList<>();
+        Transaccion transaccionQueAnota = new Transaccion() {
+            @Override
+            public <T> T ejecutar(java.util.function.Supplier<T> trabajo) {
+                orden.add("abre");
+                try {
+                    return trabajo.get();
+                } finally {
+                    orden.add("cierra");
+                }
+            }
+        };
+        EnviadorCodigo enviadorQueAnota = new EnviadorCodigo() {
+            @Override
+            public void enviarPorCorreo(Correo destino, String codigo) {
+                orden.add("envia");
+            }
+
+            @Override
+            public void enviarPorSms(Telefono destino, String codigo) {
+                orden.add("envia-sms");
+            }
+        };
+
+        new SolicitarCodigo(contexto.usuarios, contexto.codigos, contexto.servicioHash,
+                enviadorQueAnota, contexto.reloj, contexto.generadorCodigo,
+                transaccionQueAnota)
+                .ejecutar(new SolicitudCodigo(ContextoDePrueba.CORREO, TipoCodigo.RECUPERAR));
+
+        // Invalidar los anteriores y guardar el nuevo ocurren entre "abre" y "cierra"; el mensaje
+        // sale después: un envío no se puede revertir (docs/56 §11).
+        assertEquals(List.of("abre", "cierra", "envia"), orden);
     }
 
     /**

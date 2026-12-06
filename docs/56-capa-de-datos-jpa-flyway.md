@@ -294,5 +294,26 @@ public interface Transaccion {
 - El caso de uso lo envuelve: si algo falla **dentro**, no queda nada a medias.
 - El núcleo sigue sin Spring y las pruebas pueden usar una implementación que solo ejecuta (sin base).
 
-**Dónde se usa:** en todo caso de uso que escriba **más de una cosa** (`RegistrarUsuario` hoy; pedidos y pagos
-más adelante).
+**Dónde se usa:** en todo caso de uso que escriba **más de una cosa**.
+
+| Caso de uso | Estado |
+|---|---|
+| `RegistrarUsuario` | ✅ dentro de una transacción (167) |
+| `SolicitarCodigo` | ✅ dentro de una transacción (168) |
+| `VerificarCorreo`, `ConfirmarTelefono`, `IniciarSesion` | ⏳ escriben dos veces y **aún no** están envueltos: **hay que envolverlos antes de exponerlos por HTTP** (entrega 6c) |
+| Pedidos, pagos, inventario | Más adelante |
+
+### 11.1 Eventos y outbox (decisión 169)
+
+Hoy el publicador de eventos es **un no-op**: los eventos se publican **después** del commit, para no avisar de
+algo que luego no se guardó. Eso está bien mientras no haya outbox.
+
+**Cuando exista el outbox real (decisión 145), el orden cambia:**
+
+| Paso | ¿Dentro de la transacción? | Por qué |
+|---|---|---|
+| Guardar el agregado | **Sí** | Es el dato de negocio |
+| **Insertar la fila del outbox** | **Sí** | Si se guarda el usuario pero no el aviso, el aviso se pierde para siempre |
+| Publicar (enviar al broker) | No | Un servicio externo lento o caído no debe bloquear ni revertir la operación |
+
+**Regla:** el evento se guarda en la misma transacción que el cambio; se **publica** después. Nunca al revés.

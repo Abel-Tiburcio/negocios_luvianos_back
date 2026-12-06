@@ -38,14 +38,17 @@ rm -f services/identidad/target/surefire-reports/*MigracionTest.txt \
       services/identidad/target/surefire-reports/*UsuarioRepositorioTest.txt \
       services/identidad/target/surefire-reports/*SesionRepositorioTest.txt \
       services/identidad/target/surefire-reports/*CodigoRepositorioTest.txt \
-      services/identidad/target/surefire-reports/*IntentoLoginRepositorioTest.txt 2>/dev/null
-(cd services/identidad && ./mvnw -q test -Dtest='MigracionTest,UsuarioRepositorioTest,SesionRepositorioTest,CodigoRepositorioTest,IntentoLoginRepositorioTest')
+      services/identidad/target/surefire-reports/*IntentoLoginRepositorioTest.txt \
+      services/identidad/target/surefire-reports/*RegistroAtomicoTest.txt \
+      services/identidad/target/surefire-reports/*SolicitudDeCodigoAtomicaTest.txt 2>/dev/null
+(cd services/identidad && ./mvnw -q test -Dtest='MigracionTest,UsuarioRepositorioTest,SesionRepositorioTest,CodigoRepositorioTest,IntentoLoginRepositorioTest,RegistroAtomicoTest,SolicitudDeCodigoAtomicaTest')
 estado=$?
 
 INFORMES=$(find services/identidad/target/surefire-reports -type f \
   \( -name '*MigracionTest.txt' -o -name '*UsuarioRepositorioTest.txt' \
      -o -name '*SesionRepositorioTest.txt' -o -name '*CodigoRepositorioTest.txt' \
-     -o -name '*IntentoLoginRepositorioTest.txt' \) 2>/dev/null)
+     -o -name '*IntentoLoginRepositorioTest.txt' -o -name '*RegistroAtomicoTest.txt' \
+     -o -name '*SolicitudDeCodigoAtomicaTest.txt' \) 2>/dev/null)
 SALTADAS=0
 if [ -n "$INFORMES" ]; then
   echo

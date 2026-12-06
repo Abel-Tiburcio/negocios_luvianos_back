@@ -10,16 +10,21 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import mx.rutaluvianos.identidad.application.caso.RegistrarUsuario;
 import mx.rutaluvianos.identidad.application.dto.SolicitudRegistro;
 import mx.rutaluvianos.identidad.application.dto.UsuarioCreado;
+import mx.rutaluvianos.identidad.application.port.EnviadorCodigo;
 import mx.rutaluvianos.identidad.application.port.PublicadorEventos;
+import mx.rutaluvianos.identidad.application.port.Transaccion;
 import mx.rutaluvianos.identidad.domain.CodigoAcceso;
 import mx.rutaluvianos.identidad.domain.Correo;
 import mx.rutaluvianos.identidad.domain.EstadoUsuario;
+import mx.rutaluvianos.identidad.domain.Telefono;
 import mx.rutaluvianos.identidad.domain.TipoCodigo;
 import mx.rutaluvianos.identidad.domain.Usuario;
 import mx.rutaluvianos.identidad.domain.error.CorreoYaRegistrado;
@@ -142,6 +147,64 @@ class RegistrarUsuarioTest {
         contexto.registrarCon(vigilante).ejecutar(contexto.solicitud());
 
         assertEquals(List.of("true:UsuarioRegistrado"), rastro);
+    }
+
+    @Test
+    @DisplayName("167: guarda cuenta y código en una sola transacción y envía el correo ya fuera")
+    void guardaEnUnaTransaccionYEnviaFuera() {
+        ContextoDePrueba contexto = new ContextoDePrueba();
+        TransaccionVigilada transaccion = new TransaccionVigilada();
+        List<Boolean> activaAlEnviar = new ArrayList<>();
+        EnviadorCodigo enviadorVigilante = new EnviadorCodigo() {
+            @Override
+            public void enviarPorCorreo(Correo destino, String codigo) {
+                activaAlEnviar.add(transaccion.estaActiva());
+            }
+
+            @Override
+            public void enviarPorSms(Telefono destino, String codigo) {
+                throw new AssertionError("el registro no manda SMS");
+            }
+        };
+
+        RegistrarUsuario caso = new RegistrarUsuario(contexto.usuarios, contexto.codigos,
+                contexto.servicioHash, enviadorVigilante, contexto.reloj, contexto.generadorId,
+                contexto.generadorCodigo, contexto.publicador, transaccion);
+        caso.ejecutar(contexto.solicitud());
+
+        assertAll(
+                () -> assertEquals(1, transaccion.ejecuciones(),
+                        "registrar es una sola transacción, no una por guardado"),
+                () -> assertEquals(List.of(false), activaAlEnviar,
+                        "el correo se envía con la transacción ya cerrada (decisión 167)"),
+                () -> assertEquals(1, contexto.usuarios.cuantos()),
+                () -> assertEquals(1, contexto.codigos.cuantos()));
+    }
+
+    /** Doble que apunta si su bloque está en curso, para vigilar dónde cae cada cosa. */
+    private static final class TransaccionVigilada implements Transaccion {
+
+        private boolean activa;
+        private int ejecuciones;
+
+        @Override
+        public <T> T ejecutar(Supplier<T> trabajo) {
+            ejecuciones++;
+            activa = true;
+            try {
+                return trabajo.get();
+            } finally {
+                activa = false;
+            }
+        }
+
+        boolean estaActiva() {
+            return activa;
+        }
+
+        int ejecuciones() {
+            return ejecuciones;
+        }
     }
 
     @Test

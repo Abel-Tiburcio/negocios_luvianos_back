@@ -49,6 +49,7 @@ final class ContextoDePrueba {
     final RepositorioSesionesEnMemoria sesiones = new RepositorioSesionesEnMemoria();
     final RepositorioIntentosLoginEnMemoria intentos = new RepositorioIntentosLoginEnMemoria();
     final RelojFijo reloj = new RelojFijo(INICIO);
+    final TransaccionDirecta transaccion = new TransaccionDirecta();
 
     RegistrarUsuario registrarUsuario() {
         return registrarCon(publicador);
@@ -57,7 +58,7 @@ final class ContextoDePrueba {
     /** Para probar el orden: el publicador puede mirar el repositorio en el momento de publicar. */
     RegistrarUsuario registrarCon(PublicadorEventos otroPublicador) {
         return new RegistrarUsuario(usuarios, codigos, servicioHash, enviador, reloj,
-                generadorId, generadorCodigo, otroPublicador);
+                generadorId, generadorCodigo, otroPublicador, transaccion);
     }
 
     VerificarCorreo verificarCorreo() {
@@ -69,7 +70,8 @@ final class ContextoDePrueba {
     }
 
     SolicitarCodigo solicitarCodigo() {
-        return new SolicitarCodigo(usuarios, codigos, servicioHash, enviador, reloj, generadorCodigo);
+        return new SolicitarCodigo(usuarios, codigos, servicioHash, enviador, reloj,
+                generadorCodigo, transaccion);
     }
 
     SolicitudRegistro solicitud() {

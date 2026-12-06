@@ -3,6 +3,7 @@ package mx.rutaluvianos.identidad.adapter.in.rest;
 import java.time.Duration;
 import java.util.Map;
 
+import org.springframework.http.converter.HttpMessageNotWritableException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 
 import mx.rutaluvianos.identidad.domain.error.CalificacionInvalida;
@@ -107,6 +109,24 @@ public class ControladorDePrueba {
     @GetMapping("/prueba/numero")
     public Map<String, String> numero(@RequestParam("valor") int valor) {
         return Map.of("valor", String.valueOf(valor));
+    }
+
+    /**
+     * Parámetro con restricción de validación. En Spring 6.1 esta ruta lanza
+     * {@code HandlerMethodValidationException}, que <strong>ningún</strong> {@code @ExceptionHandler}
+     * de esta aplicación menciona: es la prueba viva de que la clase base de la decisión 168 la
+     * atiende sola (antes era un 500, porque caía en {@code Exception.class}).
+     */
+    @GetMapping("/prueba/pagina")
+    public Map<String, String> pagina(@RequestParam("pagina") @Min(1) int pagina) {
+        return Map.of("pagina", String.valueOf(pagina));
+    }
+
+    /** Lanza un 500 del propio framework (no del negocio): escritura de respuesta imposible. */
+    @GetMapping("/prueba/no-escribible")
+    public void noEscribible() {
+        throw new HttpMessageNotWritableException(
+                "detalle técnico secreto: no se pudo serializar la respuesta");
     }
 
     /** Lanza el 413 que produce el servidor cuando el cuerpo pasa del límite. */

@@ -13,6 +13,7 @@ import mx.rutaluvianos.identidad.application.port.Reloj;
 import mx.rutaluvianos.identidad.application.port.RepositorioCodigos;
 import mx.rutaluvianos.identidad.application.port.RepositorioUsuarios;
 import mx.rutaluvianos.identidad.application.port.ServicioHash;
+import mx.rutaluvianos.identidad.application.port.Transaccion;
 
 /**
  * Borde de composición de los casos de uso de la API (entrega 6b, docs/59 §5).
@@ -33,9 +34,10 @@ public class ConfiguracionDeCasosDeUso {
             Reloj reloj,
             GeneradorId generadorId,
             GeneradorCodigo generadorCodigo,
-            PublicadorEventos publicador) {
+            PublicadorEventos publicador,
+            Transaccion transaccion) {
         return new RegistrarUsuario(usuarios, codigos, servicioHash, enviador, reloj,
-                generadorId, generadorCodigo, publicador);
+                generadorId, generadorCodigo, publicador, transaccion);
     }
 
     @Bean
@@ -44,8 +46,9 @@ public class ConfiguracionDeCasosDeUso {
             ServicioHash servicioHash,
             EnviadorCodigo enviador,
             Reloj reloj,
-            GeneradorCodigo generadorCodigo) {
+            GeneradorCodigo generadorCodigo,
+            Transaccion transaccion) {
         return new SolicitarCodigo(usuarios, codigos, servicioHash, enviador, reloj,
-                generadorCodigo);
+                generadorCodigo, transaccion);
     }
 }

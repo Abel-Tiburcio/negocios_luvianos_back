@@ -4,6 +4,7 @@ import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -12,6 +13,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,11 +31,14 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+
+import mx.rutaluvianos.identidad.domain.error.ErrorDominio;
 
 /**
  * Contrato de los errores del propio framework web (docs/59 §2, decisión 163).
@@ -214,5 +224,89 @@ class ErroresDelFrameworkTest {
                         .anyMatch(evento -> evento.getLevel() == Level.WARN
                                 && evento.getFormattedMessage().contains("RUTA_NO_ENCONTRADA")),
                 "el 404 debe quedar como WARN con codigo=RUTA_NO_ENCONTRADA");
+    }
+
+    // ------------------------------------------------------------------
+    // Decisión 168: una sola puerta (handleExceptionInternal)
+    // ------------------------------------------------------------------
+
+    @Test
+    @DisplayName("168: los seis estados del framework dejan WARN con su código y ningún ERROR")
+    void losErroresDelFrameworkSonWarnYNuncaError() throws Exception {
+        mvc.perform(get("/v1/no-existe")).andExpect(status().isNotFound());
+        mvc.perform(post("/prueba/ok")).andExpect(status().isMethodNotAllowed());
+        mvc.perform(get("/prueba/ok").accept(MediaType.APPLICATION_XML))
+                .andExpect(status().isNotAcceptable());
+        mvc.perform(post("/prueba/cuerpo")
+                        .contentType(MediaType.TEXT_PLAIN)
+                        .content("x"))
+                .andExpect(status().isUnsupportedMediaType());
+        mvc.perform(get("/prueba/cuerpo-grande")).andExpect(status().isPayloadTooLarge());
+        mvc.perform(post("/prueba/cuerpo")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{roto"))
+                .andExpect(status().isBadRequest());
+
+        assertTrue(eventos.list.stream().noneMatch(evento -> evento.getLevel() == Level.ERROR),
+                "ningún error del framework (4xx) puede ser ERROR: " + eventos.list);
+        for (String codigo : List.of("RUTA_NO_ENCONTRADA", "METODO_NO_PERMITIDO",
+                "FORMATO_NO_ACEPTABLE", "FORMATO_NO_SOPORTADO", "CUERPO_DEMASIADO_GRANDE",
+                "PETICION_INVALIDA")) {
+            assertTrue(eventos.list.stream()
+                            .anyMatch(evento -> evento.getLevel() == Level.WARN
+                                    && evento.getFormattedMessage().contains(codigo)),
+                    "falta el WARN con codigo=" + codigo + ": " + eventos.list);
+        }
+    }
+
+    @Test
+    @DisplayName("168: una excepción del framework que nadie contempló ya sale 400, no 500")
+    void unaExcepcionNoContempladaSalePorLaPuertaUnica() throws Exception {
+        // HandlerMethodValidationException (@Min en un @RequestParam) no aparece en ningún
+        // @ExceptionHandler de la aplicación: la atiende la clase base y cae en la tabla por
+        // estado. Antes de la decisión 168 esta petición era un 500.
+        mvc.perform(get("/prueba/pagina").param("pagina", "0"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.codigo").value("PETICION_INVALIDA"))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.traza").value(matchesPattern("[0-9a-f]{8}")))
+                .andExpect(content().string(not(containsString("HandlerMethodValidation"))))
+                .andExpect(content().string(not(containsString("pagina"))));
+
+        assertTrue(eventos.list.stream().noneMatch(evento -> evento.getLevel() == Level.ERROR),
+                "un 400 del framework no puede ser ERROR: " + eventos.list);
+    }
+
+    @Test
+    @DisplayName("168: el consejo solo declara dos @ExceptionHandler propios (negocio e inesperado)")
+    void soloQuedanDosHandlersPropios() {
+        Set<Class<?>> manejadas = Arrays.stream(ManejadorDeErrores.class.getDeclaredMethods())
+                .map(metodo -> metodo.getAnnotation(ExceptionHandler.class))
+                .filter(Objects::nonNull)
+                .flatMap(anotacion -> Arrays.stream(anotacion.value()))
+                .collect(Collectors.toSet());
+
+        assertEquals(Set.of(ErrorDominio.class, Exception.class), manejadas,
+                "los errores del framework van por la clase base: no se vuelve a un handler por "
+                        + "excepción (decisión 168)");
+    }
+
+    @Test
+    @DisplayName("168: un 500 del framework sí queda como ERROR, con texto fijo y sin detalle")
+    void un500DelFrameworkSiEsError() throws Exception {
+        mvc.perform(get("/prueba/no-escribible"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.codigo").value("ERROR_INTERNO"))
+                .andExpect(jsonPath("$.detail").value("Algo salió mal. Intenta de nuevo"))
+                .andExpect(jsonPath("$.traza").value(matchesPattern("[0-9a-f]{8}")))
+                .andExpect(content().string(not(containsString("secreto"))))
+                .andExpect(content().string(not(containsString("HttpMessageNotWritable"))));
+
+        assertTrue(eventos.list.stream()
+                        .anyMatch(evento -> evento.getLevel() == Level.ERROR
+                                && evento.getFormattedMessage().contains("traza=")),
+                "un 5xx del servidor sí debe alertar: " + eventos.list);
     }
 }

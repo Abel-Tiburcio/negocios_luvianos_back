@@ -1,8 +1,8 @@
 {
-  "veredicto": "APROBADO — 6b: POST /v1/usuarios y /v1/codigos con Argon2id y neutralidad (233 nucleo + 61 persistencia + 63 API)",
-  "fecha": "2026-12-06T05:23:45Z",
-  "commit": "3a04b04",
-  "huella_codigo": "ed8e303be4dfc9be2f3c05129740886075a9ffcbda6d2ceaf91f49cbe310f77a",
-  "archivos_revisados": 184,
+  "veredicto": "APROBADO — 6b-bis + 6b-ter: atomicidad (167) y consejo global (168) (235 nucleo + 66 persistencia + 67 API)",
+  "fecha": "2026-12-06T05:48:17Z",
+  "commit": "0529ae3",
+  "huella_codigo": "f16167ce02a2e47eb6eea601485df8fa7ae3031c38bde2881e8bcc7b170607a1",
+  "archivos_revisados": 191,
   "alcance": "services/"
 }
