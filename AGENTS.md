@@ -31,6 +31,14 @@ y no quedó claro dónde vive cada quién. Reglas para todas las explicaciones y
 Corolario: el agente que escribe nunca se autoproclama terminado, y el que revisa nunca aprueba sin
 evidencia.
 
+## README de arranque (decisión 174)
+
+Todo proyecto debe poder levantarse con **tres comandos copiados del README**: base de datos, aplicación y una
+llamada de ejemplo. El README lleva **tabla de puertos** (con los reservados a otros proyectos), **tabla de
+problemas comunes** y dónde van las credenciales (`.env`, nunca en el README). Plantilla en `docs/62` §6.
+
+**Puertos:** Ruta Luvianos usa **5423** (base) y **8070** (API); **5433** y **8080** quedan para Tortillerías.
+
 ## Interfaces primero (decisión 173)
 
 - **Todo lo nuevo que el núcleo necesita o expone nace como interfaz**: puerto en `application/port/` y la clase

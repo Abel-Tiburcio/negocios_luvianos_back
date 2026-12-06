@@ -22,10 +22,55 @@ Dos caras del mismo sistema:
 
 | Fase | Estado |
 |---|---|
-| Idea y requisitos iniciales | Recibidos del dueño (ver `docs/01-revision-de-tu-idea.md`) |
-| Documentación | **17 documentos, 2,600+ líneas** — decisiones de negocio registradas |
-| Diseño técnico | Pendiente de aprobar decisiones (`docs/14-decisiones-pendientes.md`) |
-| Código | **No iniciado** (por acuerdo) |
+| Idea y requisitos | ✅ cerrados |
+| Documentación | ✅ **64 documentos** · decisiones numeradas en `docs/14` |
+| Microservicio `identidad` | ✅ dominio + casos de uso + PostgreSQL + API REST — **368 pruebas verdes** |
+| Otros servicios (catálogo, pedidos, envíos, pagos) | ⏳ pendientes |
+| Cuentas y conexiones (dominio, correo, pagos) | ⏳ ver `docs/58` (depende de trámites del dueño) |
+
+### Pruebas
+
+| Suite | Qué cubre | Cómo se corre |
+|---|---|---|
+| Núcleo | dominio + casos de uso (Java puro) | `./scripts/test-identidad.sh` |
+| Persistencia | repositorios contra PostgreSQL real | `./scripts/test-persistencia.sh` |
+| API | contrato HTTP, errores, CORS, traza | `./scripts/test-api.sh` |
+| **Todo** | las tres anteriores | `./scripts/test-todo.sh` |
+
+---
+
+## Cómo levantar el proyecto
+
+> **Puertos de este proyecto: PostgreSQL `5423` y API `8070`.**
+> Los puertos `5433` y `8080` quedan **reservados para el otro proyecto** (Tortillerías): por eso aquí se usan
+> 10 menos. Si algo no responde, revisa primero que no estés mirando el puerto equivocado.
+
+```bash
+# 1) Base de datos (PostgreSQL 16, desechable para desarrollo)
+docker compose -f infra/docker-compose.yml up -d
+
+# 2) Aplicación
+cd services/identidad && ./mvnw spring-boot:run      # API en http://localhost:8070
+
+# 3) Comprobar que está viva
+curl http://localhost:8070/actuador/salud
+# → {"estado":"ok","base":"ok"}
+
+# 4) Registrarse de prueba
+curl -i -X POST http://localhost:8070/v1/usuarios \
+  -H 'Content-Type: application/json' \
+  -d '{"nombre":"Ana","apellidos":"López","correo":"ana@correo.com",
+       "telefono":"+527891234567","contrasena":"una frase muy larga 2026"}'
+```
+
+| Si ves… | Suele ser |
+|---|---|
+| `Connection refused` en `5423` | El contenedor no está arriba: `docker compose up -d` |
+| `Schema-validation: missing table` | Faltan las migraciones: Flyway corre al arrancar; revisa el log |
+| `Port 8070 was already in use` | Otra instancia viva: `lsof -iTCP:8070` |
+| Todo responde pero `base: error` | La base no contesta: `docker ps` y `docker logs rutaluvianos-postgres` |
+
+**Nada de credenciales en el repo:** las variables van en `.env` (copia `.env.example`). Ver `docs/60`.
 
 ## Cómo leer esta documentación
 

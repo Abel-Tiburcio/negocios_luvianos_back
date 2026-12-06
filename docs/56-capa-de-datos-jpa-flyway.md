@@ -317,3 +317,17 @@ algo que luego no se guardó. Eso está bien mientras no haya outbox.
 | Publicar (enviar al broker) | No | Un servicio externo lento o caído no debe bloquear ni revertir la operación |
 
 **Regla:** el evento se guarda en la misma transacción que el cambio; se **publica** después. Nunca al revés.
+
+---
+
+## 12. Puertos y entornos (decisión 174)
+
+| Entorno | Base de datos | API | Cómo |
+|---|---|---|---|
+| **Desarrollo (esta Mac)** | `localhost:5423` | `localhost:8070` | `infra/docker-compose.yml` + `./mvnw spring-boot:run` |
+| **Pruebas (Testcontainers)** | puerto aleatorio, desechable | no aplica | `./scripts/test-todo.sh` |
+| **Producción** | la cadena de `IDENTIDAD_DB_URL` | 8080 detrás de Nginx (443 público) | pendiente: `docs/58` §1 y la puerta |
+
+**Por qué 5423 y 8070:** los puertos naturales (`5433`, `8080`) quedan **reservados para el proyecto de
+Tortillerías**, que corre en la misma máquina. Se restan 10 a propósito y se anota en `docs/62` §6 para que el
+siguiente proyecto tome el hueco siguiente.

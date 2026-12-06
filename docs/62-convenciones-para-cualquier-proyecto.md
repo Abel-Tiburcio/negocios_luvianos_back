@@ -123,3 +123,51 @@ Y los dos gestos que se vuelven costumbre:
 - No sustituye las pruebas: un candado no prueba nada, solo impide saltarse un paso.
 - No arregla un repositorio mal organizado: si el código está en la carpeta equivocada, el verificador dirá
   "respetada" y estará mintiendo. Hay que revisar las rutas del script al instalarlo.
+
+---
+
+## 6. Regla nueva (decisión 174): cada proyecto trae su README de arranque
+
+**Todo proyecto debe poder levantarse copiando tres comandos del README.** Si alguien tiene que preguntar
+"¿en qué puerto corre?", el README está incompleto.
+
+### Lo que el README de **cualquier** proyecto debe tener
+
+1. **Tabla de puertos** — con el aviso de cuáles están **reservados** para otro proyecto.
+2. **Los comandos exactos** para: base de datos, aplicación y comprobar que está viva.
+3. **Una llamada de ejemplo** (un `curl` o equivalente) que haga algo real, no solo el "hola mundo".
+4. **Tabla de problemas comunes**: qué significa cada error y qué hacer.
+5. **Dónde van las credenciales**: siempre `.env` (con `.env.example` versionado), nunca en el README.
+
+### Plantilla (copiar y rellenar)
+
+```markdown
+## Cómo levantar el proyecto
+
+> Puertos de este proyecto: base `<PUERTO_BD>` · API `<PUERTO_API>`.
+> Reservados para otro proyecto: `<PUERTOS_AJENOS>`.
+
+```bash
+docker compose -f infra/docker-compose.yml up -d      # base
+cd <servicio> && ./mvnw spring-boot:run               # API
+curl http://localhost:<PUERTO_API>/actuador/salud
+```
+
+| Si ves… | Suele ser |
+|---|---|
+| Connection refused | el contenedor no está arriba |
+| Port already in use | otra instancia viva |
+```
+
+### Regla de puertos (para que dos proyectos no choquen)
+
+| Proyecto | Base de datos | API | Notas |
+|---|---|---|---|
+| **Ruta Luvianos** (este) | **5423** | **8070** | 10 menos que los naturales, a propósito |
+| **Tortillerías Luvianos** | 5433 | 8080 | se quedan con los naturales |
+| Proyecto nuevo | **siguiente hueco libre** | **siguiente hueco libre** | se anota en esta tabla **antes** de escribir código |
+
+- Los puertos se declaran en `.env` / `application.yml`, **nunca** en el código.
+- Cada proyecto usa **su** base y **su** volumen de Docker: compartir base entre dos proyectos es un accidente
+  esperando a pasar.
+- Si un puerto está ocupado, se cambia **el del proyecto**, no se mata el proceso del otro.
