@@ -44,6 +44,7 @@ import mx.rutaluvianos.identidad.domain.CodigoAcceso;
 import mx.rutaluvianos.identidad.domain.CodigoId;
 import mx.rutaluvianos.identidad.domain.TipoCodigo;
 import mx.rutaluvianos.identidad.domain.UsuarioId;
+import mx.rutaluvianos.identidad.domain.error.ConcurrenciaEnConflicto;
 
 /**
  * Pruebas del adaptador de códigos de acceso contra un PostgreSQL 16 real (docs/56 sección 6,
@@ -277,13 +278,13 @@ class CodigoRepositorioTest {
     }
 
     @Test
-    @DisplayName("guardar no reabre un código ya usado (decisión 156)")
+    @DisplayName("una copia obsoleta ya no puede reabrir un código usado: falla (156 + 158)")
     void guardarNoReabreUnCodigoYaUsado() {
         UsuarioId usuarioId = crearUsuario();
         CodigoAcceso codigo = CodigoAcceso.reconstruir(CodigoId.generar(), usuarioId,
                 TipoCodigo.RECUPERAR, "hash-que-no-se-reabre",
                 AHORA.plus(Duration.ofMinutes(10)), null, 0, AHORA.minus(Duration.ofMinutes(1)));
-        repositorio.guardar(codigo);
+        repositorio.guardar(codigo); // versión 0
         // Copia leída antes de usarlo: para el objeto, todavía sirve.
         CodigoAcceso obsoleto = repositorio.buscarVigente(usuarioId, TipoCodigo.RECUPERAR)
                 .orElseThrow();
@@ -291,10 +292,10 @@ class CodigoRepositorioTest {
 
         // Camino real del dominio: validar marca usado_en.
         codigo.validar("hash-que-no-se-reabre", AHORA);
-        repositorio.guardar(codigo);
+        repositorio.guardar(codigo); // versión 1
 
-        // Guardar la copia obsoleta no puede borrar usado_en.
-        repositorio.guardar(obsoleto);
+        // Decisión 158: la copia obsoleta se rechaza antes de tocar la fila.
+        assertThrows(ConcurrenciaEnConflicto.class, () -> repositorio.guardar(obsoleto));
 
         assertAll(
                 () -> assertEquals(1, contarUsados(usuarioId, TipoCodigo.RECUPERAR)),
@@ -303,6 +304,32 @@ class CodigoRepositorioTest {
                 () -> assertEquals(AHORA, unicoInstant(
                         "SELECT usado_en FROM identidad.codigo_acceso WHERE id = ?",
                         codigo.id().valor())));
+    }
+
+    @Test
+    @DisplayName("un código leído antes de usarse no puede reabrirse: falla (decisión 158)")
+    void unCodigoObsoletoNoSeReabre() {
+        UsuarioId usuarioId = crearUsuario();
+        CodigoAcceso codigo = codigo(usuarioId, TipoCodigo.LOGIN, "hash-obsoleto-158",
+                AHORA.minus(Duration.ofMinutes(1)), null);
+        repositorio.guardar(codigo); // versión 0
+
+        CodigoAcceso copiaVieja = repositorio.buscarVigente(usuarioId, TipoCodigo.LOGIN)
+                .orElseThrow();
+        CodigoAcceso copiaNueva = repositorio.buscarVigente(usuarioId, TipoCodigo.LOGIN)
+                .orElseThrow();
+
+        copiaNueva.validar("hash-obsoleto-158", AHORA);
+        repositorio.guardar(copiaNueva); // versión 1
+
+        assertThrows(ConcurrenciaEnConflicto.class, () -> repositorio.guardar(copiaVieja));
+
+        assertAll(
+                () -> assertEquals(AHORA, unicoInstant(
+                        "SELECT usado_en FROM identidad.codigo_acceso WHERE id = ?",
+                        codigo.id().valor())),
+                () -> assertTrue(repositorio.buscarVigente(usuarioId, TipoCodigo.LOGIN)
+                        .isEmpty(), "guardar reabrió un código usado"));
     }
 
     @Test

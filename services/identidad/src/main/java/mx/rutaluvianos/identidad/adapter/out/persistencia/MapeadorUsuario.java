@@ -28,6 +28,12 @@ import java.time.temporal.ChronoUnit;
  * guardado sea exactamente el que se lee.</p>
  *
  * <p>No es un bean de Spring: es una clase sin estado. El repositorio la usa tal cual.</p>
+ *
+ * <p><strong>Version (decisión 158):</strong> la columna {@code version} es de JPA y
+ * <strong>no se mapea</strong>. {@link #aDominio(UsuarioJpa)} la ignora —el agregado no sabe que
+ * existe— y {@link #aFila(Usuario)} no la escribe: la pone el repositorio con
+ * {@code VersionesOptimistas} antes del {@code merge}. Copiarla al dominio rompería la regla de
+ * que el núcleo es Java puro y no conoce detalles de persistencia.</p>
  */
 public class MapeadorUsuario {
 

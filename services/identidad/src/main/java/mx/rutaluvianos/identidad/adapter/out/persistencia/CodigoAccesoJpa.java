@@ -9,6 +9,7 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 import mx.rutaluvianos.identidad.domain.TipoCodigo;
 
@@ -16,7 +17,7 @@ import mx.rutaluvianos.identidad.domain.TipoCodigo;
  * Fila de {@code identidad.codigo_acceso} (migracion {@code V1__identidad.sql}, docs/39
  * seccion 4.2).
  *
- * <p><strong>No es el dominio.</strong> Tiene las 8 columnas de la tabla y ninguna regla de
+ * <p><strong>No es el dominio.</strong> Tiene las 9 columnas de la tabla y ninguna regla de
  * negocio (decision 97): quien decide si un codigo sirve, cuantos intentos le quedan y cuando se
  * marca usado es {@link mx.rutaluvianos.identidad.domain.CodigoAcceso}. Aqui solo se guarda el
  * <strong>hash</strong>, nunca el codigo en claro.</p>
@@ -56,6 +57,16 @@ public class CodigoAccesoJpa {
 
     @Column(name = "creado_en", nullable = false)
     private Instant creadoEn;
+
+    /**
+     * Versión para el bloqueo optimista (decisión 158, docs/56 §10.1). La maneja JPA: el agregado
+     * {@link mx.rutaluvianos.identidad.domain.CodigoAcceso} no la conoce y el mapeador no la copia.
+     * Una escritura sobre una copia leída antes de usarlo falla en vez de borrar {@code usado_en}
+     * o retroceder {@code intentos}.
+     */
+    @Version
+    @Column(name = "version", nullable = false)
+    private long version;
 
     /** Constructor vacio que exige JPA; sin logica. */
     public CodigoAccesoJpa() {
@@ -123,5 +134,13 @@ public class CodigoAccesoJpa {
 
     public void setCreadoEn(Instant creadoEn) {
         this.creadoEn = creadoEn;
+    }
+
+    public long getVersion() {
+        return version;
+    }
+
+    public void setVersion(long version) {
+        this.version = version;
     }
 }

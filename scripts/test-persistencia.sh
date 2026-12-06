@@ -73,4 +73,4 @@ if [ "$SALTADAS" -gt 0 ]; then
 fi
 
 echo
-echo "RESULTADO: migración V1 y los cuatro repositorios (usuario, sesión, código e intentos) verificados contra PostgreSQL 16 real ✅"
+echo "RESULTADO: migraciones V1 y V2 y los cuatro repositorios (usuario, sesión, código e intentos) verificados contra PostgreSQL 16 real ✅"

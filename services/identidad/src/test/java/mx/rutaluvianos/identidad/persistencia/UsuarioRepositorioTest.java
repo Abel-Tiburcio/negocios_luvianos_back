@@ -1,6 +1,7 @@
 package mx.rutaluvianos.identidad.persistencia;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -17,6 +18,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Map;
 import java.util.UUID;
 
 import jakarta.persistence.EntityManager;
@@ -51,6 +53,7 @@ import mx.rutaluvianos.identidad.domain.NombrePersona;
 import mx.rutaluvianos.identidad.domain.Telefono;
 import mx.rutaluvianos.identidad.domain.Usuario;
 import mx.rutaluvianos.identidad.domain.UsuarioId;
+import mx.rutaluvianos.identidad.domain.error.ConcurrenciaEnConflicto;
 import mx.rutaluvianos.identidad.domain.error.CorreoYaRegistrado;
 import mx.rutaluvianos.identidad.domain.error.TelefonoYaRegistrado;
 
@@ -73,6 +76,8 @@ class UsuarioRepositorioTest {
     private static final String OTRO_TELEFONO = "+52" + "5598765432";
     private static final String HASH_ARGON2 =
             "$argon2id$v=19$m=65536,t=3,p=4$c2FsdGFlbmp1bm8$hashDePruebaNoReal";
+    private static final String HASH_NUEVO =
+            "$argon2id$v=19$m=65536,t=3,p=4$b3Ryb3NhbHQ$hashNuevoDePruebaNoReal";
 
     private static final Instant CREADO = Instant.parse("2026-05-01T12:34:56.123456Z");
     private static final Instant ACTUALIZADO = Instant.parse("2026-05-02T08:00:00.500000Z");
@@ -651,7 +656,7 @@ class UsuarioRepositorioTest {
     // ------------------------------------------------------------------
 
     @Test
-    @DisplayName("guardar una copia obsoleta no borra la baja de una cuenta cerrada (decisión 156)")
+    @DisplayName("una copia obsoleta ya no puede intentar borrar la baja: falla y la baja sigue (156 + 158)")
     void guardarNoBorraLaBaja() {
         Usuario pendiente = usuarioPendiente("ana@correo.com", TELEFONO);
         repositorio.guardar(pendiente);
@@ -661,8 +666,9 @@ class UsuarioRepositorioTest {
         pendiente.darDeBaja("Baja voluntaria", ACTUALIZADO);
         repositorio.guardar(pendiente);
 
-        // Guardar la copia obsoleta no puede escribir NULL sobre baja_en.
-        repositorio.guardar(obsoleto);
+        // Decisión 158: la escritura obsoleta se rechaza antes de tocar la fila; la 156 sigue
+        // siendo el cinturón que conserva el cierre si el guardado llegara por otro camino.
+        assertThrows(ConcurrenciaEnConflicto.class, () -> repositorio.guardar(obsoleto));
 
         Usuario leido = repositorio.buscarPorId(pendiente.id()).orElseThrow();
         assertAll(
@@ -673,7 +679,7 @@ class UsuarioRepositorioTest {
     }
 
     @Test
-    @DisplayName("guardar una copia obsoleta no borra el bloqueo de una cuenta cerrada (decisión 156)")
+    @DisplayName("una copia obsoleta ya no puede intentar borrar el bloqueo: falla y el bloqueo sigue (156 + 158)")
     void guardarNoBorraElBloqueo() {
         Usuario pendiente = usuarioPendiente("beto@correo.com", TELEFONO);
         repositorio.guardar(pendiente);
@@ -682,7 +688,7 @@ class UsuarioRepositorioTest {
         pendiente.bloquear("Orden judicial", ACTUALIZADO);
         repositorio.guardar(pendiente);
 
-        repositorio.guardar(obsoleto);
+        assertThrows(ConcurrenciaEnConflicto.class, () -> repositorio.guardar(obsoleto));
 
         Usuario leido = repositorio.buscarPorId(pendiente.id()).orElseThrow();
         assertAll(
@@ -733,6 +739,106 @@ class UsuarioRepositorioTest {
                 () -> assertEquals(EstadoUsuario.ACTIVO, leido.estado()),
                 () -> assertTrue(leido.suspensionEn().isEmpty()),
                 () -> assertTrue(leido.suspensionMotivo().isEmpty()));
+    }
+
+    // ------------------------------------------------------------------
+    // Decisión 158: bloqueo optimista con @Version
+    // ------------------------------------------------------------------
+
+    @Test
+    @DisplayName("una escritura obsoleta falla con ConcurrenciaEnConflicto (decisión 158)")
+    void unaEscrituraObsoletaFalla() {
+        Usuario original = usuarioPendiente("ana@correo.com", TELEFONO);
+        repositorio.guardar(original); // versión 0
+
+        // Dos lecturas independientes: la misma versión 0, dos instancias.
+        Usuario copiaA = repositorio.buscarPorId(original.id()).orElseThrow();
+        Usuario copiaB = repositorio.buscarPorId(original.id()).orElseThrow();
+
+        copiaB.verificarCorreo(ACTUALIZADO);
+        repositorio.guardar(copiaB); // versión 1
+
+        // copiaA se quedó en la versión 0: su UPDATE afecta cero filas.
+        ConcurrenciaEnConflicto error = assertThrows(ConcurrenciaEnConflicto.class,
+                () -> repositorio.guardar(copiaA));
+
+        assertAll(
+                () -> assertEquals(ConcurrenciaEnConflicto.MENSAJE, error.getMessage()),
+                () -> assertEquals(1, contarFilas()),
+                () -> assertEquals(1, unicoEntero(
+                        "SELECT version FROM identidad.usuario WHERE id = ?", original.id().valor())));
+    }
+
+    @Test
+    @DisplayName("una copia obsoleta no revierte contrasena_hash: la contraseña nueva sigue (158)")
+    void unaCopiaObsoletaNoRevierteLaContrasena() throws SQLException {
+        Usuario activo = usuarioActivo("ana@correo.com", HASH_ARGON2, "0.00");
+        repositorio.guardar(activo); // versión 0
+
+        Usuario copiaVieja = repositorio.buscarPorId(activo.id()).orElseThrow();
+        Usuario copiaNueva = repositorio.buscarPorId(activo.id()).orElseThrow();
+
+        // Cambio de contraseña legítimo sobre la copia fresca.
+        copiaNueva.cambiarContrasena(HASH_NUEVO, ACTUALIZADO);
+        repositorio.guardar(copiaNueva); // versión 1
+
+        // La copia vieja (con el hash anterior) ya no puede escribir: falla.
+        assertThrows(ConcurrenciaEnConflicto.class, () -> repositorio.guardar(copiaVieja));
+
+        String enLaBase = unicoTexto(
+                "SELECT contrasena_hash FROM identidad.usuario WHERE id = ?", activo.id().valor());
+        assertAll(
+                () -> assertEquals(HASH_NUEVO, enLaBase, "la contraseña vieja volvió a la base"),
+                () -> assertNotEquals(HASH_ARGON2, enLaBase),
+                () -> assertEquals(HASH_NUEVO,
+                        repositorio.buscarPorId(activo.id()).orElseThrow().contrasenaHash()));
+    }
+
+    @Test
+    @DisplayName("una copia obsoleta no baja monto_comprado_total: en la base sigue el monto alto (158)")
+    void unaCopiaObsoletaNoBajaElMonto() {
+        Usuario conQuinientos = usuarioActivo("ana@correo.com", HASH_ARGON2, "500.00");
+        repositorio.guardar(conQuinientos); // versión 0
+
+        Usuario copiaVieja = repositorio.buscarPorId(conQuinientos.id()).orElseThrow();
+        Usuario copiaNueva = repositorio.buscarPorId(conQuinientos.id()).orElseThrow();
+
+        // 500 + 500 = 1000: el monto sube (invariante 5); el nivel no cambia con umbrales vacíos.
+        copiaNueva.registrarPedidoEntregado(Dinero.pesos("500.00"), ACTUALIZADO, Map.of());
+        repositorio.guardar(copiaNueva); // versión 1
+
+        // La copia vieja dice 500; guardarla bajaría el monto, así que debe fallar.
+        assertThrows(ConcurrenciaEnConflicto.class, () -> repositorio.guardar(copiaVieja));
+
+        assertAll(
+                () -> assertEquals(Dinero.pesos("1000.00"),
+                        repositorio.buscarPorId(conQuinientos.id()).orElseThrow()
+                                .montoCompradoTotal(),
+                        "el monto disminuyó al guardar una copia vieja"),
+                () -> assertEquals(Dinero.pesos("1000.00"), new Dinero(unicoDecimal(
+                        "SELECT monto_comprado_total FROM identidad.usuario WHERE id = ?",
+                        conQuinientos.id().valor()))));
+    }
+
+    @Test
+    @DisplayName("leer y volver a guardar sin otra escritura en medio no falla (158)")
+    void guardarSinCambiosSigueFuncionando() throws SQLException {
+        Usuario original = usuarioPendiente("ana@correo.com", TELEFONO);
+        repositorio.guardar(original); // versión 0
+
+        Usuario leido = repositorio.buscarPorId(original.id()).orElseThrow();
+
+        assertDoesNotThrow(() -> repositorio.guardar(leido));
+
+        // Un merge sin cambios no ensucia la fila: Hibernate no emite UPDATE y la versión no
+        // cambia. Lo importante es que no se invente un conflicto contra uno mismo.
+        Usuario despues = repositorio.buscarPorId(original.id()).orElseThrow();
+        assertAll(
+                () -> assertEquals(1, contarFilas()),
+                () -> assertEquals(EstadoUsuario.PENDIENTE, despues.estado()),
+                () -> assertEquals(new Correo("ana@correo.com"), despues.correo()),
+                () -> assertEquals(0, unicoEntero(
+                        "SELECT version FROM identidad.usuario WHERE id = ?", original.id().valor())));
     }
 
     // ------------------------------------------------------------------
@@ -879,6 +985,62 @@ class UsuarioRepositorioTest {
                 null,
                 null,
                 null));
+    }
+
+    /** Un ACTIVO mínimo y coherente (exige correo y teléfono verificados) con hash y monto. */
+    private static Usuario usuarioActivo(String correo, String hash, String monto) {
+        return Usuario.reconstruir(new DatosPersistidosUsuario(
+                UsuarioId.generar(),
+                new NombrePersona("Ana", "Pérez"),
+                new Correo(correo),
+                new Telefono(TELEFONO),
+                hash,
+                CREADO,
+                CREADO,
+                EstadoUsuario.ACTIVO,
+                NivelConfianza.NUEVO,
+                0,
+                Dinero.pesos(monto),
+                null,
+                null,
+                false,
+                CREADO,
+                ACTUALIZADO,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null));
+    }
+
+    private static int unicoEntero(String sql, Object parametro) {
+        try (Connection conexion = conectar();
+             PreparedStatement sentencia = conexion.prepareStatement(sql)) {
+            sentencia.setObject(1, parametro);
+            try (ResultSet filas = sentencia.executeQuery()) {
+                assertTrue(filas.next(), "La consulta no devolvió filas: " + sql);
+                return filas.getInt(1);
+            }
+        } catch (SQLException error) {
+            throw new IllegalStateException("No se pudo leer " + sql, error);
+        }
+    }
+
+    private static BigDecimal unicoDecimal(String sql, Object parametro) {
+        try (Connection conexion = conectar();
+             PreparedStatement sentencia = conexion.prepareStatement(sql)) {
+            sentencia.setObject(1, parametro);
+            try (ResultSet filas = sentencia.executeQuery()) {
+                assertTrue(filas.next(), "La consulta no devolvió filas: " + sql);
+                return filas.getBigDecimal(1);
+            }
+        } catch (SQLException error) {
+            throw new IllegalStateException("No se pudo leer " + sql, error);
+        }
     }
 
     /** Inserta una BAJA completa (la base exige baja_en y baja_motivo) con el teléfono dado. */

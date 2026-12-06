@@ -19,6 +19,9 @@ import mx.rutaluvianos.identidad.domain.UsuarioId;
  *
  * <p>No hizo falta un {@code DatosPersistidosCodigo}: {@code reconstruir} recibe 8 parametros con
  * tipos distintos, sin dos {@code String} consecutivos que se puedan intercambiar por error.</p>
+ *
+ * <p><strong>Version (decision 158):</strong> la columna {@code version} es de JPA y no se mapea;
+ * ni {@link #aDominio(CodigoAccesoJpa)} ni {@link #aFila(CodigoAcceso)} la tocan.</p>
  */
 public class MapeadorCodigoAcceso {
 

@@ -43,6 +43,7 @@ import mx.rutaluvianos.identidad.adapter.out.persistencia.SesionJpa;
 import mx.rutaluvianos.identidad.domain.Sesion;
 import mx.rutaluvianos.identidad.domain.SesionId;
 import mx.rutaluvianos.identidad.domain.UsuarioId;
+import mx.rutaluvianos.identidad.domain.error.ConcurrenciaEnConflicto;
 
 /**
  * Pruebas del adaptador de sesiones contra un PostgreSQL 16 real (docs/56 seccion 6, entrega 5c).
@@ -255,7 +256,7 @@ class SesionRepositorioTest {
     }
 
     @Test
-    @DisplayName("guardar no resucita una sesión ya revocada por revocarTodasDe (decisión 156)")
+    @DisplayName("una copia previa a revocarTodasDe tampoco resucita la sesión: falla (156 + 158)")
     void guardarNoResucitaUnaSesionYaRevocada() {
         UsuarioId usuarioId = crearUsuario();
         Sesion sesion = Sesion.abrir(SesionId.generar(), usuarioId, "hash-que-no-resucita",
@@ -268,14 +269,14 @@ class SesionRepositorioTest {
         Instant revocacion = AHORA.plusSeconds(3600);
         repositorio.revocarTodasDe(usuarioId, revocacion);
 
-        // Guardar la copia obsoleta no puede borrar revocada_en.
-        repositorio.guardar(obsoleta);
+        // Decisión 158: el UPDATE masivo sube la versión; la copia vieja ya no puede escribir.
+        // Si un camino futuro se saltara el bloqueo, la 156 conserva igual el cierre.
+        assertThrows(ConcurrenciaEnConflicto.class, () -> repositorio.guardar(obsoleta));
 
         Sesion leida = repositorio.buscarPorTokenHash(obsoleta.tokenHash()).orElseThrow();
         assertAll(
                 () -> assertEquals(revocacion.truncatedTo(java.time.temporal.ChronoUnit.MICROS),
-                        leida.revocadaEn().orElseThrow(),
-                        "guardar escribió NULL sobre una revocación"),
+                        leida.revocadaEn().orElseThrow(), "guardar escribió NULL sobre una revocación"),
                 () -> assertFalse(leida.estaVigente(revocacion.plusSeconds(1))),
                 () -> assertFalse(leida.estaVigente(AHORA)));
     }
@@ -296,6 +297,31 @@ class SesionRepositorioTest {
         assertAll(
                 () -> assertEquals(CIERRE_MICROS, leida.revocadaEn().orElseThrow()),
                 () -> assertFalse(leida.estaVigente(CIERRE.plusSeconds(1))));
+    }
+
+    @Test
+    @DisplayName("una sesión leída antes del cierre no puede resucitarse: falla (decisión 158)")
+    void unaSesionObsoletaNoResucita() {
+        UsuarioId usuarioId = crearUsuario();
+        Sesion sesion = Sesion.abrir(SesionId.generar(), usuarioId, "hash-no-resucita-158",
+                "Chrome", IP, false, AHORA);
+        repositorio.guardar(sesion); // versión 0
+
+        Sesion copiaVieja = repositorio.buscarPorId(sesion.id()).orElseThrow();
+        Sesion copiaNueva = repositorio.buscarPorId(sesion.id()).orElseThrow();
+
+        // Cierre legítimo sobre la copia fresca.
+        copiaNueva.revocar(CIERRE);
+        repositorio.guardar(copiaNueva); // versión 1
+
+        // La copia vieja todavía se cree abierta, pero ya no puede escribir.
+        assertThrows(ConcurrenciaEnConflicto.class, () -> repositorio.guardar(copiaVieja));
+
+        Sesion leida = repositorio.buscarPorId(sesion.id()).orElseThrow();
+        assertAll(
+                () -> assertEquals(CIERRE_MICROS, leida.revocadaEn().orElseThrow()),
+                () -> assertFalse(leida.estaVigente(CIERRE.plusSeconds(1)),
+                        "guardar resucitó una sesión cerrada"));
     }
 
     // ------------------------------------------------------------------

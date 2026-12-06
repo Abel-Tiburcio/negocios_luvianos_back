@@ -11,6 +11,7 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 import mx.rutaluvianos.identidad.domain.EstadoUsuario;
 
@@ -18,7 +19,7 @@ import mx.rutaluvianos.identidad.domain.EstadoUsuario;
  * Fila de {@code identidad.usuario} (migracion {@code V1__identidad.sql}, docs/56 seccion 4).
  *
  * <p><strong>No es el dominio.</strong> Es una clase aparte, en el adaptador de salida, con
- * exactamente las 26 columnas de la tabla y sin ninguna regla de negocio (decision 97): quien
+ * exactamente las 27 columnas de la tabla y sin ninguna regla de negocio (decision 97): quien
  * decide si un usuario puede existir es {@link mx.rutaluvianos.identidad.domain.Usuario}. Aqui
  * solo se guardan y se leen valores.</p>
  *
@@ -121,6 +122,19 @@ public class UsuarioJpa {
 
     @Column(name = "baja_motivo")
     private String bajaMotivo;
+
+    /**
+     * Versión para el bloqueo optimista (decisión 158, docs/56 §10.1).
+     *
+     * <p><strong>La maneja JPA, no el dominio.</strong> El agregado {@link
+     * mx.rutaluvianos.identidad.domain.Usuario} no sabe que existe: el mapeador no la copia en
+     * ningún sentido. Hibernate la incrementa en cada {@code UPDATE} y la usa para condicionar la
+     * escritura; si la fila cambió desde la lectura, el guardado falla en vez de pisar lo ajeno.
+     * Vale {@code 0} mientras la fila no se ha guardado nunca.</p>
+     */
+    @Version
+    @Column(name = "version", nullable = false)
+    private long version;
 
     /** Constructor vacio que exige JPA; sin logica. */
     public UsuarioJpa() {
@@ -332,5 +346,13 @@ public class UsuarioJpa {
 
     public void setBajaMotivo(String bajaMotivo) {
         this.bajaMotivo = bajaMotivo;
+    }
+
+    public long getVersion() {
+        return version;
+    }
+
+    public void setVersion(long version) {
+        this.version = version;
     }
 }

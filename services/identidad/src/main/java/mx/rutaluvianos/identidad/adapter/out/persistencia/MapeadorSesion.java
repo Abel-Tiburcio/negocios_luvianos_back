@@ -21,6 +21,9 @@ import mx.rutaluvianos.identidad.domain.UsuarioId;
  * <p>No hizo falta un {@code DatosPersistidosSesion}: {@code reconstruir} recibe 8 parametros con
  * tipos distintos (ids, hash, dispositivo, IP y tres fechas), sin dos {@code String} seguidos que
  * se puedan confundir. El patron de la decision 142 se reserva para los casos de 20+ parametros.</p>
+ *
+ * <p><strong>Version (decision 158):</strong> la columna {@code version} es de JPA y no se mapea;
+ * ni {@link #aDominio(SesionJpa)} ni {@link #aFila(Sesion)} la tocan.</p>
  */
 public class MapeadorSesion {
 

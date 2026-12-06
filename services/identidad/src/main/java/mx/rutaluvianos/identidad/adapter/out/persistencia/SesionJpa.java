@@ -7,6 +7,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -15,7 +16,7 @@ import org.hibernate.type.SqlTypes;
  * Fila de {@code identidad.sesion} (migracion {@code V1__identidad.sql}, docs/39 seccion 4.1).
  *
  * <p><strong>No es el dominio.</strong> Es una clase aparte, en el adaptador de salida, con
- * exactamente las 8 columnas de la tabla y sin ninguna regla de negocio (decision 97). Quien
+ * exactamente las 9 columnas de la tabla y sin ninguna regla de negocio (decision 97). Quien
  * decide si una sesion puede existir y cuando vence es
  * {@link mx.rutaluvianos.identidad.domain.Sesion}. El token <strong>no</strong> se guarda: solo su
  * hash.</p>
@@ -59,6 +60,15 @@ public class SesionJpa {
 
     @Column(name = "revocada_en")
     private Instant revocadaEn;
+
+    /**
+     * Versión para el bloqueo optimista (decisión 158, docs/56 §10.1). La maneja JPA: el agregado
+     * {@link mx.rutaluvianos.identidad.domain.Sesion} no la conoce y el mapeador no la copia. Una
+     * escritura sobre una copia leída antes del cierre falla en vez de borrar {@code revocada_en}.
+     */
+    @Version
+    @Column(name = "version", nullable = false)
+    private long version;
 
     /** Constructor vacio que exige JPA; sin logica. */
     public SesionJpa() {
@@ -126,5 +136,13 @@ public class SesionJpa {
 
     public void setRevocadaEn(Instant revocadaEn) {
         this.revocadaEn = revocadaEn;
+    }
+
+    public long getVersion() {
+        return version;
+    }
+
+    public void setVersion(long version) {
+        this.version = version;
     }
 }

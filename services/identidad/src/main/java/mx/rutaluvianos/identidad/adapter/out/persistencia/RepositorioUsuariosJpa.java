@@ -10,6 +10,7 @@ import jakarta.persistence.PersistenceException;
 
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,6 +20,7 @@ import mx.rutaluvianos.identidad.domain.EstadoUsuario;
 import mx.rutaluvianos.identidad.domain.Telefono;
 import mx.rutaluvianos.identidad.domain.Usuario;
 import mx.rutaluvianos.identidad.domain.UsuarioId;
+import mx.rutaluvianos.identidad.domain.error.ConcurrenciaEnConflicto;
 import mx.rutaluvianos.identidad.domain.error.CorreoYaRegistrado;
 import mx.rutaluvianos.identidad.domain.error.TelefonoYaRegistrado;
 
@@ -63,6 +65,9 @@ public class RepositorioUsuariosJpa implements RepositorioUsuarios {
 
     private final MapeadorUsuario mapeador = new MapeadorUsuario();
 
+    /** Versión que se entregó con cada agregado leído (decisión 158). */
+    private final VersionesOptimistas versiones = new VersionesOptimistas();
+
     @PersistenceContext
     private EntityManager em;
 
@@ -74,7 +79,7 @@ public class RepositorioUsuariosJpa implements RepositorioUsuarios {
                 .setParameter(1, correo.valor())
                 .setMaxResults(1)
                 .getResultList();
-        return filas.stream().findFirst().map(mapeador::aDominio);
+        return filas.stream().findFirst().map(this::aDominioConVersion);
     }
 
     @Override
@@ -86,14 +91,14 @@ public class RepositorioUsuariosJpa implements RepositorioUsuarios {
                 .setMaxResults(1)
                 .getResultStream()
                 .findFirst()
-                .map(mapeador::aDominio);
+                .map(this::aDominioConVersion);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Optional<Usuario> buscarPorId(UsuarioId id) {
         return Optional.ofNullable(em.find(UsuarioJpa.class, id.valor()))
-                .map(mapeador::aDominio);
+                .map(this::aDominioConVersion);
     }
 
     /**
@@ -114,6 +119,22 @@ public class RepositorioUsuariosJpa implements RepositorioUsuarios {
      * {@code suspension} no se conserva</strong>: {@code reactivar} la borra a proposito y
      * conservarla impediria reactivar (ademas de romper
      * {@code chk_usuario_suspension_coherente}).</p>
+     *
+     * <p><strong>Decision 158: bloqueo optimista.</strong> La version la maneja JPA y el dominio
+     * no la conoce (docs/56 §10.1). La regla de este adaptador es:</p>
+     * <ul>
+     *   <li>Si el agregado viene de una lectura de <strong>este</strong> repositorio, se guarda
+     *       con la version que se le entrego. Si otra operacion escribio en medio, el
+     *       {@code UPDATE ... WHERE version = ?} afecta cero filas y el guardado falla con
+     *       {@link ConcurrenciaEnConflicto}: una copia obsoleta ya no puede revertir
+     *       {@code contrasena_hash} ni bajar el monto.</li>
+     *   <li>Si el agregado no viene de una lectura de este repositorio (alta nueva, o un objeto
+     *       reconstruido por otra via), no hay version que comparar: se adopta la version actual
+     *       de la fila antes del {@code merge}. Sin version leida no se puede inventar un
+     *       conflicto; si la fila no existe es un {@code INSERT} en version 0.</li>
+     * </ul>
+     * <p>El choque se traduce a {@link ConcurrenciaEnConflicto} (409) para que la aplicacion no
+     * dependa de una excepcion de JPA.</p>
      */
     @Override
     @Transactional
@@ -123,15 +144,41 @@ public class RepositorioUsuariosJpa implements RepositorioUsuarios {
             UsuarioJpa existente = em.find(UsuarioJpa.class, fila.getId());
             if (existente == null) {
                 em.persist(fila);
+                // Se vacia aqui para que un CHECK de la base falle dentro de guardar y no en el commit.
+                em.flush();
+                versiones.anotar(usuario, fila.getVersion());
             } else {
                 conservarCierres(existente, fila);
-                em.merge(fila);
+                fila.setVersion(versionParaGuardar(usuario, existente));
+                // merge devuelve la instancia gestionada: su version es la que quedo escrita.
+                UsuarioJpa gestionada = em.merge(fila);
+                em.flush();
+                versiones.anotar(usuario, gestionada.getVersion());
             }
-            // Se vacia aqui para que un CHECK de la base falle dentro de guardar y no en el commit.
-            em.flush();
         } catch (PersistenceException | DataIntegrityViolationException error) {
+            if (VersionesOptimistas.esConflicto(error)) {
+                throw new ConcurrenciaEnConflicto();
+            }
             throw traducirViolacionDeUnicidad(error);
+        } catch (OptimisticLockingFailureException error) {
+            throw new ConcurrenciaEnConflicto();
         }
+    }
+
+    /**
+     * Version con la que se escribe la fila: la que se entrego junto con el agregado si vino de una
+     * lectura de este repositorio; si no, la actual de la fila (no hay nada que comparar).
+     */
+    private long versionParaGuardar(Usuario usuario, UsuarioJpa existente) {
+        Long leida = versiones.versionDe(usuario);
+        return leida != null ? leida : existente.getVersion();
+    }
+
+    /** Fila -> dominio recordando la version entregada, para poder compararla al guardar. */
+    private Usuario aDominioConVersion(UsuarioJpa fila) {
+        Usuario usuario = mapeador.aDominio(fila);
+        versiones.anotar(usuario, fila.getVersion());
+        return usuario;
     }
 
     /**

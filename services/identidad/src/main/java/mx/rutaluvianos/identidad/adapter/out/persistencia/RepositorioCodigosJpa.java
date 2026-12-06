@@ -6,7 +6,9 @@ import java.util.Optional;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.PersistenceException;
 
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,6 +16,7 @@ import mx.rutaluvianos.identidad.application.port.RepositorioCodigos;
 import mx.rutaluvianos.identidad.domain.CodigoAcceso;
 import mx.rutaluvianos.identidad.domain.TipoCodigo;
 import mx.rutaluvianos.identidad.domain.UsuarioId;
+import mx.rutaluvianos.identidad.domain.error.ConcurrenciaEnConflicto;
 
 /**
  * Implementacion del puerto {@link RepositorioCodigos} sobre PostgreSQL (docs/56 seccion 5c).
@@ -30,13 +33,16 @@ public class RepositorioCodigosJpa implements RepositorioCodigos {
                     + "WHERE c.usuarioId = :usuarioId AND c.tipo = :tipo AND c.usadoEn IS NULL "
                     + "ORDER BY c.creadoEn DESC";
     private static final String INVALIDAR_ANTERIORES =
-            "UPDATE CodigoAccesoJpa c SET c.usadoEn = :ahora "
+            "UPDATE CodigoAccesoJpa c SET c.usadoEn = :ahora, c.version = c.version + 1 "
                     + "WHERE c.usuarioId = :usuarioId AND c.tipo = :tipo AND c.usadoEn IS NULL";
     private static final String CONTAR_ENVIADOS =
             "SELECT COUNT(c) FROM CodigoAccesoJpa c "
                     + "WHERE c.usuarioId = :usuarioId AND c.tipo = :tipo AND c.creadoEn >= :desde";
 
     private final MapeadorCodigoAcceso mapeador = new MapeadorCodigoAcceso();
+
+    /** Versión que se entregó con cada código leído (decisión 158). */
+    private final VersionesOptimistas versiones = new VersionesOptimistas();
 
     @PersistenceContext
     private EntityManager em;
@@ -51,7 +57,7 @@ public class RepositorioCodigosJpa implements RepositorioCodigos {
                 .setMaxResults(1)
                 .getResultStream()
                 .findFirst()
-                .map(mapeador::aDominio);
+                .map(this::aDominioConVersion);
     }
 
     /**
@@ -62,26 +68,45 @@ public class RepositorioCodigosJpa implements RepositorioCodigos {
      * vuelve a servir jamas. Ademas {@code intentos} nunca retrocede: se guarda el mayor entre lo
      * que hay en la base y lo que trae el objeto, para que una copia obsoleta no borre fallos ya
      * contados (que permitirian mas tiros de fuerza bruta de los permitidos).</p>
+     *
+     * <p><strong>Decision 158: bloqueo optimista.</strong> Si el codigo viene de una lectura de
+     * este repositorio y otra operacion escribio en medio, el guardado falla con
+     * {@link ConcurrenciaEnConflicto}; si no hay version leida (codigo nuevo o reconstruido), se
+     * adopta la version actual de la fila. Ver {@link VersionesOptimistas}.</p>
      */
     @Override
     @Transactional
     public void guardar(CodigoAcceso codigo) {
         CodigoAccesoJpa fila = mapeador.aFila(codigo);
-        CodigoAccesoJpa existente = em.find(CodigoAccesoJpa.class, fila.getId());
-        if (existente == null) {
-            em.persist(fila);
-        } else {
-            // Uso y conteo son historia: no se pierden por guardar una copia leida antes.
-            if (existente.getUsadoEn() != null) {
-                fila.setUsadoEn(existente.getUsadoEn());
+        try {
+            CodigoAccesoJpa existente = em.find(CodigoAccesoJpa.class, fila.getId());
+            if (existente == null) {
+                em.persist(fila);
+                // Se vacia dentro de guardar para que el CHECK de tipo/intentos falle aqui y no en el commit.
+                em.flush();
+                versiones.anotar(codigo, fila.getVersion());
+            } else {
+                // Uso y conteo son historia: no se pierden por guardar una copia leida antes.
+                if (existente.getUsadoEn() != null) {
+                    fila.setUsadoEn(existente.getUsadoEn());
+                }
+                if (existente.getIntentos() > fila.getIntentos()) {
+                    fila.setIntentos(existente.getIntentos());
+                }
+                Long leida = versiones.versionDe(codigo);
+                fila.setVersion(leida != null ? leida : existente.getVersion());
+                CodigoAccesoJpa gestionada = em.merge(fila);
+                em.flush();
+                versiones.anotar(codigo, gestionada.getVersion());
             }
-            if (existente.getIntentos() > fila.getIntentos()) {
-                fila.setIntentos(existente.getIntentos());
+        } catch (OptimisticLockingFailureException error) {
+            throw new ConcurrenciaEnConflicto();
+        } catch (PersistenceException error) {
+            if (VersionesOptimistas.esConflicto(error)) {
+                throw new ConcurrenciaEnConflicto();
             }
-            em.merge(fila);
+            throw error;
         }
-        // Se vacia dentro de guardar para que el CHECK de tipo/intentos falle aqui y no en el commit.
-        em.flush();
     }
 
     /**
@@ -109,6 +134,13 @@ public class RepositorioCodigosJpa implements RepositorioCodigos {
                 .setParameter("desde", micros(desde))
                 .getSingleResult();
         return enviados.intValue();
+    }
+
+    /** Fila -> dominio recordando la version entregada, para poder compararla al guardar. */
+    private CodigoAcceso aDominioConVersion(CodigoAccesoJpa fila) {
+        CodigoAcceso codigo = mapeador.aDominio(fila);
+        versiones.anotar(codigo, fila.getVersion());
+        return codigo;
     }
 
     /** Misma precision que el mapeador (decision 153). */

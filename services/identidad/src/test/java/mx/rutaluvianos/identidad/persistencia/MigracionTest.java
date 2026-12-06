@@ -1,5 +1,6 @@
 package mx.rutaluvianos.identidad.persistencia;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -207,6 +208,38 @@ class MigracionTest {
 
         afirmarRechazo("23514", "chk_usuario_bloqueo_motivo",
                 () -> insertarBloqueado("bloqueoespacios@correo.com", "   "));
+    }
+
+    @Test
+    @DisplayName("(k) la V2 añade version (bigint, NOT NULL, 0) a usuario, sesion y codigo_acceso")
+    void laV2AnadeLaVersionDelBloqueoOptimista() throws SQLException {
+        // Decisión 158: solo los tres agregados que pueden tener escritura concurrente. La
+        // intento_login no lleva versión porque no es un agregado.
+        Set<String> conVersion = new HashSet<>();
+        Set<String> sinValorPorDefecto = new HashSet<>();
+        try (Connection conexion = conectar();
+             PreparedStatement sentencia = conexion.prepareStatement(
+                     "SELECT table_name, data_type, is_nullable, column_default "
+                             + "FROM information_schema.columns "
+                             + "WHERE table_schema = 'identidad' AND column_name = 'version' "
+                             // flyway_schema_history también vive en `identidad` y tiene su propia
+                             // columna `version` (varchar): no es parte del modelo.
+                             + "AND table_name IN ('usuario', 'sesion', 'codigo_acceso')");
+             ResultSet filas = sentencia.executeQuery()) {
+            while (filas.next()) {
+                conVersion.add(filas.getString("table_name"));
+                assertEquals("bigint", filas.getString("data_type"));
+                assertEquals("NO", filas.getString("is_nullable"));
+                if (!"0".equals(filas.getString("column_default"))) {
+                    sinValorPorDefecto.add(filas.getString("table_name"));
+                }
+            }
+        }
+
+        assertAll(
+                () -> assertEquals(Set.of("usuario", "sesion", "codigo_acceso"), conVersion),
+                () -> assertTrue(sinValorPorDefecto.isEmpty(),
+                        "falta DEFAULT 0 en: " + sinValorPorDefecto));
     }
 
     // ------------------------------------------------------------------

@@ -1,8 +1,8 @@
 {
-  "veredicto": "APROBADO — 5c-bis: guardar no resucita lo cerrado (156), microsegundos en los 4 mapeadores (157) (232 nucleo + 54 persistencia)",
-  "fecha": "2026-12-06T04:26:22Z",
-  "commit": "f278be3",
-  "huella_codigo": "a89d79d3f9b822bbe55466392067afbc7d733fd676768a2941bbf92df025cd48",
-  "archivos_revisados": 144,
+  "veredicto": "APROBADO — entrega 5d: bloqueo optimista con @Version y migracion V2 (233 nucleo + 61 persistencia)",
+  "fecha": "2026-12-06T04:43:01Z",
+  "commit": "6632d60",
+  "huella_codigo": "59e86e0f76d9a4e6117ed784f1472434552d7f58f69dccc869510c519764c262",
+  "archivos_revisados": 149,
   "alcance": "services/"
 }
