@@ -1,11 +1,15 @@
 package mx.rutaluvianos.identidad.adapter.out.persistencia;
 
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.PersistenceException;
 
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,6 +19,8 @@ import mx.rutaluvianos.identidad.domain.EstadoUsuario;
 import mx.rutaluvianos.identidad.domain.Telefono;
 import mx.rutaluvianos.identidad.domain.Usuario;
 import mx.rutaluvianos.identidad.domain.UsuarioId;
+import mx.rutaluvianos.identidad.domain.error.CorreoYaRegistrado;
+import mx.rutaluvianos.identidad.domain.error.TelefonoYaRegistrado;
 
 /**
  * Implementacion del puerto {@link RepositorioUsuarios} sobre PostgreSQL (docs/56 seccion 5b).
@@ -42,6 +48,18 @@ public class RepositorioUsuariosJpa implements RepositorioUsuarios {
             "SELECT count(*) FROM identidad.usuario WHERE correo = CAST(? AS citext)";
     private static final String CUENTA_POR_TELEFONO_VIGENTE =
             "SELECT COUNT(u) FROM UsuarioJpa u WHERE u.telefono = :telefono AND u.estado <> :baja";
+
+    /**
+     * Nombres de las restricciones que se traducen a un error de negocio (decision 154). El resto
+     * de violaciones de la base se relanza tal cual: no son algo que la persona pueda corregir.
+     */
+    private static final String RESTRICCION_CORREO = "uq_usuario_correo";
+    private static final String RESTRICCION_TELEFONO = "uq_usuario_telefono_activo";
+
+    /** Mismo mensaje que usa {@code RegistrarUsuario} para no cambiar lo que ve la persona. */
+    private static final String MENSAJE_CORREO =
+            "Si ese correo está registrado, te enviamos un mensaje";
+    private static final String MENSAJE_TELEFONO = "Ese teléfono ya tiene una cuenta";
 
     private final MapeadorUsuario mapeador = new MapeadorUsuario();
 
@@ -82,18 +100,80 @@ public class RepositorioUsuariosJpa implements RepositorioUsuarios {
      * Inserta si el id no existe y actualiza si ya existe: guardar dos veces la misma cuenta no
      * puede duplicar la fila. {@code merge} sobre una fila que ya esta en la base hace UPDATE con
      * la llave primaria, no INSERT.
+     *
+     * <p>Decision 154: una carrera de dos registros con el mismo correo o telefono ya no termina
+     * en un error 500. La violacion de unicidad se traduce a {@link CorreoYaRegistrado} o
+     * {@link TelefonoYaRegistrado}, que son errores de negocio; cualquier otra violacion se
+     * relanza sin tocar.</p>
      */
     @Override
     @Transactional
     public void guardar(Usuario usuario) {
         UsuarioJpa fila = mapeador.aFila(usuario);
-        if (em.find(UsuarioJpa.class, fila.getId()) == null) {
-            em.persist(fila);
-        } else {
-            em.merge(fila);
+        try {
+            if (em.find(UsuarioJpa.class, fila.getId()) == null) {
+                em.persist(fila);
+            } else {
+                em.merge(fila);
+            }
+            // Se vacia aqui para que un CHECK de la base falle dentro de guardar y no en el commit.
+            em.flush();
+        } catch (PersistenceException | DataIntegrityViolationException error) {
+            throw traducirViolacionDeUnicidad(error);
         }
-        // Se vacia aqui para que un CHECK de la base falle dentro de guardar y no en el commit.
-        em.flush();
+    }
+
+    /**
+     * Si el error viene de {@code uq_usuario_correo} o {@code uq_usuario_telefono_activo}, lo
+     * convierte en el error de negocio que la persona puede entender; si no, devuelve el original
+     * para relanzarlo.
+     */
+    private static RuntimeException traducirViolacionDeUnicidad(RuntimeException error) {
+        if (!esViolacionDeUnicidad(error)) {
+            return error;
+        }
+        String restriccion = restriccionViolada(error);
+        if (RESTRICCION_CORREO.equals(restriccion)) {
+            return new CorreoYaRegistrado(MENSAJE_CORREO);
+        }
+        if (RESTRICCION_TELEFONO.equals(restriccion)) {
+            return new TelefonoYaRegistrado(MENSAJE_TELEFONO);
+        }
+        return error;
+    }
+
+    /** SQLSTATE 23505 es la violacion de unicidad de PostgreSQL (docs/56 seccion 9). */
+    private static boolean esViolacionDeUnicidad(Throwable error) {
+        for (Throwable causa = error; causa != null; causa = causa.getCause()) {
+            if (causa instanceof SQLException sql && "23505".equals(sql.getSQLState())) {
+                return true;
+            }
+        }
+        return error instanceof ConstraintViolationException;
+    }
+
+    /**
+     * Nombre de la restriccion. Hibernate 6 no siempre lo rellena, asi que tambien se busca en el
+     * mensaje de PostgreSQL, que siempre lo incluye entre comillas.
+     */
+    private static String restriccionViolada(Throwable error) {
+        String nombre = null;
+        for (Throwable causa = error; causa != null; causa = causa.getCause()) {
+            if (causa instanceof ConstraintViolationException violacion
+                    && violacion.getConstraintName() != null) {
+                nombre = violacion.getConstraintName();
+            }
+            String mensaje = causa.getMessage();
+            if (mensaje != null) {
+                if (mensaje.contains(RESTRICCION_CORREO)) {
+                    return RESTRICCION_CORREO;
+                }
+                if (mensaje.contains(RESTRICCION_TELEFONO)) {
+                    return RESTRICCION_TELEFONO;
+                }
+            }
+        }
+        return nombre;
     }
 
     @Override

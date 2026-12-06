@@ -278,3 +278,5 @@ Se conservan aquí como historial, **ya resueltas**:
 | 153 | **Precisión de fechas** | `docs/56` §9 | Se trunca a microsegundos al mapear: PostgreSQL guarda µs y un `Instant` con ns cambiaría al ir y volver | ✅ CERRADA |
 | 154 | **Carrera al registrar** | `docs/56` §9 | La violación de unicidad se traduce a `CorreoYaRegistrado`/`TelefonoYaRegistrado` (409), nunca 500 | ✅ CERRADA |
 | 155 | **Bloqueo optimista** | `docs/56` §9 | Sin `@Version` por ahora: no hay operación concurrente que lo necesite; se añade cuando exista edición simultánea | 🔴 ABIERTA |
+| 156 | **`guardar` no resucita lo cerrado** | `docs/56` §10 | Si la fila ya tiene `revocada_en`/`usado_en`, el adaptador **no los borra** aunque el objeto llegue abierto. Cierra el riesgo de que una sesión revocada vuelva a servir | ✅ CERRADA |
+| 157 | **Cobertura del truncado a microsegundos** | `docs/56` §10 | Pruebas en los 4 mapeadores, no solo en 2 | ✅ CERRADA |

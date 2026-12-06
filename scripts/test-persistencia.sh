@@ -35,12 +35,17 @@ fi
 
 echo "Docker responde; levantando PostgreSQL 16 desechable con Testcontainers..."
 rm -f services/identidad/target/surefire-reports/*MigracionTest.txt \
-      services/identidad/target/surefire-reports/*UsuarioRepositorioTest.txt 2>/dev/null
-(cd services/identidad && ./mvnw -q test -Dtest='MigracionTest,UsuarioRepositorioTest')
+      services/identidad/target/surefire-reports/*UsuarioRepositorioTest.txt \
+      services/identidad/target/surefire-reports/*SesionRepositorioTest.txt \
+      services/identidad/target/surefire-reports/*CodigoRepositorioTest.txt \
+      services/identidad/target/surefire-reports/*IntentoLoginRepositorioTest.txt 2>/dev/null
+(cd services/identidad && ./mvnw -q test -Dtest='MigracionTest,UsuarioRepositorioTest,SesionRepositorioTest,CodigoRepositorioTest,IntentoLoginRepositorioTest')
 estado=$?
 
 INFORMES=$(find services/identidad/target/surefire-reports -type f \
-  \( -name '*MigracionTest.txt' -o -name '*UsuarioRepositorioTest.txt' \) 2>/dev/null)
+  \( -name '*MigracionTest.txt' -o -name '*UsuarioRepositorioTest.txt' \
+     -o -name '*SesionRepositorioTest.txt' -o -name '*CodigoRepositorioTest.txt' \
+     -o -name '*IntentoLoginRepositorioTest.txt' \) 2>/dev/null)
 SALTADAS=0
 if [ -n "$INFORMES" ]; then
   echo
@@ -68,4 +73,4 @@ if [ "$SALTADAS" -gt 0 ]; then
 fi
 
 echo
-echo "RESULTADO: migración V1 y repositorio de usuarios verificados contra PostgreSQL 16 real ✅"
+echo "RESULTADO: migración V1 y los cuatro repositorios (usuario, sesión, código e intentos) verificados contra PostgreSQL 16 real ✅"

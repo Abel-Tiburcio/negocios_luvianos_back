@@ -224,3 +224,13 @@ correrla, se dice en voz alta y queda registrado.
 | 2 | `Instant` con nanosegundos se **redondea** a microsegundos al guardar | Se trunca explícitamente a microsegundos en el mapeador, para que el valor sea predecible y no dependa de la base (decisión 153) |
 | 3 | Una carrera de dos registros con el mismo correo acaba en **error 500** (`DataIntegrityViolationException`), no en error de negocio | El adaptador traduce la violación de unicidad a `CorreoYaRegistrado` / `TelefonoYaRegistrado` (decisión 154) |
 | 4 | `guardar` no tiene `@Version`: dos escrituras simultáneas, gana la última | Se anota (decisión 155); hoy no hay operación que lo necesite |
+
+---
+
+## 10. Correcciones de la revisión de 5c (05-12-2026)
+
+| # | Qué encontró el revisor | Corrección |
+|---|---|---|
+| 1 | **`guardar` resucita lo cerrado**: guardar una sesión que ya se había revocado la **reactiva** (`revocada_en = NULL`); lo mismo borraría `usado_en` de un código ya usado. Hoy es latente porque nadie llama a `revocarTodasDe` todavía — pero **se activaría al implementar el cambio de contraseña** (que revoca todas las sesiones) | `guardar` **no pisa** un `revocada_en`/`usado_en` que ya tenga valor en la fila: si en la base está cerrado y el objeto llega abierto, se conserva cerrado (decisión 156) |
+| 2 | El truncado a microsegundos estaba probado en 2 de los 4 mapeadores; quitarlo en `MapeadorCodigoAcceso` y `MapeadorIntentoLogin` no tumbaba ninguna prueba | Pruebas con `.123456789` también para código e intentos (decisión 157) |
+| 3 | La entrega decía 19 pruebas nuevas; eran 20 | corregido |

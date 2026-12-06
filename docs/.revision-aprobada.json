@@ -1,8 +1,8 @@
 {
-  "veredicto": "APROBADO — entrega 5b: adaptador de usuario, mapeador y 10 pruebas de integracion (232 nucleo + 20 persistencia)",
-  "fecha": "2026-12-06T04:00:56Z",
-  "commit": "7225eff",
-  "huella_codigo": "89d8bfe3582ca381f80c0b16d39b19bdf8a3dee21389d0d49980d9b11b2758d0",
-  "archivos_revisados": 129,
+  "veredicto": "APROBADO — entrega 5c: adaptadores de sesion, codigo e intentos, y cierre de 152/153/154 (232 nucleo + 44 persistencia)",
+  "fecha": "2026-12-06T04:16:02Z",
+  "commit": "279f374",
+  "huella_codigo": "a4c5a5925630a0cb1623f59dd38b92178b4e09b13ee9cc128310b4001e5190b8",
+  "archivos_revisados": 144,
   "alcance": "services/"
 }

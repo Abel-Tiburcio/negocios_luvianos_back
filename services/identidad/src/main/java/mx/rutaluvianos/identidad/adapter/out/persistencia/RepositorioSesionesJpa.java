@@ -1,0 +1,90 @@
+package mx.rutaluvianos.identidad.adapter.out.persistencia;
+
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.Optional;
+
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+
+import mx.rutaluvianos.identidad.application.port.RepositorioSesiones;
+import mx.rutaluvianos.identidad.domain.Sesion;
+import mx.rutaluvianos.identidad.domain.SesionId;
+import mx.rutaluvianos.identidad.domain.UsuarioId;
+
+/**
+ * Implementacion del puerto {@link RepositorioSesiones} sobre PostgreSQL (docs/56 seccion 5c).
+ *
+ * <p>La transaccion se declara aqui: el borde transaccional es el adaptador. La busqueda es por el
+ * hash del token porque el token en claro no existe en la base (docs/55 seccion 7).</p>
+ */
+@Repository
+public class RepositorioSesionesJpa implements RepositorioSesiones {
+
+    private static final String BUSCAR_POR_TOKEN =
+            "SELECT s FROM SesionJpa s WHERE s.tokenHash = :tokenHash";
+    private static final String REVOCAR_VIGENTES =
+            "UPDATE SesionJpa s SET s.revocadaEn = :ahora "
+                    + "WHERE s.usuarioId = :usuarioId AND s.revocadaEn IS NULL";
+
+    private final MapeadorSesion mapeador = new MapeadorSesion();
+
+    @PersistenceContext
+    private EntityManager em;
+
+    @Override
+    @Transactional
+    public void guardar(Sesion sesion) {
+        SesionJpa fila = mapeador.aFila(sesion);
+        if (em.find(SesionJpa.class, fila.getId()) == null) {
+            em.persist(fila);
+        } else {
+            em.merge(fila);
+        }
+        // Se vacia dentro de guardar: si el token_hash se repite, el UNIQUE falla aqui y no en el
+        // commit, cuando ya no hay a quien avisar.
+        em.flush();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Sesion> buscarPorTokenHash(String tokenHash) {
+        return em.createQuery(BUSCAR_POR_TOKEN, SesionJpa.class)
+                .setParameter("tokenHash", tokenHash)
+                .setMaxResults(1)
+                .getResultStream()
+                .findFirst()
+                .map(mapeador::aDominio);
+    }
+
+    /**
+     * Marca como revocadas todas las sesiones <strong>aun no revocadas</strong> de esa persona.
+     * Una sesion vencida pero no revocada tambien se marca: asi el registro dice la verdad de que
+     * ya no sirve. Las de otras personas no se tocan (el filtro es por {@code usuario_id}) y una
+     * que ya estaba revocada conserva su fecha original de cierre.
+     */
+    @Override
+    @Transactional
+    public void revocarTodasDe(UsuarioId usuarioId, Instant ahora) {
+        em.createQuery(REVOCAR_VIGENTES)
+                .setParameter("ahora", micros(ahora))
+                .setParameter("usuarioId", usuarioId.valor())
+                .executeUpdate();
+        em.flush();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Sesion> buscarPorId(SesionId id) {
+        return Optional.ofNullable(em.find(SesionJpa.class, id.valor()))
+                .map(mapeador::aDominio);
+    }
+
+    /** Misma precision que el mapeador (decision 153): la fecha que se escribe es la que se lee. */
+    private static Instant micros(Instant instante) {
+        return instante == null ? null : instante.truncatedTo(ChronoUnit.MICROS);
+    }
+}

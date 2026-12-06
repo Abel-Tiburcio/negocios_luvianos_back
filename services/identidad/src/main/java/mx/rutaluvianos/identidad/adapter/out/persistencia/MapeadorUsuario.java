@@ -9,6 +9,9 @@ import mx.rutaluvianos.identidad.domain.Telefono;
 import mx.rutaluvianos.identidad.domain.Usuario;
 import mx.rutaluvianos.identidad.domain.UsuarioId;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+
 /**
  * Traduce entre la fila {@link UsuarioJpa} y el agregado de dominio {@link Usuario}
  * (docs/56 seccion 4).
@@ -19,12 +22,23 @@ import mx.rutaluvianos.identidad.domain.UsuarioId;
  * de baja, el bloqueo y la calificacion. {@link #aFila(Usuario)} lee con los accesores del
  * dominio y no decide nada.</p>
  *
+ * <p><strong>Decision 153:</strong> todo {@link Instant} se trunca a microsegundos, al leer y al
+ * escribir. {@code timestamptz} guarda microsegundos: si se dejaran los nanosegundos, la base los
+ * redondearia por su cuenta y la ida y vuelta no seria predecible. Truncar aqui hace que el valor
+ * guardado sea exactamente el que se lee.</p>
+ *
  * <p>No es un bean de Spring: es una clase sin estado. El repositorio la usa tal cual.</p>
  */
 public class MapeadorUsuario {
 
     /** Marcador reservado que {@link Telefono#anonimizado()} guarda en las bajas (docs/39 seccion 3 bis). */
     private static final String TELEFONO_ANONIMO = Telefono.anonimizado().valor();
+
+    /**
+     * Forma heredada del marcador: antes el dominio guardaba solo los diez ceros (docs/39 seccion
+     * 3 bis, decision 152). Hay filas viejas asi y leerlas no puede reventar.
+     */
+    private static final String TELEFONO_ANONIMO_HEREDADO = "0000000000";
 
     /** Fila de la base -> objeto de dominio, con todas sus invariantes. */
     public Usuario aDominio(UsuarioJpa fila) {
@@ -34,8 +48,8 @@ public class MapeadorUsuario {
                 new Correo(fila.getCorreo()),
                 telefonoDe(fila.getTelefono()),
                 fila.getContrasenaHash(),
-                fila.getCorreoVerificadoEn(),
-                fila.getTelefonoVerificadoEn(),
+                micros(fila.getCorreoVerificadoEn()),
+                micros(fila.getTelefonoVerificadoEn()),
                 fila.getEstado(),
                 nivelDe(fila.getNivelConfianza()),
                 fila.getPedidosEntregados(),
@@ -43,16 +57,16 @@ public class MapeadorUsuario {
                 fila.getCalificacionInterna(),
                 fila.getFechaNacimiento(),
                 fila.isAceptaMarketing(),
-                fila.getCreadoEn(),
-                fila.getActualizadoEn(),
-                fila.getContrasenaActualizadaEn(),
+                micros(fila.getCreadoEn()),
+                micros(fila.getActualizadoEn()),
+                micros(fila.getContrasenaActualizadaEn()),
                 fila.getCorreoPendiente() == null ? null : new Correo(fila.getCorreoPendiente()),
-                fila.getCorreoPendienteVerificacionEn(),
-                fila.getBloqueadoEn(),
+                micros(fila.getCorreoPendienteVerificacionEn()),
+                micros(fila.getBloqueadoEn()),
                 fila.getBloqueoMotivo(),
-                fila.getSuspensionEn(),
+                micros(fila.getSuspensionEn()),
                 fila.getSuspensionMotivo(),
-                fila.getBajaEn(),
+                micros(fila.getBajaEn()),
                 fila.getBajaMotivo()));
     }
 
@@ -66,8 +80,8 @@ public class MapeadorUsuario {
         fila.setNombre(usuario.nombre().nombre());
         fila.setApellidos(usuario.nombre().apellidos());
         fila.setContrasenaHash(usuario.contrasenaHash());
-        fila.setCorreoVerificadoEn(usuario.correoVerificadoEn().orElse(null));
-        fila.setTelefonoVerificadoEn(usuario.telefonoVerificadoEn().orElse(null));
+        fila.setCorreoVerificadoEn(micros(usuario.correoVerificadoEn().orElse(null)));
+        fila.setTelefonoVerificadoEn(micros(usuario.telefonoVerificadoEn().orElse(null)));
         fila.setEstado(usuario.estado());
         // El enum viaja por su numero 0-3 (smallint), no por posicion de values().
         fila.setNivelConfianza((short) usuario.nivelConfianza().orden());
@@ -76,16 +90,17 @@ public class MapeadorUsuario {
         fila.setCalificacionInterna(usuario.calificacionInterna().orElse(null));
         fila.setFechaNacimiento(usuario.fechaNacimiento().orElse(null));
         fila.setAceptaMarketing(usuario.aceptaMarketing());
-        fila.setCreadoEn(usuario.creadoEn());
-        fila.setActualizadoEn(usuario.actualizadoEn());
-        fila.setContrasenaActualizadaEn(usuario.contrasenaActualizadaEn().orElse(null));
+        fila.setCreadoEn(micros(usuario.creadoEn()));
+        fila.setActualizadoEn(micros(usuario.actualizadoEn()));
+        fila.setContrasenaActualizadaEn(micros(usuario.contrasenaActualizadaEn().orElse(null)));
         fila.setCorreoPendiente(usuario.correoPendiente().map(Correo::valor).orElse(null));
-        fila.setCorreoPendienteVerificacionEn(usuario.correoPendienteVerificacionEn().orElse(null));
-        fila.setBloqueadoEn(usuario.bloqueadoEn().orElse(null));
+        fila.setCorreoPendienteVerificacionEn(
+                micros(usuario.correoPendienteVerificacionEn().orElse(null)));
+        fila.setBloqueadoEn(micros(usuario.bloqueadoEn().orElse(null)));
         fila.setBloqueoMotivo(usuario.bloqueoMotivo().orElse(null));
-        fila.setSuspensionEn(usuario.suspensionEn().orElse(null));
+        fila.setSuspensionEn(micros(usuario.suspensionEn().orElse(null)));
         fila.setSuspensionMotivo(usuario.suspensionMotivo().orElse(null));
-        fila.setBajaEn(usuario.bajaEn().orElse(null));
+        fila.setBajaEn(micros(usuario.bajaEn().orElse(null)));
         fila.setBajaMotivo(usuario.bajaMotivo().orElse(null));
         return fila;
     }
@@ -94,9 +109,24 @@ public class MapeadorUsuario {
      * Una baja anonimiza el telefono con el marcador reservado; el constructor normal de
      * {@link Telefono} lo rechaza a proposito, asi que la unica forma de reconstruirlo es
      * reconocerlo aqui.
+     *
+     * <p>Decision 152: se aceptan las <strong>dos</strong> formas del marcador, la actual
+     * ({@link Telefono#anonimizado()}) y la heredada de diez ceros. Una fila vieja con la segunda
+     * se lee sin lanzar {@code TelefonoInvalido}; cualquier otro valor es un telefono normal.</p>
      */
     private static Telefono telefonoDe(String valor) {
-        return TELEFONO_ANONIMO.equals(valor) ? Telefono.anonimizado() : new Telefono(valor);
+        if (TELEFONO_ANONIMO.equals(valor) || TELEFONO_ANONIMO_HEREDADO.equals(valor)) {
+            return Telefono.anonimizado();
+        }
+        return Telefono.de(valor);
+    }
+
+    /**
+     * Decision 153: trunca a microsegundos, que es la precision real de {@code timestamptz}.
+     * Un valor nulo sigue siendo nulo (columnas opcionales).
+     */
+    private static Instant micros(Instant instante) {
+        return instante == null ? null : instante.truncatedTo(ChronoUnit.MICROS);
     }
 
     /** Numero guardado en {@code nivel_confianza} -> enum. Lanza si la fila trae un valor imposible. */

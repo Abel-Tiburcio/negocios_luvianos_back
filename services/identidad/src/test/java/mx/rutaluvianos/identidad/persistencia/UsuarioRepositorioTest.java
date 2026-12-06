@@ -51,6 +51,8 @@ import mx.rutaluvianos.identidad.domain.NombrePersona;
 import mx.rutaluvianos.identidad.domain.Telefono;
 import mx.rutaluvianos.identidad.domain.Usuario;
 import mx.rutaluvianos.identidad.domain.UsuarioId;
+import mx.rutaluvianos.identidad.domain.error.CorreoYaRegistrado;
+import mx.rutaluvianos.identidad.domain.error.TelefonoYaRegistrado;
 
 /**
  * Pruebas del adaptador de persistencia contra un PostgreSQL 16 real (docs/56 seccion 6).
@@ -581,6 +583,100 @@ class UsuarioRepositorioTest {
                 () -> assertEquals(conMicrosegundos, leido.actualizadoEn()));
     }
 
+    @Test
+    @DisplayName("un Instant con nanosegundos se trunca a microsegundos (decisión 153)")
+    void elInstantSeTruncaAMicrosegundos() {
+        // timestamptz guarda microsegundos. Sin truncar, PostgreSQL redondearía por su cuenta
+        // (.654321789 -> .654322) y la ida y vuelta dejaría de ser predecible.
+        Instant conNanosegundos = Instant.parse("2026-12-31T23:59:59.654321789Z");
+        Instant esperado = Instant.parse("2026-12-31T23:59:59.654321Z");
+        UsuarioId id = UsuarioId.generar();
+        repositorio.guardar(Usuario.reconstruir(new DatosPersistidosUsuario(
+                id,
+                new NombrePersona("Ana", "Pérez"),
+                new Correo("ana@correo.com"),
+                new Telefono(TELEFONO),
+                null,
+                conNanosegundos,
+                conNanosegundos,
+                EstadoUsuario.PENDIENTE,
+                NivelConfianza.NUEVO,
+                0,
+                Dinero.cero(),
+                null,
+                null,
+                false,
+                conNanosegundos,
+                conNanosegundos,
+                conNanosegundos,
+                null,
+                conNanosegundos,
+                conNanosegundos,
+                null,
+                null,
+                null,
+                null,
+                null)));
+
+        Usuario leido = repositorio.buscarPorId(id).orElseThrow();
+
+        assertAll(
+                () -> assertEquals(esperado, leido.creadoEn()),
+                () -> assertEquals(esperado, leido.actualizadoEn()),
+                () -> assertEquals(esperado, leido.correoVerificadoEn().orElseThrow()),
+                () -> assertEquals(esperado, leido.contrasenaActualizadaEn().orElseThrow()),
+                () -> assertEquals(esperado, leido.correoPendienteVerificacionEn().orElseThrow()),
+                () -> assertEquals(esperado, leido.bloqueadoEn().orElseThrow()));
+    }
+
+    @Test
+    @DisplayName("una BAJA con el marcador heredado '0000000000' se lee sin reventar (decisión 152)")
+    void unaBajaConElMarcadorHeredadoSeLee() throws SQLException {
+        // Fila escrita como la habría dejado la versión anterior del dominio, que guardaba solo
+        // los diez ceros. El constructor normal de Telefono la rechaza, así que leerla sin lanzar
+        // TelefonoInvalido depende del mapeador.
+        UsuarioId id = UsuarioId.generar();
+        insertarBajaCrudo(id.valor(), "vieja@correo.com", "0000000000");
+
+        Usuario leido = repositorio.buscarPorId(id).orElseThrow();
+
+        assertAll(
+                () -> assertEquals(EstadoUsuario.BAJA, leido.estado()),
+                () -> assertEquals(Telefono.anonimizado(), leido.telefono()),
+                () -> assertEquals(ACTUALIZADO, leido.bajaEn().orElseThrow()));
+    }
+
+    // ------------------------------------------------------------------
+    // Decisión 154: la violación de unicidad se traduce a error de negocio
+    // ------------------------------------------------------------------
+
+    @Test
+    @DisplayName("un correo repetido lanza CorreoYaRegistrado, no un error de la base")
+    void elCorreoRepetidoLanzaCorreoYaRegistrado() {
+        repositorio.guardar(usuarioPendiente("ana@correo.com", TELEFONO));
+
+        // Otra cuenta con el mismo correo, aunque cambie mayúsculas y teléfono.
+        CorreoYaRegistrado error = assertThrows(CorreoYaRegistrado.class,
+                () -> repositorio.guardar(usuarioPendiente("ANA@Correo.com", OTRO_TELEFONO)));
+
+        assertAll(
+                () -> assertEquals(1, contarFilas()),
+                () -> assertFalse(error.getMessage().isBlank()));
+    }
+
+    @Test
+    @DisplayName("un teléfono repetido entre cuentas vivas lanza TelefonoYaRegistrado")
+    void elTelefonoRepetidoLanzaTelefonoYaRegistrado() {
+        repositorio.guardar(usuarioPendiente("ana@correo.com", TELEFONO));
+
+        TelefonoYaRegistrado error = assertThrows(TelefonoYaRegistrado.class,
+                () -> repositorio.guardar(usuarioPendiente("beto@correo.com", TELEFONO)));
+
+        assertAll(
+                () -> assertEquals(1, contarFilas()),
+                () -> assertFalse(error.getMessage().isBlank()));
+    }
+
     // ------------------------------------------------------------------
     // La base como red de seguridad
     // ------------------------------------------------------------------
@@ -663,6 +759,62 @@ class UsuarioRepositorioTest {
                 assertTrue(filas.next(), "La consulta no devolvió filas: " + sql);
                 return filas.getShort(1);
             }
+        }
+    }
+
+    /** Un PENDIENTE mínimo con id nuevo: sirve para las pruebas de unicidad. */
+    private static Usuario usuarioPendiente(String correo, String telefono) {
+        return Usuario.reconstruir(new DatosPersistidosUsuario(
+                UsuarioId.generar(),
+                new NombrePersona("Prueba", "De Persistencia"),
+                new Correo(correo),
+                new Telefono(telefono),
+                null,
+                null,
+                null,
+                EstadoUsuario.PENDIENTE,
+                NivelConfianza.NUEVO,
+                0,
+                Dinero.cero(),
+                null,
+                null,
+                false,
+                CREADO,
+                CREADO,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null));
+    }
+
+    /** Inserta una BAJA completa (la base exige baja_en y baja_motivo) con el teléfono dado. */
+    private static void insertarBajaCrudo(UUID id, String correo, String telefono)
+            throws SQLException {
+        String sql = """
+                INSERT INTO identidad.usuario (
+                    id, correo, telefono, nombre, apellidos, estado,
+                    creado_en, actualizado_en, baja_en, baja_motivo
+                ) VALUES (?, ?, ?, ?, ?, 'BAJA', ?, ?, ?, ?)
+                """;
+        try (Connection conexion = conectar();
+             PreparedStatement sentencia = conexion.prepareStatement(sql)) {
+            sentencia.setObject(1, id);
+            sentencia.setString(2, correo);
+            sentencia.setString(3, telefono);
+            sentencia.setString(4, "Cuenta");
+            sentencia.setString(5, "Anterior");
+            sentencia.setObject(6, java.time.OffsetDateTime.ofInstant(CREADO, java.time.ZoneOffset.UTC));
+            sentencia.setObject(7,
+                    java.time.OffsetDateTime.ofInstant(ACTUALIZADO, java.time.ZoneOffset.UTC));
+            sentencia.setObject(8,
+                    java.time.OffsetDateTime.ofInstant(ACTUALIZADO, java.time.ZoneOffset.UTC));
+            sentencia.setString(9, "Baja voluntaria");
+            sentencia.executeUpdate();
         }
     }
 
