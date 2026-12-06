@@ -36,7 +36,9 @@ import mx.rutaluvianos.identidad.domain.error.TelefonoInvalido;
  * decide el tipo (docs/54 seccion 6.9.2).</p>
  *
  * <p><strong>No revela quien esta registrado:</strong> una cuenta inexistente, un dato ilegible y
- * una cuenta dada de baja reciben la misma respuesta que un envio real, sin mandar nada.</p>
+ * una cuenta dada de baja reciben la misma respuesta que un envio real, sin mandar nada. Esa
+ * respuesta sale de una sola funcion ({@link #respuesta(CanalEnvio)}) y no lleva ningun dato de la
+ * cuenta: ni contadores, ni fechas, ni tiempos (docs/54 seccion 6.9.8).</p>
  *
  * <p>Coordina; las reglas las ponen el dominio ({@link LimiteDeEnvios}, {@link CodigoAcceso}) y los
  * objetos de valor. No lee el reloj del sistema ni habla con la base: todo pasa por puertos.</p>
@@ -77,14 +79,14 @@ public final class SolicitarCodigo {
         // 1 y 2. Sin cuenta, de baja o con un dato ilegible: misma respuesta, no se manda nada.
         Optional<Usuario> encontrado = buscar(solicitud.identificador());
         if (encontrado.isEmpty()) {
-            return respuestaNeutra(canal);
+            return respuesta(canal);
         }
         Usuario usuario = encontrado.get();
         if (usuario.estado() == EstadoUsuario.BLOQUEADO) {
             throw new CuentaBloqueada(MENSAJE_CUENTA_BLOQUEADA);
         }
         if (usuario.estado() == EstadoUsuario.BAJA) {
-            return respuestaNeutra(canal);
+            return respuesta(canal);
         }
 
         // 3. El limite es regla de negocio: lo decide la politica del dominio.
@@ -98,8 +100,7 @@ public final class SolicitarCodigo {
         // 7. El codigo en claro solo viaja al enviador; nunca se persiste.
         enviar(canal, usuario, codigoEnClaro);
 
-        return new CodigoEnviado(true, canal,
-                Math.max(0, LimiteDeEnvios.MAXIMO_POR_HORA - (enLaUltimaHora + 1)));
+        return respuesta(canal);
     }
 
     /**
@@ -167,10 +168,14 @@ public final class SolicitarCodigo {
     }
 
     /**
-     * La respuesta de las cuentas que no deben saber que no existen: igual que un primer envio
-     * (uno de los tres de la hora ya usado), pero sin crear ni mandar nada.
+     * La unica respuesta de este endpoint (docs/54 seccion 6.9.8): identica para un envio real, una
+     * cuenta inexistente, un dato ilegible y una cuenta dada de baja.
+     *
+     * <p>No recibe ni lee nada de la cuenta a proposito. Si aqui se agregara un dato suyo —cuantos
+     * codigos quedan, cuando se mando el ultimo, un "ya te enviamos uno"—, una cuenta con envios
+     * previos responderia distinto que un correo inexistente y se podria averiguar quien existe.</p>
      */
-    private static CodigoEnviado respuestaNeutra(CanalEnvio canal) {
-        return new CodigoEnviado(true, canal, LimiteDeEnvios.MAXIMO_POR_HORA - 1);
+    private static CodigoEnviado respuesta(CanalEnvio canal) {
+        return new CodigoEnviado(true, canal);
     }
 }

@@ -6,7 +6,10 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.lang.reflect.RecordComponent;
 import java.time.Duration;
+import java.util.Arrays;
+import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -25,6 +28,9 @@ import mx.rutaluvianos.identidad.domain.error.CuentaBloqueada;
 import mx.rutaluvianos.identidad.domain.error.DemasiadosEnvios;
 
 class SolicitarCodigoTest {
+
+    /** Los campos que la respuesta puede tener (docs/54 seccion 6.9.8): ninguno depende de la cuenta. */
+    private static final List<String> CAMPOS_DE_LA_RESPUESTA = List.of("enviado", "canal");
 
     private final ContextoDePrueba contexto = new ContextoDePrueba();
     private final Correo correo = new Correo(ContextoDePrueba.CORREO);
@@ -45,10 +51,50 @@ class SolicitarCodigoTest {
                 () -> assertEquals(real, neutra),
                 () -> assertTrue(neutra.enviado()),
                 () -> assertEquals(CanalEnvio.CORREO, neutra.canal()),
-                () -> assertEquals(2, neutra.codigosRestantesEnLaHora()),
                 () -> assertEquals(codigosAntes, contexto.codigos.cuantos()),
                 () -> assertEquals(enviosAntes,
                         contexto.enviador.porCorreo().size() + contexto.enviador.porSms().size()));
+    }
+
+    @Test
+    @DisplayName("H-01: una cuenta con 2 envíos previos responde idéntico a un correo inexistente")
+    void cuentaConEnviosPreviosRespondeIgualQueUnInexistente() {
+        contexto.registrar();
+        SolicitudCodigo solicitud =
+                new SolicitudCodigo(ContextoDePrueba.CORREO, TipoCodigo.RECUPERAR);
+
+        // Dos envios previos de este tipo. Con el contador viejo, la siguiente respuesta de esta
+        // cuenta habria dicho "quedan 0" y la de un correo inexistente "quedan 2": con dos
+        // peticiones cualquiera sabria quien esta registrado.
+        assertAll(
+                () -> assertTrue(contexto.solicitarCodigo().ejecutar(solicitud).enviado()),
+                () -> assertTrue(contexto.solicitarCodigo().ejecutar(solicitud).enviado()));
+        CodigoEnviado real = contexto.solicitarCodigo().ejecutar(solicitud);
+        CodigoEnviado inexistente = contexto.solicitarCodigo().ejecutar(
+                new SolicitudCodigo("nadie@correo.com", TipoCodigo.RECUPERAR));
+
+        assertAll(
+                () -> assertEquals(real, inexistente),
+                () -> assertTrue(inexistente.enviado()),
+                () -> assertEquals(CanalEnvio.CORREO, inexistente.canal()),
+                () -> assertEquals(CAMPOS_DE_LA_RESPUESTA, camposDeLaRespuesta()));
+    }
+
+    @Test
+    @DisplayName("H-01: una cuenta sin envíos previos responde idéntico a un correo inexistente")
+    void cuentaSinEnviosPreviosRespondeIgualQueUnInexistente() {
+        contexto.registrar();
+
+        CodigoEnviado real = contexto.solicitarCodigo().ejecutar(
+                new SolicitudCodigo(ContextoDePrueba.CORREO, TipoCodigo.RECUPERAR));
+        CodigoEnviado inexistente = contexto.solicitarCodigo().ejecutar(
+                new SolicitudCodigo("nadie@correo.com", TipoCodigo.RECUPERAR));
+
+        assertAll(
+                () -> assertEquals(real, inexistente),
+                () -> assertTrue(inexistente.enviado()),
+                () -> assertEquals(CanalEnvio.CORREO, inexistente.canal()),
+                () -> assertEquals(CAMPOS_DE_LA_RESPUESTA, camposDeLaRespuesta()));
     }
 
     @Test
@@ -101,7 +147,7 @@ class SolicitarCodigoTest {
 
         assertAll(
                 () -> assertTrue(neutra.enviado()),
-                () -> assertEquals(2, neutra.codigosRestantesEnLaHora()),
+                () -> assertEquals(CanalEnvio.CORREO, neutra.canal()),
                 () -> assertEquals(enviosAntes,
                         contexto.enviador.porCorreo().size() + contexto.enviador.porSms().size()));
     }
@@ -114,8 +160,9 @@ class SolicitarCodigoTest {
                 new SolicitudCodigo(ContextoDePrueba.CORREO, TipoCodigo.VERIFICAR_CORREO);
 
         // El registro ya mando uno a esta misma hora: quedan dos del limite de tres.
-        assertEquals(1, contexto.solicitarCodigo().ejecutar(solicitud).codigosRestantesEnLaHora());
-        assertEquals(0, contexto.solicitarCodigo().ejecutar(solicitud).codigosRestantesEnLaHora());
+        assertAll(
+                () -> assertTrue(contexto.solicitarCodigo().ejecutar(solicitud).enviado()),
+                () -> assertTrue(contexto.solicitarCodigo().ejecutar(solicitud).enviado()));
         int enviosAntes = contexto.enviador.porCorreo().size();
 
         DemasiadosEnvios error = assertThrows(DemasiadosEnvios.class,
@@ -223,5 +270,15 @@ class SolicitarCodigoTest {
                 () -> assertThrows(CodigoInvalido.class, () -> contexto.solicitarCodigo()
                         .ejecutar(new SolicitudCodigo(ContextoDePrueba.CORREO, null))),
                 () -> assertEquals(1, contexto.enviador.porCorreo().size()));
+    }
+
+    /**
+     * Nombre de los campos del DTO. Es la red que impide volver a meter un dato de la cuenta en la
+     * respuesta: si alguien agrega uno, esta prueba y las dos de H-01 dejan de pasar.
+     */
+    private static List<String> camposDeLaRespuesta() {
+        return Arrays.stream(CodigoEnviado.class.getRecordComponents())
+                .map(RecordComponent::getName)
+                .toList();
     }
 }

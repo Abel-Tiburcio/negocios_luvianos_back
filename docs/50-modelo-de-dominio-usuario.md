@@ -206,7 +206,7 @@ números los recibe.
 | `Reloj` | Obtener "ahora" | Adaptador de tiempo (para poder probar sin esperar) |
 | `GeneradorId` | Crear `UsuarioId` | UUID |
 | `PublicadorEventos` | Publicar eventos al outbox | Adaptador de eventos |
-| `RepositorioCodigos` ✅ | `buscarVigente`, `guardar`, `invalidarAnteriores` para los códigos de 6 dígitos (decisión 133 = A, `docs/54` §6) | Adaptador de persistencia (tabla `codigo_acceso` de `docs/39` §4.2) |
+| `RepositorioCodigos` ✅ | `buscarVigente`, `guardar`, `invalidarAnteriores`, `contarEnviados` para los códigos de 6 dígitos (decisión 133 = A, `docs/54` §6) | Adaptador de persistencia (tabla `codigo_acceso` de `docs/39` §4.2) |
 
 > **Dónde van los puertos:** en `services/identidad/src/main/java/mx/rutaluvianos/identidad/application/port/`.
 > El dominio los **necesita** pero no los declara: hexagonal pone los puertos en la capa de aplicación.

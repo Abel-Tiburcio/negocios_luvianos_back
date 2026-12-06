@@ -336,45 +336,32 @@ el tipo (`VERIFICAR_TELEFONO` → SMS; el resto → correo).
 
 **Pasos**
 
-1. Buscar al usuario. Si no existe → respuesta **igual** que si se envió (no revelar quién está registrado).
-2. Si la cuenta está `BLOQUEADA` → `CuentaBloqueada`. Si está `BAJA` → mismo mensaje genérico, no se envía nada.
-3. Comprobar el **límite de reenvíos** (tabla abajo). Si se pasó → `DemasiadosEnvios` con cuánto falta.
+1. Buscar al usuario. Si no existe → **la misma respuesta** que si se hubiera enviado (no revelar quién
+   está registrado). Ver §6.9.8: no basta con "parecida", tiene que ser **idéntica**.
+2. Si la cuenta está `BLOQUEADA` → `CuentaBloqueada`. Si está `BAJA` → respuesta neutra, sin enviar nada.
+3. Comprobar el **límite de reenvíos** (§6.9.3). Si se pasó → `DemasiadosEnvios`.
 4. `invalidarAnteriores(...)` del puerto → los códigos viejos dejan de servir.
 5. Generar el código con `GeneradorCodigo`, hashearlo y crear el `CodigoAcceso` con su vigencia.
 6. Guardar el código.
 7. Mandar por el canal que toque (`EnviadorCodigo.enviarPorCorreo` o `enviarPorSms`).
 
-**Salida:** `{ enviado: true, canal: CORREO|SMS, intentosRestantesDelLimite }`.
+**Salida:** `{ enviado: true, canal: CORREO|SMS }`. **Sin contadores** (ver §6.9.8).
 
 ### 6.9.3 Límite de reenvíos (para que nadie use el sistema como ametralladora de SMS)
 
 | Ventana | Máximo | Qué pasa al pasarse |
 |---|---|---|
-| 1 hora | **3 códigos** por usuario y tipo | `DemasiadosEnvios` ("espera 12 minutos") |
-| 24 horas | **10 códigos** por usuario y tipo | `DemasiadosEnvios` ("inténtalo mañana") |
+| 1 hora | **3 códigos** por usuario y tipo | `DemasiadosEnvios` |
+| 24 horas | **10 códigos** por usuario y tipo | `DemasiadosEnvios` |
 | Por IP | 20 por hora | Se corta en el gateway (no en este caso de uso) |
 
 **Por qué:** un SMS cuesta dinero y cada envío se puede usar para molestar a alguien.
 
-**Dónde vive el límite (corrección del revisor, 05-12-2026):** en el **dominio**, no en el caso de uso.
-La §1 de este documento dice que un caso de uso no tiene lógica de negocio propia, y un límite **es** una regla
-de negocio. Se implementa como política `LimiteDeEnvios` en `domain/` (ver §6.9.6); el caso de uso solo le
-pregunta "¿puede enviar?" y obedece.
+**Dónde vive el límite:** en el **dominio**, no en el caso de uso (§1: un caso de uso no tiene lógica de
+negocio propia). Es la política `LimiteDeEnvios` (§6.9.6); el caso de uso solo pregunta "¿puede enviar?".
 
-**Cómo se cuenta:** con un método más en el puerto que ya existe — `RepositorioCodigos.contarEnviados(
-UsuarioId, TipoCodigo, Instant desde)` — así no se inventa otro puerto. El adaptador lo resuelve contando
+**Cómo se cuenta:** con `RepositorioCodigos.contarEnviados(UsuarioId, TipoCodigo, Instant desde)`, contando
 filas de `codigo_acceso` por `creado_en`.
-
-### 6.9.6 La política `LimiteDeEnvios` (dominio)
-
-| Método | Qué hace |
-|---|---|
-| `puedeEnviar(int enLaUltimaHora, int enLasUltimas24h)` | Devuelve `true` o lanza `DemasiadosEnvios` con el tiempo de espera en el mensaje |
-| Constantes | 3 por hora · 10 por día · (la de IP la aplica el gateway, no esto) |
-
-**Por qué una clase y no dos números sueltos:** cuando quieras cambiar el límite (o poner uno distinto para
-usuarios nuevos) se cambia **en un solo lugar** y queda auditado. Es la misma razón por la que los umbrales
-de nivel no viven en el código de los casos de uso.
 
 ### 6.9.4 Error nuevo
 
@@ -382,11 +369,76 @@ de nivel no viven en el código de los casos de uso.
 |---|---|---|
 | `DemasiadosEnvios` | "Pediste muchos códigos. Espera un momento e intenta de nuevo" | Pasó el límite de 3/hora o 10/día |
 
+La espera **real** viaja en `espera()` (`PT1H` o `PT24H`); el texto al usuario es fijo.
+
 ### 6.9.5 Efecto en los otros casos de uso
 
 | Caso de uso | Cambio |
 |---|---|
-| `RegistrarUsuario` | **Nada**: sigue mandando solo el correo (ya está implementado así) |
+| `RegistrarUsuario` | **Nada**: sigue mandando solo el correo |
 | `ConfirmarTelefono` | **Nada**: ya valida el código; ahora sí hay quién lo emita |
 
+### 6.9.6 La política `LimiteDeEnvios` (dominio)
 
+| Elemento | Qué hace |
+|---|---|
+| `puedeEnviar(int enLaUltimaHora, int enLasUltimas24h)` | Devuelve `true` o lanza `DemasiadosEnvios` con la espera |
+| `MAXIMO_POR_HORA` = 3 · `MAXIMO_POR_DIA` = 10 | Constantes públicas y nombradas |
+| `VENTANA_POR_HORA` = 1 h · `VENTANA_POR_DIA` = 24 h | Para no escribir duraciones sueltas en los casos de uso |
+
+**Por qué una clase y no dos números sueltos:** cuando quieras cambiar el límite (o poner uno distinto para
+usuarios nuevos) se cambia **en un solo lugar** y queda auditado.
+
+### 6.9.7 Decisiones de implementación (05-12-2026)
+
+| Tema | Decisión | Por qué |
+|---|---|---|
+| Mensaje de `DemasiadosEnvios` | Texto **fijo**; la espera real en `espera()` | Con dos contadores no se pueden calcular minutos exactos |
+| Respuesta neutra | Idéntica a la real, **sin contadores** (§6.9.8) | Cualquier número que dependa de la cuenta delata si existe |
+| Identificador ilegible | Responde neutro en vez de lanzar error de formato | Un error de formato delataría que ese texto no es una cuenta |
+| `AUTORIZAR_ACCESO` por esta vía | Se rechaza con `CodigoInvalido` | El código del dueño (`docs/43` §5) tiene su propio flujo |
+| `invalidarAnteriores` | En la base **marca usado**, no borra | Se conserva el histórico; el código viejo deja de servir igual |
+
+### 6.9.8 🔒 Corrección de seguridad H-01: la respuesta neutra no puede llevar contadores
+
+**Lo que encontró el revisor (05-12-2026) y era cierto:** la respuesta decía `codigosRestantesEnLaHora`.
+Una cuenta real con 2 envíos previos devolvía `0`; un correo inexistente devolvía siempre `2`. **Con dos
+peticiones se podía saber quién está registrado**, justo lo que la respuesta neutra quería evitar.
+
+**Corrección:** el DTO pierde ese campo. Queda `{ enviado, canal }`, y **una sola función** arma la respuesta
+para todas las ramas (real, inexistente, ilegible, dada de baja), de modo que sea **imposible** que difieran.
+
+**La regla, escrita para que no vuelva a pasar:**
+
+> En un endpoint **sin sesión**, la respuesta **no puede contener ningún dato que dependa de la cuenta**.
+> Ni contadores, ni fechas, ni "ya te habíamos enviado uno", ni tiempos distintos.
+
+Si algún día la pantalla necesita mostrar "te quedan 2 intentos", eso va **solo** en contexto autenticado
+(con sesión), nunca en el de "mándame un código".
+
+**Prueba obligatoria:** una cuenta con 2 envíos previos y un identificador inexistente deben devolver
+**exactamente el mismo objeto** (mismo `enviado`, mismo `canal`).
+
+---
+
+## 7. Pruebas de esta capa
+
+| Caso de uso | Qué se prueba | Estado |
+|---|---|---|
+| `RegistrarUsuario` | Correo repetido no crea · contraseña cifrada · nace `PENDIENTE` · se manda el código · publica después de guardar | ✅ |
+| `VerificarCorreo` | Código vencido · 5 intentos agotan · correo inexistente da el mismo error · con ambas verificaciones pasa a `ACTIVO` | ✅ |
+| `ConfirmarTelefono` | Igual que el anterior | ✅ |
+| `SolicitarCodigo` | Neutra idéntica sin enviar · bloqueada se rechaza · 4.º/hora y 11.º/día rechazados · el anterior deja de servir · canal por tipo · se guarda hash | ✅ |
+| `LimiteDeEnvios` | 3/h, 10/d, la hora manda sobre el día | ✅ |
+| `CodigoAcceso` | Vigencia por tipo · intentos · usado · `reconstruir` rechaza filas imposibles | ✅ |
+| `IniciarSesion` · `CerrarSesion` | Ver `docs/55` §9 | ⏳ entrega 2 |
+
+**Total hoy: 176 pruebas.** El detalle de la entrega 2 está en `docs/55`.
+
+## 8. Lo que sigue
+
+| Entrega | Contenido | Documento |
+|---|---|---|
+| 2 | `Sesion`, `IniciarSesion`, `CerrarSesion`, `LimiteDeIntentos` | `docs/55` |
+| 3 | Cambio de contraseña, cambio de correo, baja | `docs/50` §3.2 (el dominio ya lo tiene) |
+| 4 | Adaptadores: JPA + Flyway (tablas de `docs/39`) y REST | `docs/40` §2 |
