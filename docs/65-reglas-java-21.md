@@ -152,7 +152,7 @@ if (causa instanceof SQLException sql && "23505".equals(sql.getSQLState())) { �
 | Regla | Qué busca |
 |---|---|
 | R1 | `switch` clásico (`case X:` con dos puntos) |
-| R2 | `.get(0)`, `.get(1)`, `.get(size() - 1)` |
+| R2 | `.get(0)`, `.get(size() - 1)` — **no** `.get(1)`: en Java 21 no tiene sustituto |
 | R3 | `Collectors.toList()` |
 | R4 | Concatenación multilínea de cadenas (`^\s*\+ "`) |
 | R5 | `Optional.get()` sin comprobar |
@@ -163,11 +163,11 @@ Se corre junto con `check-arquitectura.sh` en `test-todo.sh`.
 
 ## 9. Deuda conocida (medida con el verificador, 06-12-2026)
 
-`./scripts/check-java21.sh` → **59 violaciones**. No son bugs: es Java 8 escrito por costumbre.
+`./scripts/check-java21.sh` → **56 violaciones**. No son bugs: es Java 8 escrito por costumbre.
 
 | Regla | Cuántas | Dónde |
 |---|---|---|
-| **R2** `.get(0)` → `getFirst()` | **19** | casi todas en **pruebas** (`SolicitarCodigoTest`, `UsuarioEventosTest`, `RegistrarUsuarioTest`) |
+| **R2** `.get(0)` → `getFirst()` | **16** | casi todas en **pruebas** (`SolicitarCodigoTest`, `UsuarioEventosTest`, `RegistrarUsuarioTest`) |
 | **R4** concatenación → text block | **38** | **29 en pruebas** + **9 en producción** (`RepositorioCodigosJpa` 4, `ServicioHashArgon2id` 3, `RepositorioSesionesJpa` 1, `CodigoAcceso` 1) |
 | **R5** `Optional.get()` | **2** | producción: `SolicitarCodigo.java:104`, `IniciarSesion.java:106` (los dos **ya comprobados** con `isEmpty()`: no es bug, pero se moderniza a `orElseThrow`) |
 

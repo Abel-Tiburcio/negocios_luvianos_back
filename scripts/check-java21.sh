@@ -33,9 +33,10 @@ echo "=============================================="
 informe R1 "switch clásico (usa -> y patrones)" \
   bash -c "grep -rnE '^[[:space:]]*case .+:[[:space:]]*$' --include='*.java' '$SRC'"
 
-# R2: acceso por índice en vez de getFirst/getLast (Sequenced Collections, Java 21)
-informe R2 ".get(0)/.get(1)/.get(size()-1) → getFirst()/getLast()" \
-  bash -c "grep -rnE '\.get\((0|1|size\(\)[[:space:]]*-[[:space:]]*1)\)' --include='*.java' '$SRC'"
+# R2: .get(0) y .get(size()-1) → getFirst()/getLast() (Sequenced Collections, Java 21).
+#     OJO: .get(1) NO se marca: en Java 21 no hay sustituto para el índice 1.
+informe R2 ".get(0)/.get(size()-1) → getFirst()/getLast()" \
+  bash -c "grep -rnE '\.get\((0|size\(\)[[:space:]]*-[[:space:]]*1)\)' --include='*.java' '$SRC'"
 
 # R3: Collectors.toList() → .toList()
 informe R3 "Collectors.toList() → .toList()" \
