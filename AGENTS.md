@@ -31,6 +31,14 @@ y no quedó claro dónde vive cada quién. Reglas para todas las explicaciones y
 Corolario: el agente que escribe nunca se autoproclama terminado, y el que revisa nunca aprueba sin
 evidencia.
 
+## Interfaces primero (decisión 173)
+
+- **Todo lo nuevo que el núcleo necesita o expone nace como interfaz**: puerto en `application/port/` y la clase
+  la implementa. Aplica a casos de uso nuevos, servicios y adaptadores de salida.
+- **Exentos**: DTO (`record`), entidades `*Jpa`, mapeadores, controladores, configuración, arranque y excepciones.
+- Un hook (`interfaces-primero.py`) **bloquea** crear una clase concreta en zona exigida sin implementar un puerto.
+- Los casos de uso **existentes** se quedan como están (decisión 172): son clases concretas con un `ejecutar`.
+
 ## Secretos y datos sensibles (regla dura, `docs/60`)
 
 - **Ningún secreto entra al repositorio**: ni contraseñas, ni API keys, ni llaves. Van en `.env` (ignorado) o
