@@ -1,8 +1,8 @@
 {
-  "veredicto": "APROBADO — 6a: esqueleto REST, RFC 7807 con errores del framework, traza, CORS, salud (233 nucleo + 61 persistencia + 49 API)",
-  "fecha": "2026-12-06T05:06:47Z",
-  "commit": "21cc778",
-  "huella_codigo": "a8cfdbdb79c20c9ee7e40af2f46feb1d51f7ba97b05591caf2e3e945917cb9f8",
-  "archivos_revisados": 167,
+  "veredicto": "APROBADO — 6b: POST /v1/usuarios y /v1/codigos con Argon2id y neutralidad (233 nucleo + 61 persistencia + 63 API)",
+  "fecha": "2026-12-06T05:23:45Z",
+  "commit": "3a04b04",
+  "huella_codigo": "ed8e303be4dfc9be2f3c05129740886075a9ffcbda6d2ceaf91f49cbe310f77a",
+  "archivos_revisados": 184,
   "alcance": "services/"
 }

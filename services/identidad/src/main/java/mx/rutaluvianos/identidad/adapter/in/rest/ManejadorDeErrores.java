@@ -13,10 +13,14 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpMediaTypeNotAcceptableException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -80,6 +84,10 @@ public class ManejadorDeErrores {
     private static final String DETALLE_RUTA = "Esa dirección no existe";
     private static final String DETALLE_METODO = "Ese método no se permite en esta dirección";
     private static final String DETALLE_FORMATO = "No podemos responder en el formato que pediste";
+    private static final String DETALLE_FORMATO_ENVIADO =
+            "No podemos aceptar ese formato de contenido";
+    private static final String DETALLE_CUERPO_GRANDE =
+            "El contenido enviado es demasiado grande";
     private static final String DETALLE_PETICION =
             "Revisa los datos enviados: falta algo o está mal escrito";
 
@@ -106,6 +114,8 @@ public class ManejadorDeErrores {
             Map.entry("RUTA_NO_ENCONTRADA", "La dirección no existe"),
             Map.entry("METODO_NO_PERMITIDO", "Ese método no se permite"),
             Map.entry("FORMATO_NO_ACEPTABLE", "No podemos responder en ese formato"),
+            Map.entry("FORMATO_NO_SOPORTADO", "No podemos aceptar ese formato"),
+            Map.entry("CUERPO_DEMASIADO_GRANDE", "El contenido es demasiado grande"),
             Map.entry("PETICION_INVALIDA", "La petición no es válida"),
             Map.entry("ERROR_INTERNO", "Algo salió mal"));
 
@@ -182,6 +192,39 @@ public class ManejadorDeErrores {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Problema> cuerpoInvalido(MethodArgumentNotValidException error) {
         return errorDelFramework(HttpStatus.BAD_REQUEST, "PETICION_INVALIDA", DETALLE_PETICION);
+    }
+
+    /**
+     * Parámetro obligatorio ausente o con un tipo que no se puede convertir: 400 (decisión 165).
+     *
+     * <p>Es una petición mal formada, no un fallo del servicio; el mensaje de Spring —que incluye
+     * el nombre del parámetro y la clase del tipo esperado— se queda en el registro. El cliente
+     * recibe el texto fijo y la traza.</p>
+     */
+    @ExceptionHandler({MissingServletRequestParameterException.class,
+            MethodArgumentTypeMismatchException.class})
+    public ResponseEntity<Problema> parametroInvalido(Exception error) {
+        return errorDelFramework(HttpStatus.BAD_REQUEST, "PETICION_INVALIDA", DETALLE_PETICION);
+    }
+
+    /**
+     * {@code Content-Type} no soportado en un POST: 415 (decisión 165, RFC 9110 §15.5.16).
+     * Sin detalle técnico: no se dice qué convertidores tiene el servidor.
+     */
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<Problema> formatoNoSoportado(HttpMediaTypeNotSupportedException error) {
+        return errorDelFramework(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "FORMATO_NO_SOPORTADO",
+                DETALLE_FORMATO_ENVIADO);
+    }
+
+    /**
+     * Cuerpo mayor al límite configurado: 413 (decisión 165). Va con texto fijo, sin tamaños ni
+     * nombres de archivo; el detalle real queda en el registro con la traza.
+     */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<Problema> cuerpoDemasiadoGrande(MaxUploadSizeExceededException error) {
+        return errorDelFramework(HttpStatus.PAYLOAD_TOO_LARGE, "CUERPO_DEMASIADO_GRANDE",
+                DETALLE_CUERPO_GRANDE);
     }
 
     /** Cualquier otra excepción: 500 con texto fijo y alerta. La pila va solo al registro. */

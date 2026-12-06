@@ -265,3 +265,34 @@ revertir:
 | `suspension_en` | Se perdería el castigo del admin (el adaptador no puede distinguir "reactivar" de "copia vieja") |
 
 Con `@Version`, la escritura obsoleta **falla** en vez de adivinar.
+
+---
+
+## 11. Transacciones: quién las abre (decisión 167)
+
+**Lo que encontró el revisor en 6b:** registrar una cuenta escribe **dos veces** (el usuario y su código), y cada
+`guardar` abre **su propia** transacción. Si el segundo falla, la cuenta queda creada **sin código**, el cliente
+recibe un 500, y al reintentar recibe un **409** ("ese correo ya tiene cuenta") sin poder activarla.
+
+### La regla
+
+| Capa | Puede abrir transacciones |
+|---|---|
+| `domain/` | **No** (no sabe que existe una base) |
+| `application/` | **Solo** a través de un **puerto** (`Transaccion`), nunca con `@Transactional` |
+| `adapter/` | **Sí**: es donde vive Spring |
+
+### El puerto `Transaccion`
+
+```java
+public interface Transaccion {
+    <T> T ejecutar(Supplier<T> trabajo);   // todo o nada
+}
+```
+
+- El **adaptador** lo implementa con `TransactionTemplate` de Spring (una sola transacción real).
+- El caso de uso lo envuelve: si algo falla **dentro**, no queda nada a medias.
+- El núcleo sigue sin Spring y las pruebas pueden usar una implementación que solo ejecuta (sin base).
+
+**Dónde se usa:** en todo caso de uso que escriba **más de una cosa** (`RegistrarUsuario` hoy; pedidos y pagos
+más adelante).

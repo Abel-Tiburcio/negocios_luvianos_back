@@ -11,10 +11,10 @@ package mx.rutaluvianos.identidad.application.dto;
  * <p>Vive aqui, junto a los DTO, porque es una decision de lo que se imprime, no una regla de
  * negocio: el dominio no sabe de logs.</p>
  */
-final class Enmascarador {
+public final class Enmascarador {
 
     /** Lo que se imprime en lugar de un dato que no se puede enmascarar sin revelarlo. */
-    static final String OCULTO = "(oculto)";
+    public static final String OCULTO = "(oculto)";
 
     /** Debajo de esto, "dos primeros + dos ultimos" se solaparia y mostraria el dato entero. */
     private static final int LARGO_MINIMO_TELEFONO = 6;
@@ -23,7 +23,7 @@ final class Enmascarador {
     }
 
     /** Correo: los dos primeros caracteres y el dominio, con el resto tapado. */
-    static String correo(String valor) {
+    public static String correo(String valor) {
         String limpio = limpio(valor);
         int arroba = limpio.indexOf('@');
         boolean unaSolaArroba = arroba == limpio.lastIndexOf('@');
@@ -34,7 +34,7 @@ final class Enmascarador {
     }
 
     /** Telefono: los dos primeros y los dos ultimos caracteres; el centro, tapado. */
-    static String telefono(String valor) {
+    public static String telefono(String valor) {
         String limpio = limpio(valor);
         if (limpio.length() < LARGO_MINIMO_TELEFONO) {
             return OCULTO;
@@ -58,7 +58,7 @@ final class Enmascarador {
     }
 
     /** El identificador de una solicitud es correo o telefono: la arroba decide cual de los dos. */
-    static String identificador(String valor) {
+    public static String identificador(String valor) {
         return limpio(valor).contains("@") ? correo(valor) : telefono(valor);
     }
 

@@ -140,6 +140,68 @@ class ErroresDelFrameworkTest {
     }
 
     @Test
+    @DisplayName("un parámetro obligatorio ausente es 400 PETICION_INVALIDA (decisión 165)")
+    void parametroAusenteEs400() throws Exception {
+        mvc.perform(get("/prueba/numero"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.codigo").value("PETICION_INVALIDA"))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.traza").value(matchesPattern("[0-9a-f]{8}")))
+                .andExpect(content().string(not(containsString("MissingServletRequestParameter"))))
+                .andExpect(content().string(not(containsString("valor"))));
+    }
+
+    @Test
+    @DisplayName("un parámetro con tipo inválido es 400 PETICION_INVALIDA (decisión 165)")
+    void parametroDeTipoInvalidoEs400() throws Exception {
+        mvc.perform(get("/prueba/numero").param("valor", "no-es-un-numero"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.codigo").value("PETICION_INVALIDA"))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.traza").value(matchesPattern("[0-9a-f]{8}")))
+                .andExpect(content().string(not(containsString("MethodArgumentTypeMismatch"))))
+                .andExpect(content().string(not(containsString("Integer"))));
+    }
+
+    @Test
+    @DisplayName("un Content-Type no soportado es 415 FORMATO_NO_SOPORTADO (decisión 165)")
+    void formatoNoSoportadoEs415() throws Exception {
+        mvc.perform(post("/prueba/cuerpo")
+                        .contentType(MediaType.TEXT_PLAIN)
+                        .content("nombre=Ana"))
+                .andExpect(status().isUnsupportedMediaType())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type")
+                        .value("https://rutaluvianos.com/errores/formato-no-soportado"))
+                .andExpect(jsonPath("$.title").value("No podemos aceptar ese formato"))
+                .andExpect(jsonPath("$.status").value(415))
+                .andExpect(jsonPath("$.codigo").value("FORMATO_NO_SOPORTADO"))
+                .andExpect(jsonPath("$.detail").value("No podemos aceptar ese formato de contenido"))
+                .andExpect(jsonPath("$.traza").value(matchesPattern("[0-9a-f]{8}")))
+                .andExpect(content().string(not(containsString("MediaType"))))
+                .andExpect(content().string(not(containsString("HttpMediaTypeNotSupported"))));
+    }
+
+    @Test
+    @DisplayName("un cuerpo demasiado grande es 413 CUERPO_DEMASIADO_GRANDE (decisión 165)")
+    void cuerpoDemasiadoGrandeEs413() throws Exception {
+        mvc.perform(get("/prueba/cuerpo-grande"))
+                .andExpect(status().isPayloadTooLarge())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type")
+                        .value("https://rutaluvianos.com/errores/cuerpo-demasiado-grande"))
+                .andExpect(jsonPath("$.title").value("El contenido es demasiado grande"))
+                .andExpect(jsonPath("$.status").value(413))
+                .andExpect(jsonPath("$.codigo").value("CUERPO_DEMASIADO_GRANDE"))
+                .andExpect(jsonPath("$.detail").value("El contenido enviado es demasiado grande"))
+                .andExpect(jsonPath("$.traza").value(matchesPattern("[0-9a-f]{8}")))
+                .andExpect(content().string(not(containsString("1024"))))
+                .andExpect(content().string(not(containsString("MaxUploadSizeExceeded"))));
+    }
+
+    @Test
     @DisplayName("un 404 se registra como WARN, nunca como ERROR (no dispara alertas de 500)")
     void un404NoSeRegistraComoError() throws Exception {
         mvc.perform(get("/v1/no-existe"))

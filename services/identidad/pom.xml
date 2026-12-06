@@ -67,6 +67,15 @@
       <scope>runtime</scope>
     </dependency>
 
+    <!-- Argon2id para el adaptador ServicioHash (docs/50 §5, docs/10 §1 bis).
+         BouncyCastle es Java puro: no depende de bibliotecas nativas ni de la
+         plataforma donde corra el servicio. Solo lo usa adapter/out/seguridad. -->
+    <dependency>
+      <groupId>org.bouncycastle</groupId>
+      <artifactId>bcprov-jdk18on</artifactId>
+      <version>1.80</version>
+    </dependency>
+
     <!-- Pruebas: JUnit 5, AssertJ/Mockito de Spring Boot y PostgreSQL real. -->
     <dependency>
       <groupId>org.springframework.boot</groupId>

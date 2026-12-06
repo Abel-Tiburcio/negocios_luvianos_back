@@ -87,11 +87,13 @@ public final class RegistrarUsuario {
         Usuario usuario = Usuario.registrar(id, nombre, correo, telefono, contrasena,
                 contrasenaHash, solicitud.fechaNacimiento(), solicitud.aceptaMarketing(), ahora);
 
-        // 7. Codigo de verificacion del correo (24 h) guardado, sin el codigo en claro.
-        String codigoEnClaro = crearCodigoDeCorreo(id, ahora);
-
-        // 8. Se guarda antes de mandar el correo: si el envio falla, la cuenta ya existe.
+        // 7. Se guarda la cuenta antes de crear su codigo: el codigo tiene una llave foranea a
+        // usuario, asi que insertarlo primero viola la restriccion en PostgreSQL. Ademas deja
+        // la cuenta creada aunque el envio del correo falle (paso 9).
         usuarios.guardar(usuario);
+
+        // 8. Codigo de verificacion del correo (24 h) guardado, sin el codigo en claro.
+        String codigoEnClaro = crearCodigoDeCorreo(id, ahora);
 
         // 9. El codigo en claro solo viaja al enviador; nunca se persiste.
         enviador.enviarPorCorreo(correo, codigoEnClaro);

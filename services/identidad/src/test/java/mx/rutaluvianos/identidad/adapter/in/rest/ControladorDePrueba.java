@@ -7,7 +7,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -96,6 +98,21 @@ public class ControladorDePrueba {
     @PostMapping("/prueba/cuerpo")
     public Map<String, String> cuerpo(@Valid @RequestBody CuerpoDePrueba cuerpo) {
         return Map.of("estado", "ok");
+    }
+
+    /**
+     * Parámetro obligatorio con tipo: sirve para el 400 de la decisión 165 (ausente o no
+     * convertible), sin depender de ningún endpoint real.
+     */
+    @GetMapping("/prueba/numero")
+    public Map<String, String> numero(@RequestParam("valor") int valor) {
+        return Map.of("valor", String.valueOf(valor));
+    }
+
+    /** Lanza el 413 que produce el servidor cuando el cuerpo pasa del límite. */
+    @GetMapping("/prueba/cuerpo-grande")
+    public void cuerpoGrande() {
+        throw new MaxUploadSizeExceededException(1024);
     }
 
     /** Cuerpo mínimo de prueba: el nombre no puede venir vacío. */

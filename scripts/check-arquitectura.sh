@@ -6,6 +6,16 @@ cd "$(dirname "$0")/.."
 SRC=services/identidad/src/main/java/mx/rutaluvianos/identidad
 fallos=0
 
+# Decisión 166: sin el árbol, las reglas de abajo se cumplen "por vacío" y el
+# script antes decía "arquitectura respetada" sobre un directorio que no existe.
+# Se comprueba primero lo que el script dice vigilar.
+if [ ! -d "$SRC/domain" ]; then
+  echo "ERROR: no existe $SRC/domain." >&2
+  echo "       El verificador no puede aprobar una arquitectura que no encontró;" >&2
+  echo "       revisa que estás en el repo y que la ruta de las fuentes es la correcta." >&2
+  exit 1
+fi
+
 echo "== 1) domain NO puede importar application ni adapter =="
 if grep -rn "import mx.rutaluvianos.identidad.\(application\|adapter\)" "$SRC/domain" 2>/dev/null; then
   echo "  ✗ el dominio mira hacia afuera"; fallos=$((fallos+1))
