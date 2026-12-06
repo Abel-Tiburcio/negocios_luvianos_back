@@ -1,4 +1,4 @@
-package mx.rutaluvianos.identidad.domain;
+package mx.rutaluvianos.identidad.domain.error;
 
 /** El correo no tiene un formato valido. */
 public class CorreoInvalido extends ErrorDominio {

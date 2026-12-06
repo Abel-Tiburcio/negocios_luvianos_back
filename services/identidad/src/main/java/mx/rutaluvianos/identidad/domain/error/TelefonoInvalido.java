@@ -1,4 +1,4 @@
-package mx.rutaluvianos.identidad.domain;
+package mx.rutaluvianos.identidad.domain.error;
 
 /** El telefono no tiene 10 digitos nacionales. */
 public class TelefonoInvalido extends ErrorDominio {

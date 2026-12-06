@@ -1,4 +1,4 @@
-package mx.rutaluvianos.identidad.domain;
+package mx.rutaluvianos.identidad.domain.error;
 
 /** Las acciones de suspension y baja exigen motivo. */
 public class MotivoRequerido extends ErrorDominio {

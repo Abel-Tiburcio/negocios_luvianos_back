@@ -1,4 +1,4 @@
-package mx.rutaluvianos.identidad.domain;
+package mx.rutaluvianos.identidad.domain.error;
 
 /** La fecha de nacimiento no puede estar en el futuro. */
 public class FechaNacimientoInvalida extends ErrorDominio {

@@ -1,5 +1,6 @@
 package mx.rutaluvianos.identidad.domain;
 
+import mx.rutaluvianos.identidad.domain.error.CorreoInvalido;
 import java.util.Locale;
 import java.util.regex.Pattern;
 

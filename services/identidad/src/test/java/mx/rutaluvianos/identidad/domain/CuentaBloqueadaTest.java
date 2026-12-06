@@ -10,6 +10,9 @@ import org.junit.jupiter.api.Test;
 
 import mx.rutaluvianos.identidad.domain.evento.UsuarioBloqueado;
 
+import mx.rutaluvianos.identidad.domain.error.CuentaBloqueada;
+import mx.rutaluvianos.identidad.domain.error.ErrorDominio;
+
 class CuentaBloqueadaTest {
 
     @Test
@@ -18,7 +21,7 @@ class CuentaBloqueadaTest {
         assertAll(
                 () -> assertTrue(ErrorDominio.class.isAssignableFrom(CuentaBloqueada.class)),
                 () -> assertEquals("CuentaBloqueada", CuentaBloqueada.class.getSimpleName()),
-                () -> assertEquals("mx.rutaluvianos.identidad.domain",
+                () -> assertEquals("mx.rutaluvianos.identidad.domain.error",
                         CuentaBloqueada.class.getPackageName()),
                 () -> assertEquals("UsuarioBloqueado", UsuarioBloqueado.class.getSimpleName()),
                 () -> assertEquals("mx.rutaluvianos.identidad.domain.evento",

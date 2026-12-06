@@ -122,6 +122,31 @@ envios-articulos/                      ← carpeta del proyecto (ya existe)
 **Regla de oro:** el dominio **no** conoce la base de datos. Si una regla necesita saber si un correo ya
 existe, se la pide a un puerto (`RepositorioUsuarios`) y el adaptador lo resuelve.
 
+### 1.3 ter. Dónde va cada cosa dentro de `domain/`
+
+Pregunta del dueño (05-12-2026): *"¿por qué en dominio tienes excepciones juntas con el dominio?"*
+
+**Sí van ahí, y es correcto** — pero en su propia carpeta:
+
+| Carpeta | Qué contiene | Por qué ahí |
+|---|---|---|
+| `domain/` | `Usuario` y los objetos de valor (`Correo`, `Telefono`, `Dinero`…) | Son las reglas del negocio |
+| `domain/error/` | `ErrorDominio` + 15 excepciones (`CorreoInvalido`, `TransicionInvalida`…) | Una excepción de negocio **es** una regla: "esto no se permite" |
+| `domain/evento/` | Los 6 eventos (`UsuarioRegistrado`, `UsuarioBloqueado`…) | Avisos de algo que ya pasó |
+| `application/port/` | Interfaces (`RepositorioUsuarios`, `ServicioHash`…) | Promesas; el dominio no sabe con qué se cumplen |
+| `adapter/` *(aún no existe)* | REST, JPA, correo, reloj real | Tecnología concreta |
+
+**La regla de dependencia (quién puede mirar a quién):**
+
+```
+adapter  ──►  application  ──►  domain
+   (sí puede mirar hacia adentro)     (NO mira hacia afuera, nunca)
+```
+
+**Lo que NO va en `domain/error/`:** errores técnicos (se cayó la base, se venció el tiempo de red, un JSON
+mal formado). Esos viven en los adaptadores. Y el dominio **nunca** sabe qué es un código HTTP: la traducción
+de `CorreoInvalido` a un `400` la hace el adaptador REST.
+
 ### 1.3 bis. Por qué el dominio **no** tiene setters (y los DTOs sí)
 
 Pregunta del dueño (05-12-2026): *"¿por qué una clase del dominio no tiene setters ni getters? ¿eso es

@@ -1,5 +1,6 @@
 package mx.rutaluvianos.identidad.domain;
 
+import mx.rutaluvianos.identidad.domain.error.MontoInvalido;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Objects;

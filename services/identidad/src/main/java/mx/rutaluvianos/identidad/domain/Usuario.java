@@ -1,5 +1,18 @@
 package mx.rutaluvianos.identidad.domain;
 
+import mx.rutaluvianos.identidad.domain.error.CalificacionInvalida;
+import mx.rutaluvianos.identidad.domain.error.ContrasenaDebil;
+import mx.rutaluvianos.identidad.domain.error.CorreoInvalido;
+import mx.rutaluvianos.identidad.domain.error.CuentaBloqueada;
+import mx.rutaluvianos.identidad.domain.error.FechaNacimientoInvalida;
+import mx.rutaluvianos.identidad.domain.error.FechaNacimientoRequerida;
+import mx.rutaluvianos.identidad.domain.error.HashInvalido;
+import mx.rutaluvianos.identidad.domain.error.MontoInvalido;
+import mx.rutaluvianos.identidad.domain.error.MotivoRequerido;
+import mx.rutaluvianos.identidad.domain.error.NombreInvalido;
+import mx.rutaluvianos.identidad.domain.error.TelefonoInvalido;
+import mx.rutaluvianos.identidad.domain.error.TransicionInvalida;
+import mx.rutaluvianos.identidad.domain.error.UsuarioNoActivo;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;

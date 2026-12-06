@@ -1,4 +1,4 @@
-package mx.rutaluvianos.identidad.domain;
+package mx.rutaluvianos.identidad.domain.error;
 
 /** El correo ya tiene cuenta (se responde con mensaje generico). */
 public class CorreoYaRegistrado extends ErrorDominio {

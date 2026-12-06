@@ -16,6 +16,14 @@ import org.junit.jupiter.api.Test;
 
 import mx.rutaluvianos.identidad.domain.evento.UsuarioRegistrado;
 
+import mx.rutaluvianos.identidad.domain.error.ContrasenaDebil;
+import mx.rutaluvianos.identidad.domain.error.CorreoInvalido;
+import mx.rutaluvianos.identidad.domain.error.ErrorDominio;
+import mx.rutaluvianos.identidad.domain.error.FechaNacimientoInvalida;
+import mx.rutaluvianos.identidad.domain.error.HashInvalido;
+import mx.rutaluvianos.identidad.domain.error.NombreInvalido;
+import mx.rutaluvianos.identidad.domain.error.TelefonoInvalido;
+
 class UsuarioRegistroTest {
 
     private static final Instant AHORA = UsuarioDePrueba.REGISTRO;

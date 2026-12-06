@@ -9,6 +9,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import mx.rutaluvianos.identidad.domain.error.ContrasenaDebil;
+
 class ContrasenaTest {
 
     @Test

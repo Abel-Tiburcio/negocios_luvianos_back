@@ -14,6 +14,9 @@ import java.time.LocalDate;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import mx.rutaluvianos.identidad.domain.error.HashInvalido;
+import mx.rutaluvianos.identidad.domain.error.TransicionInvalida;
+
 class UsuarioReconstruccionTest {
 
     private static final Instant CREADO = UsuarioDePrueba.REGISTRO;

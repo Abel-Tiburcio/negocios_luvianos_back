@@ -1,4 +1,4 @@
-package mx.rutaluvianos.identidad.domain;
+package mx.rutaluvianos.identidad.domain.error;
 
 /** Un monto de dinero llego fuera de rango. */
 public class MontoInvalido extends ErrorDominio {

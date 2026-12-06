@@ -17,6 +17,9 @@ import org.junit.jupiter.api.Test;
 
 import mx.rutaluvianos.identidad.domain.evento.UsuarioDadoDeBaja;
 
+import mx.rutaluvianos.identidad.domain.error.MotivoRequerido;
+import mx.rutaluvianos.identidad.domain.error.TransicionInvalida;
+
 class UsuarioBajaTest {
 
     private static final Instant AHORA = UsuarioDePrueba.REGISTRO;

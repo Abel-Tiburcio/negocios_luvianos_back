@@ -1,4 +1,4 @@
-package mx.rutaluvianos.identidad.domain;
+package mx.rutaluvianos.identidad.domain.error;
 
 /**
  * La cuenta esta bloqueada: no puede iniciar sesion, ni con codigo por correo (invariante 7 de

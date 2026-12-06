@@ -12,6 +12,9 @@ import java.time.ZoneOffset;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import mx.rutaluvianos.identidad.domain.error.ErrorDominio;
+import mx.rutaluvianos.identidad.domain.error.FechaNacimientoInvalida;
+
 class UsuarioFechaNacimientoTest {
 
     private static final Instant AHORA = UsuarioDePrueba.REGISTRO;

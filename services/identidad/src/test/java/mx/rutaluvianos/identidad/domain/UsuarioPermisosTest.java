@@ -12,6 +12,8 @@ import java.time.LocalDate;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import mx.rutaluvianos.identidad.domain.error.FechaNacimientoRequerida;
+
 class UsuarioPermisosTest {
 
     private static final Instant AHORA = UsuarioDePrueba.REGISTRO;

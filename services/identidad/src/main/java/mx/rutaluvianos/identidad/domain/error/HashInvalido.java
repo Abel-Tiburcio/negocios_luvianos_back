@@ -1,4 +1,4 @@
-package mx.rutaluvianos.identidad.domain;
+package mx.rutaluvianos.identidad.domain.error;
 
 /** La contrasena debe guardarse siempre cifrada. */
 public class HashInvalido extends ErrorDominio {

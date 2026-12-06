@@ -13,6 +13,10 @@ import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import mx.rutaluvianos.identidad.domain.error.CalificacionInvalida;
+import mx.rutaluvianos.identidad.domain.error.ErrorDominio;
+import mx.rutaluvianos.identidad.domain.error.MontoInvalido;
+
 class UsuarioNivelConfianzaTest {
 
     private static final Instant AHORA = UsuarioDePrueba.REGISTRO;

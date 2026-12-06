@@ -13,6 +13,10 @@ import org.junit.jupiter.api.Test;
 
 import mx.rutaluvianos.identidad.domain.evento.CorreoVerificado;
 
+import mx.rutaluvianos.identidad.domain.error.CorreoInvalido;
+import mx.rutaluvianos.identidad.domain.error.HashInvalido;
+import mx.rutaluvianos.identidad.domain.error.TransicionInvalida;
+
 class UsuarioCorreoYContrasenaTest {
 
     private static final Instant AHORA = UsuarioDePrueba.REGISTRO;

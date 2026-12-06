@@ -13,6 +13,9 @@ import org.junit.jupiter.api.Test;
 import mx.rutaluvianos.identidad.domain.evento.CorreoVerificado;
 import mx.rutaluvianos.identidad.domain.evento.TelefonoConfirmado;
 
+import mx.rutaluvianos.identidad.domain.error.TransicionInvalida;
+import mx.rutaluvianos.identidad.domain.error.UsuarioNoActivo;
+
 class UsuarioVerificacionTest {
 
     private static final Instant AHORA = UsuarioDePrueba.REGISTRO;

@@ -1,4 +1,4 @@
-package mx.rutaluvianos.identidad.domain;
+package mx.rutaluvianos.identidad.domain.error;
 
 /** El telefono ya tiene una cuenta. */
 public class TelefonoYaRegistrado extends ErrorDominio {

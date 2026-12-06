@@ -1,4 +1,4 @@
-package mx.rutaluvianos.identidad.domain;
+package mx.rutaluvianos.identidad.domain.error;
 
 /** La cuenta todavia no puede operar porque falta verificacion. */
 public class UsuarioNoActivo extends ErrorDominio {

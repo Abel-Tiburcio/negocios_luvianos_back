@@ -1,4 +1,4 @@
-package mx.rutaluvianos.identidad.domain;
+package mx.rutaluvianos.identidad.domain.error;
 
 /** El cambio de estado pedido no esta permitido. */
 public class TransicionInvalida extends ErrorDominio {

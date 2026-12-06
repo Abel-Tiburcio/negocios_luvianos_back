@@ -1,4 +1,4 @@
-package mx.rutaluvianos.identidad.domain;
+package mx.rutaluvianos.identidad.domain.error;
 
 /**
  * Raiz de todos los errores de negocio del dominio de identidad.

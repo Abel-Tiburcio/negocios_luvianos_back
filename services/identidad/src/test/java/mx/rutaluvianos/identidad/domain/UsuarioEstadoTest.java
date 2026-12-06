@@ -14,6 +14,9 @@ import org.junit.jupiter.api.Test;
 import mx.rutaluvianos.identidad.domain.evento.UsuarioBloqueado;
 import mx.rutaluvianos.identidad.domain.evento.UsuarioSuspendido;
 
+import mx.rutaluvianos.identidad.domain.error.MotivoRequerido;
+import mx.rutaluvianos.identidad.domain.error.TransicionInvalida;
+
 class UsuarioEstadoTest {
 
     private static final Instant AHORA = UsuarioDePrueba.REGISTRO;

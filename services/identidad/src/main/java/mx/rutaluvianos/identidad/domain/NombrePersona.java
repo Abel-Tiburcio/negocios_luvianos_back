@@ -1,5 +1,6 @@
 package mx.rutaluvianos.identidad.domain;
 
+import mx.rutaluvianos.identidad.domain.error.NombreInvalido;
 import java.util.regex.Pattern;
 
 /**

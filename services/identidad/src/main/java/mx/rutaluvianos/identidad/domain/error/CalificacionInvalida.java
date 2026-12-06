@@ -1,4 +1,4 @@
-package mx.rutaluvianos.identidad.domain;
+package mx.rutaluvianos.identidad.domain.error;
 
 /** La calificacion interna va de 1 a 5. */
 public class CalificacionInvalida extends ErrorDominio {
