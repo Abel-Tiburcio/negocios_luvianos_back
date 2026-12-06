@@ -7,6 +7,9 @@
 > **Estado:** 📝 listo para empezar. Precios verificados el **05-12-2026** (siempre hay que confirmarlos en el
 > checkout: cambian y algunos dependen del tipo de cambio).
 
+> **¿Buscas el paso a paso con páginas y botones?** Está en **`docs/58-guia-de-registro-paso-a-paso.md`**.
+> Este documento explica **qué** y **cuánto**; el 58 explica **dónde se hace clic**.
+
 ---
 
 ## 1. La regla de oro: separa lo que solo puedes hacer tú
