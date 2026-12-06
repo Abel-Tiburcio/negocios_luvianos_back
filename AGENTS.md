@@ -31,6 +31,17 @@ y no quedó claro dónde vive cada quién. Reglas para todas las explicaciones y
 Corolario: el agente que escribe nunca se autoproclama terminado, y el que revisa nunca aprueba sin
 evidencia.
 
+## Acceso a datos: JPA primero, N+1 prohibido (decisiones 178/179)
+
+- **JPA primero:** `persist` / `merge` / `find` para el ciclo de vida; **JPQL** para consultas.
+- **SQL nativo solo** cuando el tipo de PostgreSQL no se expresa en JPQL (`citext`, `inet`, `timestamptz`), siempre
+  con `CAST(...)` y **con su prueba**.
+- **N+1:** toda relación nueva (`@OneToMany`/`@ManyToOne`) **trae su prueba que cuenta consultas**; una pantalla se
+  resuelve en **1–3 consultas**. Si la prueba cuenta 20, hay N+1.
+- **`open-in-view: false`** no se cambia. Nada de colecciones perezosas fuera de la transacción.
+- Prohibido `@Data`/`@ToString` de Lombok en entidades con relaciones.
+- Detalle y ejemplo de la prueba: `docs/64`.
+
 ## API: versión y contrato (decisión 176)
 
 - Todas las rutas nacen en **`/v1`**. La versión va **en la ruta**, no en una cabecera.
