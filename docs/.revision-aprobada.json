@@ -1,8 +1,8 @@
 {
-  "veredicto": "APROBADO — 6d: POST /v1/sesiones, DELETE /v1/sesiones/actual y GET /v1/usuarios/yo con FiltroDeToken; 402 pruebas, token solo como SHA-256, sonda en vivo completa",
-  "fecha": "2026-12-06T23:33:09Z",
-  "commit": "be12469",
-  "huella_codigo": "832c9a4ff40bd5a70faeb043c4827816e22f96fec7e8a6a289c2cc19e535e0f3",
+  "veredicto": "APROBADO — 6d-bis: rutas publicas ignoran el Bearer viejo (el login ya no se bloquea); 405 pruebas (238+72+95), mutacion tumba exactamente 2",
+  "fecha": "2026-12-06T23:43:08Z",
+  "commit": "c60a240",
+  "huella_codigo": "94ad6ca4aad329815c82c05d71c65ca58ae804aeda9d2cc9b61894767ec8e65a",
   "archivos_revisados": 219,
   "alcance": "services/"
 }

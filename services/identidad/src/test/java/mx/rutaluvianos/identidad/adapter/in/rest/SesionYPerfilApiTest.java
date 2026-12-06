@@ -439,6 +439,64 @@ class SesionYPerfilApiTest {
     }
 
     // ------------------------------------------------------------------
+    // Rutas públicas con un Bearer viejo (hallazgo de la revisión de 6d)
+    // ------------------------------------------------------------------
+
+    @Test
+    @DisplayName("un token revocado en la cabecera no impide volver a entrar")
+    void tokenViejoNoImpideEntrar() throws Exception {
+        registrarYActivar();
+        String viejo = entrar();
+        mvc.perform(delete("/v1/sesiones/actual")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + viejo))
+                .andExpect(status().isNoContent());
+
+        // El cliente que guardó el token y lo manda en todas las llamadas debe poder re-entrar.
+        Map<String, Object> cuerpo = new LinkedHashMap<>();
+        cuerpo.put("correo", CORREO);
+        cuerpo.put("contrasena", CONTRASENA);
+        cuerpo.put("recordarme", false);
+        cuerpo.put("dispositivo", DISPOSITIVO);
+        mvc.perform(post("/v1/sesiones")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + viejo)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(cuerpo)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").isNotEmpty());
+    }
+
+    @Test
+    @DisplayName("un token revocado no impide pedir un código (ruta pública)")
+    void tokenViejoNoImpidePedirCodigo() throws Exception {
+        registrarYActivar();
+        String viejo = entrar();
+        mvc.perform(delete("/v1/sesiones/actual")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + viejo))
+                .andExpect(status().isNoContent());
+
+        mvc.perform(post("/v1/codigos")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + viejo)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"identificador\":\"" + CORREO + "\",\"tipo\":\"VERIFICAR_CORREO\"}"))
+                .andExpect(status().isAccepted());
+    }
+
+    @Test
+    @DisplayName("la ruta que exige sesión sigue rechazando el token revocado")
+    void rutaProtegidaSigueRechazandoElTokenViejo() throws Exception {
+        registrarYActivar();
+        String viejo = entrar();
+        mvc.perform(delete("/v1/sesiones/actual")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + viejo))
+                .andExpect(status().isNoContent());
+
+        mvc.perform(get("/v1/usuarios/yo")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + viejo))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.codigo").value("SESION_INVALIDA"));
+    }
+
+    // ------------------------------------------------------------------
     // Política de toString (PII)
     // ------------------------------------------------------------------
 

@@ -43,5 +43,15 @@ Primera versión publicable de `identidad` (`/v1`).
 - CORS restringido por configuración (nunca `*`)
 - Puertos de desarrollo: PostgreSQL `5423`, API `8070`
 
-### Pendiente para 1.1
-- `POST /v1/sesiones`, `DELETE /v1/sesiones/actual`, `GET /v1/usuarios/yo`
+## [API 1.1.0] — 2026-12-06
+
+### Añadido
+- `POST /v1/sesiones` — entrar; devuelve el token **una sola vez** (en la base solo su `SHA-256`)
+- `DELETE /v1/sesiones/actual` — salir; **204** idempotente, no cierra las demás sesiones
+- `GET  /v1/usuarios/yo` — perfil propio (14 campos, sin `contrasenaHash` ni datos internos)
+- `FiltroDeToken` — valida el `Bearer` y deja solo `usuarioId` y `sesionId` en la petición
+
+### Corregido
+- **Un token vencido o revocado ya no bloquea las rutas públicas**: antes, un cliente que mandaba su token
+  guardado en todas las llamadas recibía `401` al intentar **volver a entrar**. Ahora `POST /v1/sesiones`,
+  `POST /v1/codigos`, el registro, las verificaciones y la salud se resuelven sin mirar la cabecera

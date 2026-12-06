@@ -3,7 +3,7 @@
 > **Qué es:** la puerta por donde la app (web, móvil, bot) habla con el servidor. Los casos de uso ya existen y
 > están probados; aquí solo se **exponen** por HTTP.
 >
-> **Estado:** ✅ 6a–6d implementadas y probadas (402 pruebas verdes, 06-12-2026).
+> **Estado:** ✅ 6a–6d implementadas y probadas (405 pruebas verdes, 06-12-2026).
 
 ---
 
@@ -199,7 +199,7 @@ Igual que el anterior, con `telefono` en lugar de `correo`.
 
 - **401** con el **mismo** mensaje para correo inexistente y contraseña equivocada.
 - **403** si la cuenta está bloqueada.
-- **429** con `reintentarEnSegundos` si hubo 5 fallos (15 min) o 10 fallos (1 h + captcha).
+- **429** con `reintentarEnSegundos` si hubo 5 fallos (15 min) o 10 fallos (1 h). El captcha existe en el dominio pero **no se expone todavía** (decisión 185).
 - Límite por IP: **10 intentos por minuto**.
 
 **Campos de la respuesta (exactos):**
@@ -221,7 +221,7 @@ Igual que el anterior, con `telefono` en lugar de `correo`.
 | Cuenta bloqueada | **403** | `CUENTA_BLOQUEADA` |
 | Cuenta de baja | **401** | `CREDENCIALES_INVALIDAS` (igual que contraseña mala: no se revela que existió) |
 | 5 fallos en 15 min | **429** | `DEMASIADOS_INTENTOS` + `reintentarEnSegundos` |
-| 10 fallos en 24 h | **429** | `DEMASIADOS_INTENTOS` + captcha exigido |
+| 10 fallos en la ventana larga (**1 h**) | **429** | `DEMASIADOS_INTENTOS` + `reintentarEnSegundos` |
 | Correo o contraseña con formato inválido | **400** | `PETICION_INVALIDA` |
 
 ### 3.6 `DELETE /v1/sesiones/actual` — cerrar sesión
@@ -257,7 +257,11 @@ porque es su propia cuenta), estado, nivel de confianza y qué puede hacer.
 
 ### 3.6 bis Cómo valida el token el `FiltroDeToken`
 
-1. Lee `Authorization: Bearer <token>`; si no está, **no** corta (hay rutas públicas): deja pasar sin sesión.
+0. **Rutas públicas** (`POST /v1/usuarios`, `POST /v1/codigos`, las dos verificaciones,
+   `POST /v1/sesiones` y `GET /actuador/salud`) se resuelven **sin** mirar la cabecera, aunque llegue un
+   `Bearer` viejo. Si no, un token caducado guardado en el teléfono impediría **volver a entrar**.
+1. En el resto, lee `Authorization: Bearer <token>`; si no está, **no** corta: deja pasar sin sesión y el
+   endpoint que necesita sesión la exige después.
 2. Calcula el **`SHA-256`** del token y busca en `identidad.sesion` por `token_hash` (el token en claro **nunca**
    se guarda ni se busca).
 3. Rechaza con **401** si: no existe, está revocada (`revocada_en` no nulo) o venció (`expira_en` pasado).
@@ -336,7 +340,7 @@ contrato son obligatorias según `docs/40`.
 | **6d** | `POST /v1/sesiones`, `DELETE /v1/sesiones/actual`, `GET /v1/usuarios/yo` + `FiltroDeToken` | Se puede entrar, consultar el perfil y salir |
 
 **Estado de las entregas:** 6a ✅ · 6b ✅ · 6c ✅ · **6d ✅ (06-12-2026)**. La suite subió de
-**388 a 402 pruebas verdes** (238 núcleo + 72 persistencia + 92 API), **0 saltadas**. Las 12 pruebas
+**388 a 405 pruebas verdes** (238 núcleo + 72 persistencia + 95 API), **0 saltadas**. Las 12 pruebas
 de §9 y las 2 de la deuda 175 están implementadas en `SesionYPerfilApiTest` y
 `ConfiguracionDePuertosTest`.
 

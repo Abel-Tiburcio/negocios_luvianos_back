@@ -2,7 +2,9 @@ package mx.rutaluvianos.identidad.adapter.in.rest.seguridad;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -32,7 +34,9 @@ import mx.rutaluvianos.identidad.domain.error.SesionInvalida;
  * <p>Los cinco pasos del documento, en orden:</p>
  * <ol>
  *   <li>Si <strong>no</strong> viene cabecera, no corta: hay rutas publicas (registro, codigos,
- *       salud). El endpoint que necesita sesion la exige despues.</li>
+ *       salud). El endpoint que necesita sesion la exige despues. <strong>Una ruta publica se
+ *       resuelve igual aunque llegue un Bearer vencido</strong>: si no, un token viejo en el
+ *       telefono impediria volver a entrar (hallazgo de la revision de 6d).</li>
  *   <li>Calcula el <strong>SHA-256</strong> del valor y busca por {@code token_hash}; el valor en
  *       claro nunca se guarda ni se busca.</li>
  *   <li>Rechaza con <strong>401</strong> si no existe, si esta revocada o si vencio.</li>
@@ -63,6 +67,19 @@ public class FiltroDeToken extends OncePerRequestFilter {
     public static final String ATRIBUTO_SESION = "sesionId";
 
     private static final String RUTA_CIERRE = "/v1/sesiones/actual";
+
+    /**
+     * Rutas que se resuelven <strong>sin</strong> sesion. Si llegara un Bearer viejo (el que el
+     * cliente guardo y ya vencio), el filtro no debe cortarlas: si no, una persona con el token
+     * caducado no podria ni volver a entrar (hallazgo de la revision de 6d).
+     */
+    private static final Set<String> RUTAS_PUBLICAS = Set.of(
+            "POST /v1/usuarios",
+            "POST /v1/codigos",
+            "POST /v1/usuarios/correo/verificacion",
+            "POST /v1/usuarios/telefono/verificacion",
+            "POST /v1/sesiones",
+            "GET /actuador/salud");
     private static final String TIPO_BASE = "https://rutaluvianos.com/errores/";
     private static final String DETALLE = SesionInvalida.MENSAJE;
 
@@ -81,7 +98,9 @@ public class FiltroDeToken extends OncePerRequestFilter {
             FilterChain cadena) throws ServletException, IOException {
 
         // El preflight no lleva credencial: cortarlo aqui romperia todo CORS.
+        // Las rutas publicas tampoco: un Bearer viejo no puede impedir volver a entrar.
         if ("OPTIONS".equalsIgnoreCase(peticion.getMethod())
+                || esRutaPublica(peticion)
                 || esCierreDeSesion(peticion)) {
             cadena.doFilter(peticion, respuesta);
             return;
@@ -119,6 +138,13 @@ public class FiltroDeToken extends OncePerRequestFilter {
         peticion.setAttribute(ATRIBUTO_SESION, sesion.id());
         // No se toca expira_en: no hay sesion deslizante.
         cadena.doFilter(peticion, respuesta);
+    }
+
+    /** Metodo + ruta exactos: no basta la ruta, porque POST y GET a la misma ruta no son iguales. */
+    private static boolean esRutaPublica(HttpServletRequest peticion) {
+        String clave = "%s %s".formatted(
+                peticion.getMethod().toUpperCase(Locale.ROOT), peticion.getRequestURI());
+        return RUTAS_PUBLICAS.contains(clave);
     }
 
     /** El cierre lo resuelve su caso de uso, que es idempotente (docs/59 seccion 3.6). */

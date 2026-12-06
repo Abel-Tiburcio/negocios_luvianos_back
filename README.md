@@ -24,7 +24,7 @@ Dos caras del mismo sistema:
 |---|---|
 | Idea y requisitos | ✅ cerrados |
 | Documentación | ✅ **64 documentos** · decisiones numeradas en `docs/14` |
-| Microservicio `identidad` | ✅ dominio + casos de uso + PostgreSQL + API REST — **388 pruebas verdes** |
+| Microservicio `identidad` | ✅ dominio + casos de uso + PostgreSQL + API REST — **405 pruebas verdes** |
 | Otros servicios (catálogo, pedidos, envíos, pagos) | ⏳ pendientes |
 | Cuentas y conexiones (dominio, correo, pagos) | ⏳ ver `docs/58` (depende de trámites del dueño) |
 
