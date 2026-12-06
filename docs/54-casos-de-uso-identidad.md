@@ -419,6 +419,31 @@ Si algún día la pantalla necesita mostrar "te quedan 2 intentos", eso va **sol
 **Prueba obligatoria:** una cuenta con 2 envíos previos y un identificador inexistente deben devolver
 **exactamente el mismo objeto** (mismo `enviado`, mismo `canal`).
 
+### 6.9.9 ⚠️ Oráculo residual por los **errores** (decisión 136)
+
+El revisor encontró que, aunque la **respuesta** ya es idéntica, **los errores sí delatan**:
+
+| Situación | Hoy responde | ¿Delata que la cuenta existe? |
+|---|---|---|
+| Correo inexistente | neutro (`enviado: true`) | — |
+| Cuenta `BAJA` | neutro | — |
+| Cuenta **`BLOQUEADA`** | **`CuentaBloqueada`** | **Sí** |
+| Cuenta real que **agotó su cuota** (4.º envío) | **`DemasiadosEnvios`** | **Sí** (basta pedir 4 veces) |
+
+**Por qué importa:** con 4 peticiones a un correo cualquiera se sabe si está registrado y bloqueado. Es el
+mismo problema de §6.9.8, por otra puerta.
+
+| | Opción A — neutralidad estricta | Opción B — como está hoy |
+|---|---|---|
+| Qué hace | **Este endpoint nunca revela nada**: bloqueada y cuota agotada responden neutro (sin enviar) | Bloqueada dice "tu cuenta está bloqueada"; cuota agotada dice "espera" |
+| Ventaja | Cierra el oráculo del todo | La persona entiende por qué no le llega el código |
+| Desventaja | Quien está bloqueado **no se entera aquí** (se entera al intentar entrar, cuando ya probó su contraseña) | Cualquiera puede averiguar quién está registrado |
+
+**Recomendación: A.** En una pantalla **sin sesión** no se revela nada; las explicaciones se dan **cuando
+la persona ya demostró que es dueña de la cuenta** (al entrar con su contraseña o al verificar un código).
+
+**Decisión 136 — `[POR APROBAR]`.**
+
 ---
 
 ## 7. Pruebas de esta capa
@@ -433,7 +458,7 @@ Si algún día la pantalla necesita mostrar "te quedan 2 intentos", eso va **sol
 | `CodigoAcceso` | Vigencia por tipo · intentos · usado · `reconstruir` rechaza filas imposibles | ✅ |
 | `IniciarSesion` · `CerrarSesion` | Ver `docs/55` §9 | ⏳ entrega 2 |
 
-**Total hoy: 176 pruebas.** El detalle de la entrega 2 está en `docs/55`.
+**Total hoy: 178 pruebas.** El detalle de la entrega 2 está en `docs/55`.
 
 ## 8. Lo que sigue
 
