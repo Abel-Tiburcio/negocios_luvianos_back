@@ -54,12 +54,24 @@
 | `DemasiadosIntentos`, `DemasiadosEnvios` | **429** | `DEMASIADOS_INTENTOS` / `DEMASIADOS_ENVIOS` |
 | `TransicionInvalida`, `MotivoRequerido`, `HashInvalido` | **409** | `ESTADO_INVALIDO` |
 | **`ConcurrenciaEnConflicto`** | **409** | `DATOS_DESACTUALIZADOS` — el cliente **debe** releer y reintentar |
+| Ruta que no existe (`NoResourceFoundException`) | **404** | `RUTA_NO_ENCONTRADA` |
+| Método no permitido (`HttpRequestMethodNotSupportedException`) | **405** | `METODO_NO_PERMITIDO` (+ cabecera `Allow`) |
+| Formato de respuesta no aceptable (`HttpMediaTypeNotAcceptableException`) | **406** | `FORMATO_NO_ACEPTABLE` |
+| JSON mal formado o campo faltante (`HttpMessageNotReadableException`, `MethodArgumentNotValidException`) | **400** | `PETICION_INVALIDA` |
+| Parámetro obligatorio ausente o con tipo inválido (`MissingServletRequestParameterException`, `MethodArgumentTypeMismatchException`) | **400** | `PETICION_INVALIDA` |
+| `Content-Type` no soportado en un POST (`HttpMediaTypeNotSupportedException`) | **415** | `FORMATO_NO_SOPORTADO` |
+| Cuerpo demasiado grande (`MaxUploadSizeExceededException`) | **413** | `CUERPO_DEMASIADO_GRANDE` |
 | `IllegalArgumentException` (error de programación) | **500** | `ERROR_INTERNO` (**sin** detalle técnico al cliente) |
 | Cualquier otra excepción | **500** | `ERROR_INTERNO` + alerta |
 
 **Sobre `DATOS_DESACTUALIZADOS`:** significa "alguien cambió esto mientras lo tenías abierto". El cliente
 **tiene** que refrescar y reintentar; no se reintenta solo en el servidor, porque podría repetir una acción
 que la persona ya no quiere (decisión 159).
+
+**Regla de oro de los errores del framework (decisión 163):** el manejador genérico `Exception.class` **solo**
+atiende lo verdaderamente inesperado. Los errores que produce el propio servidor web (ruta inexistente, método
+equivocado, formato no aceptable, JSON inválido) tienen su **manejador específico** y su HTTP correcto. Si no,
+un escáner que pide `/wp-admin` genera un **500** y llena las alertas de falsos positivos.
 
 **Regla de oro del 500:** al cliente se le dice "algo salió mal, intenta de nuevo"; el detalle real va **solo** al
 registro del servidor, con la traza.

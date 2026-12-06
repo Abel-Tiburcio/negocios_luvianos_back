@@ -1,0 +1,45 @@
+# Configuración del servicio `identidad` (entrega 6a, docs/59).
+#
+# Nada de credenciales en el repo: todo sale de variables de entorno y los
+# valores por defecto son SOLO para desarrollo local (infra/ levanta PostgreSQL
+# en el 5433). En producción se fijan las variables.
+spring:
+  application:
+    name: identidad
+  datasource:
+    url: ${IDENTIDAD_DB_URL:jdbc:postgresql://localhost:5433/rutaluvianos}
+    username: ${IDENTIDAD_DB_USUARIO:rutaluvianos}
+    password: ${IDENTIDAD_DB_CONTRASENA:rutaluvianos_dev}
+    hikari:
+      maximum-pool-size: 10
+  jpa:
+    # El esquema lo manda Flyway. Hibernate SOLO valida: nunca crea ni cambia
+    # tablas (docs/56 §7). `update` y `create` están prohibidos en este repo.
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    schemas: identidad
+    default-schema: identidad
+    locations: classpath:db/migration
+
+server:
+  port: 8080
+  # Los mensajes de error los arma ManejadorDeErrores; el de Spring no debe filtrar nada.
+  error:
+    include-message: never
+    include-stacktrace: never
+
+rutaluvianos:
+  cors:
+    # Lista separada por comas. NUNCA "*": el servicio se niega a arrancar si lo ve.
+    origenes: ${IDENTIDAD_CORS_ORIGENES:http://localhost:4200,http://localhost:3000}
+
+logging:
+  pattern:
+    level: "%5p [traza:%X{traza:-sin-traza}]"

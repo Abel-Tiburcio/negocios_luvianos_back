@@ -32,7 +32,8 @@ public class IntentoLoginJpa {
     @Column(name = "id", nullable = false)
     private UUID id;
 
-    @Column(name = "correo", nullable = false)
+    /** {@code citext} en la migración V1: validar exige declarar el tipo real. */
+    @Column(name = "correo", nullable = false, columnDefinition = "citext")
     private String correo;
 
     /** {@code inet} opcional: si la peticion no trae origen, se cuenta solo por correo. */

@@ -19,12 +19,12 @@ MAIN_COUNT=$(find "$MAIN" -name '*.java' -not -path '*/adapter/*' 2>/dev/null | 
 [ "$MAIN_COUNT" -gt 0 ] || { echo "No hay fuentes en $MAIN"; exit 1; }
 find "$MAIN" -name '*.java' -not -path '*/adapter/*' -print0 | xargs -0 javac -Xlint:all -d "$OUT"
 
-# Las pruebas de persistencia viven en src/test/java/.../persistencia y se
-# corren con Maven + Testcontainers (scripts/test-persistencia.sh), no con el
-# javac pelado: necesitan Spring, Flyway y PostgreSQL. Aquí solo va el núcleo.
-TEST_COUNT=$(find "$TEST" -name '*.java' -not -path '*/persistencia/*' 2>/dev/null | wc -l | tr -d ' ')
+# Las pruebas de persistencia (src/test/.../persistencia) y las de la API
+# (src/test/.../adapter/in/rest) se corren con Maven, no con javac pelado:
+# necesitan Spring, Testcontainers o MockMvc. Aquí solo va el núcleo Java puro.
+TEST_COUNT=$(find "$TEST" -name '*.java' -not -path '*/persistencia/*' -not -path '*/adapter/*' 2>/dev/null | wc -l | tr -d ' ')
 if [ "$TEST_COUNT" -gt 0 ]; then
-  find "$TEST" -name '*.java' -not -path '*/persistencia/*' -print0 | xargs -0 javac -Xlint:all -cp "$OUT:$JAR" -d "$OUT"
+  find "$TEST" -name '*.java' -not -path '*/persistencia/*' -not -path '*/adapter/*' -print0 | xargs -0 javac -Xlint:all -cp "$OUT:$JAR" -d "$OUT"
   java -jar "$JAR" execute --class-path "$OUT" --scan-class-path --details=tree --disable-banner --fail-if-no-tests
 else
   echo "Sin pruebas; solo se compiló el dominio."

@@ -43,4 +43,10 @@ else echo "  ✓ las entidades JPA viven solo en el adaptador"; fi
 # que Spring/JPA no entren a domain/ ni application/ lo vigilan las reglas 3 y 6.
 
 echo
-[ "$fallos" -eq 0 ] && echo "RESULTADO: arquitectura respetada ✅" || echo "RESULTADO: $fallos violacion(es) ❌"
+if [ "$fallos" -eq 0 ]; then
+  echo "RESULTADO: arquitectura respetada ✅"
+  exit 0
+else
+  echo "RESULTADO: $fallos violacion(es) ❌"
+  exit 1
+fi

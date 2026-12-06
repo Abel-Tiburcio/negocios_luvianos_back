@@ -1,8 +1,8 @@
 {
-  "veredicto": "APROBADO — entrega 5d: bloqueo optimista con @Version y migracion V2 (233 nucleo + 61 persistencia)",
-  "fecha": "2026-12-06T04:43:01Z",
-  "commit": "6632d60",
-  "huella_codigo": "59e86e0f76d9a4e6117ed784f1472434552d7f58f69dccc869510c519764c262",
-  "archivos_revisados": 149,
+  "veredicto": "APROBADO — 6a: esqueleto REST, RFC 7807 con errores del framework, traza, CORS, salud (233 nucleo + 61 persistencia + 49 API)",
+  "fecha": "2026-12-06T05:06:47Z",
+  "commit": "21cc778",
+  "huella_codigo": "a8cfdbdb79c20c9ee7e40af2f46feb1d51f7ba97b05591caf2e3e945917cb9f8",
+  "archivos_revisados": 167,
   "alcance": "services/"
 }

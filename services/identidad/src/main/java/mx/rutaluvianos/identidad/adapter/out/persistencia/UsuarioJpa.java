@@ -43,7 +43,12 @@ public class UsuarioJpa {
     @Column(name = "id", nullable = false)
     private UUID id;
 
-    @Column(name = "correo", nullable = false)
+    /**
+     * {@code citext} en la migración V1. Sin {@code columnDefinition} Hibernate esperaría
+     * {@code varchar(255)} y {@code ddl-auto: validate} rechazaría el arranque: la base compara
+     * el correo sin distinguir mayúsculas y el mapeo debe decirlo.
+     */
+    @Column(name = "correo", nullable = false, columnDefinition = "citext")
     private String correo;
 
     @Column(name = "telefono", nullable = false)
@@ -98,7 +103,7 @@ public class UsuarioJpa {
     private Instant contrasenaActualizadaEn;
 
     /** {@code citext}: el correo nuevo sin confirmar. */
-    @Column(name = "correo_pendiente")
+    @Column(name = "correo_pendiente", columnDefinition = "citext")
     private String correoPendiente;
 
     @Column(name = "correo_pendiente_verificacion_en")
