@@ -13,9 +13,11 @@ import java.util.Objects;
  * lleva sal y por eso no se puede buscar por el; el del token tiene que ser <strong>determinista</strong>
  * para que {@code buscarPorTokenHash} encuentre la fila (docs/55 seccion 4).</p>
  *
- * <p>No es un puerto: es una funcion pura de la aplicacion, sin base, sin reloj y sin estado.</p>
+ * <p>No es un puerto: es una funcion pura de la aplicacion, sin base, sin reloj y sin estado. La
+ * comparten {@link CerrarSesion} y el {@code FiltroDeToken}, para que el hash con el que se guarda
+ * una sesion sea exactamente el mismo con el que se busca despues.</p>
  */
-final class HuellaDeToken {
+public final class HuellaDeToken {
 
     private static final String ALGORITMO = "SHA-256";
 
@@ -23,7 +25,7 @@ final class HuellaDeToken {
     }
 
     /** Huella en hexadecimal minuscula; el token en claro no sale de aqui. */
-    static String de(String token) {
+    public static String de(String token) {
         Objects.requireNonNull(token, "El token es obligatorio");
         try {
             byte[] resumen = MessageDigest.getInstance(ALGORITMO)

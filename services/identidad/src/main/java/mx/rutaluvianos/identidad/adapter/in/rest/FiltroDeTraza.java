@@ -5,6 +5,8 @@ import java.security.SecureRandom;
 import java.util.Locale;
 
 import org.slf4j.MDC;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -24,6 +26,7 @@ import jakarta.servlet.http.HttpServletResponse;
  * <p>Nunca se registra el cuerpo, la contraseña ni el token: el filtro no los toca.</p>
  */
 @Component
+@Order(Ordered.HIGHEST_PRECEDENCE)
 public class FiltroDeTraza extends OncePerRequestFilter {
 
     /** Cabecera de respuesta donde viaja la traza. */

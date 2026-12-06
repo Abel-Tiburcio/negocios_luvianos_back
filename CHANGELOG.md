@@ -6,6 +6,26 @@ Formato: `[API MAYOR.MENOR.PARCHE]`. Reglas en `docs/63-versionado-de-la-api.md`
 - **MENOR** → campo o endpoint nuevo (compatible)
 - **PARCHE** → corrección compatible (mismo contrato)
 
+## [API 1.1.0] — 2026-12-06
+
+Entrega 6d: entrar, ver el perfil y salir.
+
+### Añadido
+- `POST /v1/sesiones` — iniciar sesión: 200 con `token`, `expiraEn`, `estado`, `puedeComprar`,
+  `puedeVender` y `motivoSuspension`. El token (32 bytes `SecureRandom` en base64url) se muestra
+  **una sola vez**; en la base solo queda su `SHA-256`.
+- `DELETE /v1/sesiones/actual` — cerrar la sesión actual: **204**, idempotente, no cierra las demás.
+- `GET /v1/usuarios/yo` — perfil propio con correo y teléfono completos, estado, nivel de confianza y
+  qué puede hacer; **401** sin token, inventado, vencido o revocado.
+
+### Contrato
+- `FiltroDeToken` valida `Authorization: Bearer` y deja solo `usuarioId` y `sesionId`; no renueva el
+  vencimiento. El preflight `OPTIONS` no se corta.
+- `401` idéntico para correo inexistente, contraseña mala y cuenta de baja; `403` para bloqueada;
+  `429` con `reintentarEnSegundos` (5 fallos → 15 min; 10 → 1 h + captcha).
+- `recordarme: true` dura **30 días**; sin él, **12 horas**.
+- Los DTO con token o datos personales enmascaran en `toString()`.
+
 ## [API 1.0.0] — 2026-12-06
 
 Primera versión publicable de `identidad` (`/v1`).

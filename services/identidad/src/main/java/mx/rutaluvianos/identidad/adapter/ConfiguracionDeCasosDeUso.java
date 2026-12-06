@@ -3,16 +3,23 @@ package mx.rutaluvianos.identidad.adapter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import mx.rutaluvianos.identidad.application.caso.CerrarSesion;
 import mx.rutaluvianos.identidad.application.caso.ConfirmarTelefono;
+import mx.rutaluvianos.identidad.application.caso.IniciarSesion;
 import mx.rutaluvianos.identidad.application.caso.RegistrarUsuario;
+import mx.rutaluvianos.identidad.application.caso.ServicioConsultarPerfil;
 import mx.rutaluvianos.identidad.application.caso.SolicitarCodigo;
 import mx.rutaluvianos.identidad.application.caso.VerificarCorreo;
+import mx.rutaluvianos.identidad.application.port.ConsultarPerfil;
 import mx.rutaluvianos.identidad.application.port.EnviadorCodigo;
 import mx.rutaluvianos.identidad.application.port.GeneradorCodigo;
 import mx.rutaluvianos.identidad.application.port.GeneradorId;
+import mx.rutaluvianos.identidad.application.port.GeneradorToken;
 import mx.rutaluvianos.identidad.application.port.PublicadorEventos;
 import mx.rutaluvianos.identidad.application.port.Reloj;
 import mx.rutaluvianos.identidad.application.port.RepositorioCodigos;
+import mx.rutaluvianos.identidad.application.port.RepositorioIntentosLogin;
+import mx.rutaluvianos.identidad.application.port.RepositorioSesiones;
 import mx.rutaluvianos.identidad.application.port.RepositorioUsuarios;
 import mx.rutaluvianos.identidad.application.port.ServicioHash;
 import mx.rutaluvianos.identidad.application.port.Transaccion;
@@ -75,5 +82,30 @@ public class ConfiguracionDeCasosDeUso {
             Transaccion transaccion) {
         return new ConfirmarTelefono(usuarios, codigos, servicioHash, reloj, publicador,
                 transaccion);
+    }
+
+    /** CU-04: entrar (docs/55 §5). Los casos de uso existentes se quedan como clases (172). */
+    @Bean
+    IniciarSesion iniciarSesion(RepositorioUsuarios usuarios,
+            RepositorioSesiones sesiones,
+            RepositorioIntentosLogin intentos,
+            ServicioHash servicioHash,
+            GeneradorToken generadorToken,
+            Reloj reloj,
+            Transaccion transaccion) {
+        return new IniciarSesion(usuarios, sesiones, intentos, servicioHash, generadorToken, reloj,
+                transaccion);
+    }
+
+    /** CU-05: cerrar la sesión de ese token (docs/55 §6). */
+    @Bean
+    CerrarSesion cerrarSesion(RepositorioSesiones sesiones, Reloj reloj) {
+        return new CerrarSesion(sesiones, reloj);
+    }
+
+    /** CU-06: consultar el perfil propio (docs/59 §3.7). Nace como interfaz (decisión 173). */
+    @Bean
+    ConsultarPerfil consultarPerfil(RepositorioUsuarios usuarios) {
+        return new ServicioConsultarPerfil(usuarios);
     }
 }

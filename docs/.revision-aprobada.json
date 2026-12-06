@@ -1,8 +1,8 @@
 {
-  "veredicto": "APROBADO — 6e: deuda Java 21 pagada (56 violaciones a 0), text blocks/orElseThrow/getFirst sin cambiar comportamiento; 388 pruebas y candado bloqueante en test-todo.sh",
-  "fecha": "2026-12-06T22:53:04Z",
-  "commit": "1e1e5f2",
-  "huella_codigo": "0142183db2144b68c6b8c9f956c4a081c6b4f587577eff49839dda5638fd8b2c",
-  "archivos_revisados": 203,
+  "veredicto": "APROBADO — 6d: POST /v1/sesiones, DELETE /v1/sesiones/actual y GET /v1/usuarios/yo con FiltroDeToken; 402 pruebas, token solo como SHA-256, sonda en vivo completa",
+  "fecha": "2026-12-06T23:33:09Z",
+  "commit": "be12469",
+  "huella_codigo": "832c9a4ff40bd5a70faeb043c4827816e22f96fec7e8a6a289c2cc19e535e0f3",
+  "archivos_revisados": 219,
   "alcance": "services/"
 }

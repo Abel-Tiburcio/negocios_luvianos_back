@@ -3,7 +3,7 @@
 > **Qué es:** la puerta por donde la app (web, móvil, bot) habla con el servidor. Los casos de uso ya existen y
 > están probados; aquí solo se **exponen** por HTTP.
 >
-> **Estado:** 📝 documento listo para programar. Nada de esto existe todavía.
+> **Estado:** ✅ 6a–6d implementadas y probadas (402 pruebas verdes, 06-12-2026).
 
 ---
 
@@ -334,6 +334,11 @@ contrato son obligatorias según `docs/40`.
 | **6b** | `POST /v1/usuarios` y `POST /v1/codigos` + pruebas de contrato | El registro funciona por HTTP y guarda en la base |
 | **6c** | Verificaciones de correo y teléfono | La cuenta se activa por HTTP |
 | **6d** | `POST /v1/sesiones`, `DELETE /v1/sesiones/actual`, `GET /v1/usuarios/yo` + `FiltroDeToken` | Se puede entrar, consultar el perfil y salir |
+
+**Estado de las entregas:** 6a ✅ · 6b ✅ · 6c ✅ · **6d ✅ (06-12-2026)**. La suite subió de
+**388 a 402 pruebas verdes** (238 núcleo + 72 persistencia + 92 API), **0 saltadas**. Las 12 pruebas
+de §9 y las 2 de la deuda 175 están implementadas en `SesionYPerfilApiTest` y
+`ConfiguracionDePuertosTest`.
 
 ---
 
