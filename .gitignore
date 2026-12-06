@@ -20,3 +20,37 @@ build/
 # El sello de revisión SÍ se versiona: es la prueba de que docs/ fue aprobado
 # (docs/99-registro-de-revisiones.md). No se ignora.
 !docs/.revision-aprobada.json
+
+# ── Secretos y datos sensibles (docs/60) ─────────────────────────────────────
+# El .env real nunca se versiona; el .example sí (es la lista de variables).
+.env
+.env.*
+!.env.example
+*.env.local
+
+# Llaves y certificados
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa
+id_ed25519
+
+# Configuración local que puede llevar credenciales
+application-local.yml
+application-local.properties
+**/application-local.*
+
+# Respaldos y volcados de base de datos
+*.dump
+*.sql.gz
+*.bak
+backup*/
+
+# Archivos que generan herramientas y pueden llevar secretos
+.netrc
+.docker/config.json
+.npmrc
+.pypirc

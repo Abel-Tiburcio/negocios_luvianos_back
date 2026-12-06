@@ -31,6 +31,15 @@ y no quedó claro dónde vive cada quién. Reglas para todas las explicaciones y
 Corolario: el agente que escribe nunca se autoproclama terminado, y el que revisa nunca aprueba sin
 evidencia.
 
+## Secretos y datos sensibles (regla dura, `docs/60`)
+
+- **Ningún secreto entra al repositorio**: ni contraseñas, ni API keys, ni llaves. Van en `.env` (ignorado) o
+  en variables de entorno del servidor.
+- **Ningún secreto se imprime**: lo que se muestra en pantalla queda en el historial y en los registros.
+- Las credenciales de ejemplo son `cambiar_en_produccion`, nunca un valor real "porque es de prueba".
+- Si un secreto se filtra: **se cambia primero**, se documenta en `docs/99` (sin escribirlo) y luego se limpia.
+- Dos hooks lo hacen cumplir: `candado-secretos.py` (no entra) y `protector-de-secretos.py` (no se muestra).
+
 ## Candado de revisión (installado 05-12-2026)
 
 Un **hook** (`~/.hermes/agent-hooks/candado-commit.py`, evento `pre_tool_call` sobre `terminal`) **bloquea
