@@ -268,7 +268,8 @@ Se publican por **outbox** (doc 23 §5): si el servicio que escucha está caído
 
 | Caso de uso | Qué hace | Usa del dominio |
 |---|---|---|
-| `RegistrarUsuario` | Crea la cuenta y manda el código del correo | `Usuario.registrar` — ⏳ el del **SMS** espera la decisión 134 (`docs/54` §6.9) |
+| `RegistrarUsuario` | Crea la cuenta y manda el código del **correo** | `Usuario.registrar` |
+| `SolicitarCodigo` | Manda un código nuevo (SMS o correo) cuando la persona lo pide: confirmar teléfono, reenviar, entrar sin contraseña, recuperar | `CodigoAcceso.generar` — decisión 134 = B (`docs/54` §6.9) |
 | `VerificarCorreo` | Confirma el correo y activa si ya hay teléfono | `verificarCorreo`, `activar` |
 | `ConfirmarTelefono` | Confirma el teléfono y activa si ya hay correo | `confirmarTelefono`, `activar` |
 | `IniciarSesion` | Contraseña o código + bloqueo progresivo | `puedeIniciarSesion` |

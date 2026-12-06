@@ -256,4 +256,4 @@ Se conservan aquí como historial, **ya resueltas**:
 
 **Estado: 🟡 ABIERTO por diseño** — es el registro vivo; se actualiza con cada decisión nueva.
 | 133 | Código de verificación | `docs/54` §6 | **Opción A aprobada 05-12-2026**: agregado `CodigoAcceso` + puerto `RepositorioCodigos`, vigencia por tipo (10 min login, 24 h correo, 30 min recuperar, 15 min código del dueño), 5 intentos | ✅ CERRADA |
-| 134 | **Código del teléfono en el registro** | `docs/54` §6.9 | **Opción B** recomendada: solo correo al registrar y un caso de uso `SolicitarCodigo` para el SMS (sirve para reenvíos y cambios) | 🔴 **ABIERTA** |
+| 134 | **Código del teléfono en el registro** | `docs/54` §6.9 | **Opción B aprobada 05-12-2026**: al registrar solo correo; el SMS se manda con el caso de uso `SolicitarCodigo`, con límite de 3 por hora y 10 por día por usuario y tipo | ✅ CERRADA |

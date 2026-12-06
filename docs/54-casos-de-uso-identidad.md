@@ -306,4 +306,69 @@ El mismo agregado resuelve, sin duplicar reglas:
 | Verificar correo al registrarse | `VERIFICAR_CORREO` |
 | Confirmar teléfono | `VERIFICAR_TELEFONO` |
 | Recuperar contraseña | `RECUPERAR` |
-| Código del dueño para que el admin vea datos sensibles | `AUTORIZAR_ACCESO` |
+| Código del dueño para que el admin vea datos sensibles | `AUTORIZAR_ACCESO` |## 6.9 Código del teléfono: caso de uso `SolicitarCodigo` ✅ (decisión 134 = **B**)
+
+**Decidido por el dueño el 05-12-2026: opción B.** Al registrarse **solo se manda el código del correo**.
+El del teléfono (SMS) se manda **cuando la persona lo pide**, con un caso de uso propio y reutilizable.
+
+### 6.9.1 Qué resuelve
+
+| Situación | Qué se manda |
+|---|---|
+| Terminó de registrarse | Correo (lo manda `RegistrarUsuario`) |
+| Quiere confirmar su teléfono | **SMS** (lo pide con este caso de uso) |
+| No le llegó el correo y quiere otro | Correo |
+| Quiere entrar sin contraseña | Correo |
+| Olvidó su contraseña | Correo |
+| Cambió de número y quiere confirmarlo | SMS |
+
+**Un solo caso de uso para los cinco reenvíos.** El `tipo` decide qué código se crea y el canal lo decide
+el tipo (`VERIFICAR_TELEFONO` → SMS; el resto → correo).
+
+### 6.9.2 Entrada y reglas
+
+| Dato | Regla |
+|---|---|
+| Usuario | Por id o por correo/teléfono |
+| `tipo` | `VERIFICAR_CORREO`, `VERIFICAR_TELEFONO`, `LOGIN`, `RECUPERAR` |
+
+**Pasos**
+
+1. Buscar al usuario. Si no existe → respuesta **igual** que si se envió (no revelar quién está registrado).
+2. Si la cuenta está `BLOQUEADA` → `CuentaBloqueada`. Si está `BAJA` → mismo mensaje genérico, no se envía nada.
+3. Comprobar el **límite de reenvíos** (tabla abajo). Si se pasó → `DemasiadosEnvios` con cuánto falta.
+4. `invalidarAnteriores(...)` del puerto → los códigos viejos dejan de servir.
+5. Generar el código con `GeneradorCodigo`, hashearlo y crear el `CodigoAcceso` con su vigencia.
+6. Guardar el código.
+7. Mandar por el canal que toque (`EnviadorCodigo.enviarPorCorreo` o `enviarPorSms`).
+
+**Salida:** `{ enviado: true, canal: CORREO|SMS, intentosRestantesDelLimite }`.
+
+### 6.9.3 Límite de reenvíos (para que nadie use el sistema como ametralladora de SMS)
+
+| Ventana | Máximo | Qué pasa al pasarse |
+|---|---|---|
+| 1 hora | **3 códigos** por usuario y tipo | `DemasiadosEnvios` ("espera 12 minutos") |
+| 24 horas | **10 códigos** por usuario y tipo | `DemasiadosEnvios` ("inténtalo mañana") |
+| Por IP | 20 por hora | Se corta en el gateway (no en este caso de uso) |
+
+**Por qué:** un SMS cuesta dinero y cada envío se puede usar para molestar a alguien. El límite vive en el
+caso de uso (regla de negocio), no en el adaptador.
+
+**Necesita un puerto nuevo:** `RepositorioEnviosCodigo` (contar cuántos se mandaron en la última hora y en
+las últimas 24 h). *No* se guarda en memoria: se cuenta desde la tabla `codigo_acceso` con `creado_en`.
+
+### 6.9.4 Error nuevo
+
+| Error | Mensaje | Cuándo |
+|---|---|---|
+| `DemasiadosEnvios` | "Pediste muchos códigos. Espera un momento e intenta de nuevo" | Pasó el límite de 3/hora o 10/día |
+
+### 6.9.5 Efecto en los otros casos de uso
+
+| Caso de uso | Cambio |
+|---|---|
+| `RegistrarUsuario` | **Nada**: sigue mandando solo el correo (ya está implementado así) |
+| `ConfirmarTelefono` | **Nada**: ya valida el código; ahora sí hay quién lo emita |
+
+
