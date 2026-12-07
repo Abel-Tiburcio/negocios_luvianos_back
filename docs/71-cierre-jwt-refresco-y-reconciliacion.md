@@ -51,7 +51,10 @@ es menor que el de explicarle a alguien que su sesión «ya cerró pero sigue ab
 
 ## 1.5 La decisión, en una línea
 
-> **¿Ana, al cerrar sesión, debe dejar de poder usar el token en el acto (B), o se acepta que siga hasta 15 min (A)?**
+> **DECIDIDO por el dueño (06-12-2026): opción B — logout inmediato.**
+> El `sid` revocado se guarda en una lista en memoria con vencimiento igual al del token (15 min prod / 12 h qa);
+> cero consultas extra por petición. Con más de una instancia, la lista pasa a **Redis** (deuda anotada).
+> Se añade a 7b-2: puerto `SesionesRevocadas` + implementación en memoria + prueba de «cerrar sesión mata el acceso».
 
 ---
 
@@ -187,5 +190,5 @@ Para que veas el camino completo, sin entrar en detalle todavía:
 
 ## Lo que necesito de ti para arrancar
 
-1. **La decisión de la Parte 1**: ¿**A** (aceptar ≤15 min) o **B** (lista negra en memoria, 401 inmediato)?
+1. ~~La decisión de la Parte 1~~ → **B aprobada** (logout inmediato).
 2. **Visto bueno a este documento** (o lo que quieras cambiar del alcance).
