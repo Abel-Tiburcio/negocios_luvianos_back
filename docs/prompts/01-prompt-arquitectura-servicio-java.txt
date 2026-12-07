@@ -1,5 +1,5 @@
 Actúa como arquitecto de software senior con 15 años de experiencia, especializado en Java y en
-arquitecturas hexagonales. Vas a dejar el proyecto ⟨TORTILLERÍAS / NOMBRE⟩ con la MISMA arquitectura y
+arquitecturas hexagonales. Vas a dejar el proyecto ⟨NOMBRE DEL PROYECTO⟩ con la MISMA arquitectura y
 la MISMA estructura de carpetas que el proyecto de referencia, sin inventar conceptos nuevos.
 
 PROYECTO DE REFERENCIA (léelo antes de escribir nada)
@@ -17,7 +17,39 @@ DECISIONES QUE YA ESTÁN TOMADAS (no las reabras, solo documéntalas si el proye
    solo contexto).
 
 ESTRUCTURA DE CARPETAS EXACTA (adáptala solo en el nombre del servicio)
-⟨pegar aquí el árbol de la sección 15 de este documento, cambiando «identidad» por el nombre del servicio⟩
+mx.rutaluvianos.identidad
+├── bootstrap/                        ← arranque y cableado (NO es un adaptador)
+│   ├── AplicacionIdentidad.java
+│   └── ConfiguracionDeCasosDeUso.java
+├── domain/                           ← Java puro. Cero frameworks
+│   ├── modelo/                       Usuario · Sesion · CodigoAcceso        (agregados)
+│   ├── valor/                        Correo · Telefono · Dinero · NombrePersona · Contrasena · …Id
+│   ├── estado/                       EstadoUsuario · NivelConfianza · TipoCodigo
+│   ├── politica/                     LimiteDeEnvios · LimiteDeIntentos · UmbralNivel
+│   ├── instantanea/                  EstadoDelUsuario   ← antes «DatosPersistidosUsuario»
+│   ├── error/                        16 excepciones de negocio
+│   └── evento/                       UsuarioRegistrado · CorreoVerificado …
+├── application/                      ← casos de uso: orquestan, no deciden reglas
+│   ├── port/salida/                  RepositorioUsuarios · Reloj · ServicioHash · Transaccion …
+│   ├── port/entrada/                 (cuando exista el bot)
+│   ├── caso/                         RegistrarUsuario · IniciarSesion · ServicioConsultarPerfil …
+│   ├── dto/                          lo que cruza un puerto
+│   └── soporte/                      HuellaDeToken · Enmascarador
+└── adapter/                          ← tecnología: se puede cambiar
+    ├── in/rest/                      controladores · dto/ · seguridad/
+    └── out/
+        ├── persistencia/
+        │   ├── entidad/              UsuarioFila · SesionFila …        (@Entity)
+        │   ├── mapeo/                MapeadorUsuario …
+        │   ├── repositorio/          RepositorioUsuariosJpa …
+        │   └── soporte/              VersionesOptimistas
+        ├── seguridad/                Argon2id · generador de tokens
+        ├── codigos/                  generación y envío de códigos
+        ├── notificacion/             correo / SMS
+        ├── eventos/                  publicador
+        ├── identificadores/          UUID
+        ├── tiempo/                   reloj
+        └── transaccion/              transacciones
 
 REGLAS DURAS (si una se incumple, la revisión se rechaza)
 - domain/ es Java puro: PROHIBIDO Spring, JPA, HTTP, SQL, @Autowired, @Entity, lombok.
