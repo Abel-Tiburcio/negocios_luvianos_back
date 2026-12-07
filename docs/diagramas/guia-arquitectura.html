@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Arquitectura · Ruta Luvianos · guía y prompt</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+@page { size: A4; margin: 16mm 14mm 18mm; }
+@page :first { margin: 0; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #fff; color: #0f172a;
+       font-family: -apple-system, "Segoe UI", Inter, system-ui, sans-serif;
+       font-size: 10.5pt; line-height: 1.62; }
+.wrap { max-width: 900px; margin: 0 auto; padding: 0 8px; }
+.cover { background: linear-gradient(150deg,#020617 0%,#052e2b 55%,#020617 100%);
+         color: #e2e8f0; padding: 44px 40px 38px; border-radius: 0 0 18px 18px; }
+.cover .kicker { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 9pt;
+                 letter-spacing: .18em; text-transform: uppercase; color: #34d399; }
+.cover h1 { font-size: 27pt; line-height: 1.12; margin: 12px 0 10px; letter-spacing: -.02em; }
+.cover p { color: #94a3b8; font-size: 10pt; margin: 0 0 18px; max-width: 640px; }
+.cover .meta { display: flex; gap: 22px; flex-wrap: wrap; font-family: "JetBrains Mono", monospace;
+               font-size: 8pt; color: #64748b; border-top: 1px solid #1e293b; padding-top: 14px; }
+.cover .meta b { color: #34d399; font-weight: 600; }
+h1.part { font-size: 19pt; color: #065f46; border-bottom: 3px solid #34d399; padding-bottom: 6px;
+          margin: 0 0 14px; page-break-before: always; }
+section.parte:first-of-type h1.part { page-break-before: avoid; }
+h2 { font-size: 13.5pt; color: #0f172a; margin: 22px 0 8px; page-break-after: avoid; }
+h3 { font-size: 11.5pt; color: #0e7490; margin: 16px 0 6px; page-break-after: avoid; }
+h4 { font-size: 10.5pt; margin: 12px 0 4px; }
+p { margin: 7px 0; }
+ul, ol { margin: 7px 0 7px 18px; padding: 0; }
+li { margin: 3px 0; }
+code { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 8.8pt;
+       background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 3px; padding: 0 3px; }
+pre.code { background: #0f172a; color: #e2e8f0; border-radius: 8px; padding: 12px 14px;
+           font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 8.2pt; line-height: 1.5;
+           overflow-wrap: anywhere; white-space: pre-wrap; page-break-inside: avoid; margin: 10px 0; }
+pre.code code { background: none; border: 0; color: inherit; padding: 0; font-size: inherit; }
+table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 9pt;
+        page-break-inside: avoid; }
+th { background: #ecfdf5; color: #065f46; text-align: left; font-weight: 700;
+     border: 1px solid #d1fae5; padding: 6px 8px; }
+td { border: 1px solid #e2e8f0; padding: 5px 8px; vertical-align: top; }
+tr:nth-child(even) td { background: #f8fafc; }
+blockquote { margin: 10px 0; padding: 9px 14px; background: #f0fdfa; border-left: 4px solid #14b8a6;
+             color: #134e4a; font-size: 9.6pt; border-radius: 0 6px 6px 0; }
+hr { border: 0; border-top: 1px solid #e2e8f0; margin: 18px 0; }
+.panel { border: 1px solid #1e293b; border-radius: 12px; background: #020617; margin: 16px 0;
+         overflow: hidden; page-break-inside: avoid; }
+.panel-head { display: flex; gap: 12px; padding: 14px 16px 4px; align-items: flex-start; color: #e2e8f0; }
+.pnum { font-family: "JetBrains Mono", monospace; font-size: 9pt; color: #020617; background: #34d399;
+        border-radius: 4px; padding: 1px 7px; font-weight: 700; }
+.panel-head h2 { font-size: 11.5pt; margin: 0 0 2px; color: #e2e8f0; }
+.panel-head p { margin: 0; color: #94a3b8; font-size: 8.6pt; }
+.foot { margin-top: 26px; border-top: 1px solid #e2e8f0; padding-top: 8px; color: #94a3b8;
+        font-family: "JetBrains Mono", monospace; font-size: 7.5pt; display: flex;
+        justify-content: space-between; }
+</style></head>
+<body>
+<div class="cover">
+  <div class="kicker">Ruta Luvianos · documento de arquitectura</div>
+  <h1>Las arquitecturas explicadas,<br>lo que tenemos y el prompt<br>para los otros proyectos</h1>
+  <p>Hexagonal (Cockburn 2005), Clean (Martin 2012), capas, DDD táctico y microservicios: qué es cada una,
+     qué tenemos nosotros, qué está mal y cómo se replica en otro proyecto sin improvisar.</p>
+  <div class="meta">
+    <span><b>Revisado</b> 179 archivos · 17,801 líneas</span>
+    <span><b>Pruebas</b> 405 verdes</span>
+    <span><b>Verificadores</b> 6 + 5 reglas</span>
+    <span><b>Fecha</b> 06-12-2026</span>
+  </div>
+</div>
+<div class="wrap">
+
+<blockquote><strong>Para leer de corrido, de principio a fin.</strong> No es un resumen: es el documento que faltaba.<br><br>Son cuatro partes y cada una responde una pregunta distinta:<br><br>| Parte | Pregunta que responde |<br>|---|---|<br>| <strong>I</strong> | ¿Qué es cada arquitectura y en qué se diferencian? (explicado) |<br>| <strong>II</strong> | ¿Qué tenemos nosotros y <strong>está bien</strong>? (revisión con evidencia) |<br>| <strong>III</strong> | ¿Cómo queda de aquí en adelante? (estructura y reglas) |<br>| <strong>IV</strong> | ¿Qué le doy al otro proyecto para que se base en este? (el prompt, explicado) |<br><br>Todo está verificado contra el código de <code>services/identidad</code> (179 archivos, 17,801 líneas) y contra las<br>fuentes originales de cada arquitectura, citadas al final.</blockquote>
+<hr>
+<section class='parte'><h1 id="parte-i-las-arquitecturas-una-por-una" class="part">PARTE I · Las arquitecturas, una por una</h1>
+  <section class="panel">
+    <div class="panel-head">
+      <span class="pnum">1</span>
+      <div>
+        <h2>Las tres formas de lo mismo (y la que está mal)</h2>
+        <p>Capas apila; hexagonal y Clean solo cambian el dibujo de una misma regla: la dependencia va hacia adentro.</p>
+      </div>
+    </div>
+    <svg viewBox="0 0 1180 340" width="100%" height="340" role="img" aria-label="Las tres formas de lo mismo (y la que está mal)">
+      <defs>
+        <pattern id="grid1" width="40" height="40" patternUnits="userSpaceOnUse">
+          <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width="0.5"/>
+        </pattern>
+        <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"/>
+        </marker>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#fb7185"/>
+        </marker>
+        <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#34d399"/>
+        </marker>
+      </defs>
+      <rect width="1180" height="340" fill="url(#grid1)"/>
+      <text x="20" y="30" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#fb7185" text-anchor="start" font-weight="bold">CAPAS (N-tier)  ·  el modelo que NO usamos</text>
+<text x="20" y="48" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#94a3b8" text-anchor="start" font-weight="normal">la dependencia apunta hacia la base</text>
+<rect x="20" y="66" width="250" height="44" rx="6" fill="#0f172a" opacity="1.0"/><rect x="20" y="66" width="250" height="44" rx="6" fill="rgba(30, 41, 59, 0.60)" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="34" y="85" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#e2e8f0" text-anchor="start" font-weight="bold">UI</text>
+<text x="34" y="99" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#94a3b8" text-anchor="start" font-weight="normal">controladores</text>
+<line x1="145" y1="110" x2="145" y2="118" stroke="#fb7185" stroke-width="1.5" marker-end="url(#ar)"/>
+<rect x="20" y="118" width="250" height="44" rx="6" fill="#0f172a" opacity="1.0"/><rect x="20" y="118" width="250" height="44" rx="6" fill="rgba(30, 41, 59, 0.60)" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="34" y="137" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#e2e8f0" text-anchor="start" font-weight="bold">Negocio</text>
+<text x="34" y="151" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#94a3b8" text-anchor="start" font-weight="normal">lógica + base mezcladas</text>
+<line x1="145" y1="162" x2="145" y2="170" stroke="#fb7185" stroke-width="1.5" marker-end="url(#ar)"/>
+<rect x="20" y="170" width="250" height="44" rx="6" fill="#0f172a" opacity="1.0"/><rect x="20" y="170" width="250" height="44" rx="6" fill="rgba(30, 41, 59, 0.60)" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="34" y="189" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#e2e8f0" text-anchor="start" font-weight="bold">Datos</text>
+<text x="34" y="203" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#94a3b8" text-anchor="start" font-weight="normal">repositorios con reglas</text>
+<line x1="145" y1="214" x2="145" y2="222" stroke="#fb7185" stroke-width="1.5" marker-end="url(#ar)"/>
+<rect x="20" y="222" width="250" height="44" rx="6" fill="#0f172a" opacity="1.0"/><rect x="20" y="222" width="250" height="44" rx="6" fill="rgba(30, 41, 59, 0.60)" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="34" y="241" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#e2e8f0" text-anchor="start" font-weight="bold">BD</text>
+<text x="34" y="255" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#94a3b8" text-anchor="start" font-weight="normal">PostgreSQL</text>
+<text x="20" y="300" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#fb7185" text-anchor="start" font-weight="normal">✗ Probar la lógica exige la base. Cambiar la BD toca el negocio.</text>
+<text x="330" y="30" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#34d399" text-anchor="start" font-weight="bold">HEXAGONAL · puertos y adaptadores (Cockburn, 2005)</text>
+<text x="330" y="48" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#94a3b8" text-anchor="start" font-weight="normal">el núcleo funciona sin UI y sin base</text>
+<polygon points="623.9,115.0 623.9,235.0 520.0,295.0 416.1,235.0 416.1,115.0 520.0,55.0" fill="rgba(6, 78, 59, 0.40)" stroke="#34d399" stroke-width="2"/>
+<text x="520" y="150" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" fill="#34d399" text-anchor="middle" font-weight="bold">NÚCLEO</text>
+<text x="520" y="170" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#e2e8f0" text-anchor="middle" font-weight="normal">domain + application</text>
+<text x="520" y="186" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#94a3b8" text-anchor="middle" font-weight="normal">reglas del negocio</text>
+<rect x="372" y="111" width="56" height="18" rx="4" fill="#0f172a" opacity="1.0"/><rect x="372" y="111" width="56" height="18" rx="4" fill="rgba(8, 51, 68, 0.45)" stroke="#22d3ee" stroke-width="1.5"/>
+<text x="400" y="123" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#22d3ee" text-anchor="middle" font-weight="normal">puerto</text>
+<rect x="372" y="221" width="56" height="18" rx="4" fill="#0f172a" opacity="1.0"/><rect x="372" y="221" width="56" height="18" rx="4" fill="rgba(8, 51, 68, 0.45)" stroke="#22d3ee" stroke-width="1.5"/>
+<text x="400" y="233" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#22d3ee" text-anchor="middle" font-weight="normal">puerto</text>
+<rect x="612" y="111" width="56" height="18" rx="4" fill="#0f172a" opacity="1.0"/><rect x="612" y="111" width="56" height="18" rx="4" fill="rgba(8, 51, 68, 0.45)" stroke="#22d3ee" stroke-width="1.5"/>
+<text x="640" y="123" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#22d3ee" text-anchor="middle" font-weight="normal">puerto</text>
+<rect x="612" y="221" width="56" height="18" rx="4" fill="#0f172a" opacity="1.0"/><rect x="612" y="221" width="56" height="18" rx="4" fill="rgba(8, 51, 68, 0.45)" stroke="#22d3ee" stroke-width="1.5"/>
+<text x="640" y="233" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#22d3ee" text-anchor="middle" font-weight="normal">puerto</text>
+<rect x="320" y="55" width="96" height="34" rx="6" fill="#0f172a" opacity="1.0"/><rect x="320" y="55" width="96" height="34" rx="6" fill="rgba(8, 51, 68, 0.35)" stroke="#38bdf8" stroke-width="1.5"/>
+<text x="368" y="70" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#38bdf8" text-anchor="middle" font-weight="normal">REST</text>
+<text x="368" y="82" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#94a3b8" text-anchor="middle" font-weight="normal">entrada</text>
+<rect x="320" y="262" width="96" height="34" rx="6" fill="#0f172a" opacity="1.0"/><rect x="320" y="262" width="96" height="34" rx="6" fill="rgba(8, 51, 68, 0.35)" stroke="#38bdf8" stroke-width="1.5"/>
+<text x="368" y="277" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#38bdf8" text-anchor="middle" font-weight="normal">bot / CLI</text>
+<text x="368" y="289" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#94a3b8" text-anchor="middle" font-weight="normal">entrada</text>
+<rect x="624" y="55" width="96" height="34" rx="6" fill="#0f172a" opacity="1.0"/><rect x="624" y="55" width="96" height="34" rx="6" fill="rgba(76, 29, 149, 0.35)" stroke="#a78bfa" stroke-width="1.5"/>
+<text x="672" y="70" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#a78bfa" text-anchor="middle" font-weight="normal">PostgreSQL</text>
+<text x="672" y="82" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#94a3b8" text-anchor="middle" font-weight="normal">salida</text>
+<rect x="624" y="262" width="96" height="34" rx="6" fill="#0f172a" opacity="1.0"/><rect x="624" y="262" width="96" height="34" rx="6" fill="rgba(76, 29, 149, 0.35)" stroke="#a78bfa" stroke-width="1.5"/>
+<text x="672" y="277" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#a78bfa" text-anchor="middle" font-weight="normal">correo / SMS</text>
+<text x="672" y="289" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#94a3b8" text-anchor="middle" font-weight="normal">salida</text>
+<line x1="416" y1="78" x2="448" y2="118" stroke="#34d399" stroke-width="1.5" marker-end="url(#ag)"/>
+<line x1="416" y1="262" x2="448" y2="232" stroke="#34d399" stroke-width="1.5" marker-end="url(#ag)"/>
+<line x1="624" y1="78" x2="592" y2="118" stroke="#34d399" stroke-width="1.5" marker-end="url(#ag)"/>
+<line x1="624" y1="262" x2="592" y2="232" stroke="#34d399" stroke-width="1.5" marker-end="url(#ag)"/>
+<text x="330" y="320" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#34d399" text-anchor="start" font-weight="normal">✓ El núcleo no sabe qué hay al otro lado del puerto.</text>
+<text x="760" y="30" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#22d3ee" text-anchor="start" font-weight="bold">CLEAN / ONION · la regla de dependencia (Martin, 2012)</text>
+<text x="760" y="48" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#94a3b8" text-anchor="start" font-weight="normal">misma idea, dibujada como círculos: solo hacia adentro</text>
+<circle cx="900" cy="175" r="128" fill="rgba(30, 41, 59, 0.60)" stroke="#94a3b8" stroke-width="1.5"/>
+<circle cx="900" cy="175" r="100" fill="rgba(76, 29, 149, 0.35)" stroke="#a78bfa" stroke-width="1.5"/>
+<circle cx="900" cy="175" r="72" fill="rgba(8, 51, 68, 0.45)" stroke="#22d3ee" stroke-width="1.5"/>
+<circle cx="900" cy="175" r="44" fill="rgba(6, 95, 70, 0.55)" stroke="#10b981" stroke-width="1.5"/>
+<text x="900" y="180" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#fff" text-anchor="middle" font-weight="bold">domain</text>
+<text x="900" y="191" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#94a3b8" text-anchor="middle" font-weight="normal">reglas</text>
+<text x="900" y="117" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#fff" text-anchor="middle" font-weight="normal">casos de uso</text>
+<text x="900" y="89" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7.5" fill="#fff" text-anchor="middle" font-weight="normal">adaptadores</text>
+<text x="900" y="61" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7.5" fill="#94a3b8" text-anchor="middle" font-weight="normal">frameworks</text>
+<line x1="1010" y1="175" x2="960" y2="175" stroke="#22d3ee" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="960" y1="200" x2="1010" y2="200" stroke="#fb7185" stroke-width="1.5" marker-end="url(#ar)"/>
+<text x="1020" y="178" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#22d3ee" text-anchor="start" font-weight="normal">✓ permitido</text>
+<text x="1020" y="203" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#fb7185" text-anchor="start" font-weight="normal">✗ prohibido</text>
+<text x="760" y="320" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#22d3ee" text-anchor="start" font-weight="normal">✓ Hexagonal y Clean son la MISMA regla con distinto dibujo.</text>
+    </svg>
+  </section><h2 id="1-el-problema-que-todas-intentan-resolver" class="h2">1. El problema que todas intentan resolver</h2>
+<p>En 2005, Alistair Cockburn describió el problema con estas palabras (traducidas):</p>
+<blockquote>Uno de los grandes dolores de cabeza de las aplicaciones ha sido la **infiltración de la lógica de negocio en<br>el código de la interfaz**. Eso causa tres problemas: el sistema no se puede probar de forma automática porque<br>parte de la lógica depende de detalles visuales que cambian; no se puede pasar de un uso humano a un uso por<br>lotes; y no se puede dejar que <strong>otro programa</strong> maneje la aplicación.</blockquote>
+<p>Y añade el detalle más importante, el que explica por qué existen todas estas arquitecturas:</p>
+<blockquote>El intento de solución repetido en muchas organizaciones es <strong>crear una capa nueva</strong>, prometiendo que esta vez<br>sí, de verdad, no se meterá lógica de negocio en ella. Pero como **no hay ningún mecanismo que detecte cuándo se<br>rompe la promesa**, unos años después la capa nueva está llena de lógica de negocio y el problema reaparece.</blockquote>
+<p><strong>De ahí sale la idea central de todo este documento:</strong> una arquitectura no vale por cómo se dibuja, sino por</p>
+<p><strong>si se puede comprobar</strong>. Si nadie puede detectar la violación, la arquitectura se degrada sola. Por eso este</p>
+<p>proyecto tiene verificadores (<code>check-arquitectura.sh</code>) y no solo un dibujo en la pared.</p>
+<hr>
+<h2 id="2-capas-n-tier-el-modelo-cl-sico-y-el-que-se-evita" class="h2">2. Capas (N-tier): el modelo clásico y el que se evita</h2>
+<p><strong>Cómo funciona:</strong> la aplicación se apila en capas y cada una llama a la de abajo.</p>
+<pre class="code"><code>┌──────────────────────────────┐
+│  Presentación (UI)           │
+├──────────────────────────────┤
+│  Lógica de negocio           │
+├──────────────────────────────┤
+│  Acceso a datos              │
+├──────────────────────────────┤
+│  Base de datos               │
+└──────────────────────────────┘
+      la flecha apunta hacia abajo</code></pre>
+<table><thead><tr><th>Lo bueno</th><th>Lo malo</th></tr></thead><tbody><tr><td>Conceptualmente simple</td><td><strong>Las dependencias apuntan a la base</strong></td></tr><tr><td>Todo el mundo la entiende</td><td>Probar la lógica exige la base</td></tr><tr><td>Suficiente para CRUD pequeño</td><td>Cambiar de base toca el negocio</td></tr><tr><td></td><td>La lógica se filtra a la UI (el problema de Cockburn)</td></tr></tbody></table>
+<p><strong>Cuándo sirve:</strong> un formulario sobre una tabla, sin reglas. Un panel de administración. Un script.</p>
+<p><strong>Cuándo no:</strong> cuando hay reglas de negocio que deben sobrevivir a cambios de interfaz o de base — o sea, casi</p>
+<p>siempre en un negocio real.</p>
+<blockquote><strong>Este es el modelo que NO usamos.</strong> Y no por moda: porque en un marketplace las reglas (quién puede comprar,<br>cuándo se libera un cupo, cuándo vence un código) no pueden depender de que exista PostgreSQL.</blockquote>
+<hr>
+<h2 id="3-hexagonal-puertos-y-adaptadores-cockburn-2005" class="h2">3. Hexagonal (puertos y adaptadores) — Cockburn, 2005</h2>
+<p><strong>La idea en una frase:</strong> la aplicación debe funcionar <strong>sin interfaz y sin base de datos</strong>; la interfaz y la base</p>
+<p>se <strong>enchufan</strong> por los lados.</p>
+<h3 id="3-1-qu-es-un-puerto-y-qu-es-un-adaptador" class="h3">3.1 Qué es un puerto y qué es un adaptador</h3>
+<table><thead><tr><th>Concepto</th><th>Qué es</th><th>En Java</th></tr></thead><tbody><tr><td><strong>Puerto</strong></td><td>Una <strong>interfaz</strong> que declara lo que la aplicación necesita o lo que ofrece</td><td><code>interface RepositorioUsuarios</code></td></tr><tr><td><strong>Adaptador</strong></td><td>Una <strong>clase</strong> que implementa ese puerto con una tecnología concreta</td><td><code>class RepositorioUsuariosJpa implements RepositorioUsuarios</code></td></tr><tr><td><strong>Puerto de entrada</strong> (primario)</td><td>Lo que <strong>mueve</strong> la aplicación desde fuera: HTTP, un bot, un CLI, una prueba</td><td>el controlador REST</td></tr><tr><td><strong>Puerto de salida</strong> (secundario)</td><td>Lo que la aplicación <strong>necesita</strong> de fuera: base, correo, reloj, pagos</td><td><code>RepositorioUsuarios</code>, <code>EnviadorCodigo</code>, <code>Reloj</code></td></tr></tbody></table>
+<p>La palabra &quot;hexágono&quot; es puramente visual: Cockburn dibujó seis lados para dejar claro que **no importa cuántos</p>
+<p>lados haya**. Podrían ser cuatro o veinte. Lo que importa es que todo entra y sale por un puerto.</p>
+<h3 id="3-2-c-mo-se-ve-esto-en-nuestro-c-digo-real-no-de-ejemplo" class="h3">3.2 Cómo se ve esto en nuestro código (real, no de ejemplo)</h3>
+<table><thead><tr><th>Puerto (interfaz, en <code>application/port/</code>)</th><th>Adaptador (clase, en <code>adapter/out/</code>)</th><th>Tecnología</th></tr></thead><tbody><tr><td><code>RepositorioUsuarios</code></td><td><code>RepositorioUsuariosJpa</code></td><td>PostgreSQL + JPA</td></tr><tr><td><code>RepositorioSesiones</code></td><td><code>RepositorioSesionesJpa</code></td><td>PostgreSQL + JPA</td></tr><tr><td><code>RepositorioCodigos</code></td><td><code>RepositorioCodigosJpa</code></td><td>PostgreSQL + JPA</td></tr><tr><td><code>ServicioHash</code></td><td><code>ServicioHashArgon2id</code></td><td>Argon2id</td></tr><tr><td><code>EnviadorCodigo</code></td><td><code>EnviadorCodigoDeDesarrollo</code></td><td>consola (mañana Resend)</td></tr><tr><td><code>Reloj</code></td><td><code>RelojDelSistema</code></td><td>reloj del sistema</td></tr><tr><td><code>GeneradorId</code></td><td><code>GeneradorUuid</code></td><td>UUID</td></tr><tr><td><code>Transaccion</code></td><td><code>TransaccionDeSpring</code></td><td>Spring</td></tr><tr><td><code>PublicadorEventos</code></td><td><code>PublicadorDeEventosDeSpring</code></td><td>eventos</td></tr></tbody></table>
+<p><strong>La prueba de que funciona:</strong> el día que el correo pase de &quot;consola&quot; a Resend, se escribe <strong>otra clase</strong> que</p>
+<p>implemente <code>EnviadorCodigo</code>. <strong>No se toca ni un archivo del núcleo.</strong> Lo mismo con la base, con el reloj o con el</p>
+<p>generador de identificadores.</p>
+<h3 id="3-3-qu-no-significa-hexagonal" class="h3">3.3 Qué <strong>no</strong> significa hexagonal</h3>
+<table><thead><tr><th>Malentendido</th><th>Realidad</th></tr></thead><tbody><tr><td>&quot;Hay que hacer un hexágono de seis lados&quot;</td><td>El número de lados es decorativo</td></tr><tr><td>&quot;No se pueden usar frameworks&quot;</td><td>No pueden estar en el <strong>núcleo</strong>. En los adaptadores sí, y es lo correcto</td></tr><tr><td>&quot;Cada clase necesita su interfaz&quot;</td><td>Solo lo que <strong>cruza</strong> el borde. Las clases internas del dominio no necesitan interfaz</td></tr><tr><td>&quot;Hay que poner interfaces a los casos de uso&quot;</td><td>Solo cuando haya <strong>una segunda puerta</strong> (bot, CLI) o un decorador — si no, es una interfaz con una sola implementación y cero valor</td></tr></tbody></table>
+<hr>
+<h2 id="4-clean-architecture-martin-2012" class="h2">4. Clean Architecture — Martin, 2012</h2>
+<p>Martin escribió en el primer párrafo de su artículo que su dibujo es un <strong>intento de unificar</strong> varias ideas que</p>
+<p>ya existían: hexagonal, onion, DCI y BCE. O sea: <strong>Clean no compite con hexagonal; la contiene.</strong></p>
+<h3 id="4-1-la-regla-de-dependencia-textual" class="h3">4.1 La regla de dependencia (textual)</h3>
+<blockquote>*&quot;The overriding rule that makes this architecture work is The Dependency Rule. This rule says that source code<br>dependencies can only point inwards. Nothing in an inner circle can know anything at all about something in an<br>outer circle.&quot;*</blockquote>
+<p>Traducido: <strong>los imports solo pueden apuntar hacia adentro</strong>. Nada de un círculo interior puede nombrar algo de</p>
+<p>un círculo exterior. Ni clases, ni funciones, ni variables — <strong>ni formatos de datos</strong>.</p>
+<h3 id="4-2-los-cuatro-c-rculos-y-c-mo-se-llaman-aqu" class="h3">4.2 Los cuatro círculos, y cómo se llaman aquí</h3>
+<table><thead><tr><th>Clean Architecture</th><th>Nombre en este proyecto</th><th>Qué contiene</th></tr></thead><tbody><tr><td><strong>Entities</strong></td><td><code>domain/</code></td><td>Reglas del negocio que no cambian si cambia la app</td></tr><tr><td><strong>Use Cases</strong></td><td><code>application/</code></td><td>Orquesta: &quot;registrar un usuario&quot; = pedir, validar, guardar, avisar</td></tr><tr><td><strong>Interface Adapters</strong></td><td><code>adapter/in/rest/</code>, <code>adapter/out/persistencia/</code></td><td>Traduce entre el mundo y el núcleo</td></tr><tr><td><strong>Frameworks &amp; Drivers</strong></td><td>Spring, JPA, PostgreSQL, Tomcat</td><td>Herramientas, no arquitectura</td></tr></tbody></table>
+<p><strong>La consecuencia práctica más útil:</strong> el dominio <strong>no puede</strong> conocer el formato de la base. Por eso</p>
+<p><code>Usuario</code> (con reglas) y <code>UsuarioJpa</code> (con columnas) son clases distintas, y hay un mapeador entre ellas.</p>
+<h3 id="4-3-un-detalle-fino-que-casi-nadie-respeta" class="h3">4.3 Un detalle fino que casi nadie respeta</h3>
+<blockquote><em>&quot;data formats used in an outer circle should not be used by an inner circle&quot;</em></blockquote>
+<p>Esto es lo que hace ilegal que un tipo del dominio se llame <code>DatosPersistidosUsuario</code> — aunque no tenga ni una</p>
+<p>anotación de JPA. <strong>El nombre es el formato de un círculo exterior dentro del interior.</strong> De ahí la decisión 188</p>
+<p>de este proyecto (más adelante, en la Parte II).</p>
+<hr>
+<h2 id="5-onion-cebolla-palermo-2008" class="h2">5. Onion (cebolla) — Palermo, 2008</h2>
+<p>Lo mismo que Clean, con nombre de cocina y anillos: <strong>Domain Model</strong> en el centro, luego <strong>Domain Services</strong>,</p>
+<p><strong>Application Services</strong>, y fuera <strong>Infrastructure</strong>. Aporta un matiz que sí usamos: separa <em>servicios de dominio</em></p>
+<p>(reglas que no caben en una entidad) de <em>servicios de aplicación</em> (orquestación).</p>
+<p>En este proyecto: <code>domain/politica/</code> (reglas como <code>LimiteDeEnvios</code>) hace de servicio de dominio, y</p>
+<p><code>application/caso/</code> es la capa de aplicación.</p>
+<hr>
+<h2 id="6-ddd-t-ctico-el-nivel-del-modelo-nivel-4" class="h2">6. DDD táctico: el nivel del modelo (nivel 4)</h2>
+<p>No es una arquitectura de carpetas: es <strong>cómo se modela</strong>. Los cuatro conceptos que se usan aquí:</p>
+<table><thead><tr><th>Concepto</th><th>Qué es</th><th>En el código</th></tr></thead><tbody><tr><td><strong>Agregado</strong></td><td>El objeto que protege las reglas y es la puerta de entrada a un grupo de datos</td><td><code>Usuario</code> (nada modifica su estado sin pasar por sus métodos: <code>suspender(motivo)</code>, <code>verificarCorreo(...)</code>)</td></tr><tr><td><strong>Objeto de valor</strong></td><td>Un valor inmutable con reglas propias; dos con el mismo contenido son iguales</td><td><code>Correo</code>, <code>Telefono</code>, <code>Dinero</code>, <code>Contrasena</code>, <code>NombrePersona</code></td></tr><tr><td><strong>Evento de dominio</strong></td><td>&quot;Algo pasó&quot; (en pasado)</td><td><code>UsuarioRegistrado</code>, <code>CorreoVerificado</code></td></tr><tr><td><strong>Repositorio</strong></td><td>La ilusión de una colección en memoria; por debajo hay base</td><td><code>RepositorioUsuarios</code> (puerto)</td></tr></tbody></table>
+<p><strong>Por qué importa:</strong> un <code>Usuario</code> con setters es un saco de datos; cualquiera puede ponerlo en un estado</p>
+<p>imposible. Un <code>Usuario</code> con métodos y validaciones <strong>no se puede dejar inválido</strong> — y eso es lo que hace que las</p>
+<p>405 pruebas sirvan de algo.</p>
+<hr>
+<h2 id="7-microservicios-y-monolito-modular-el-eje-que-se-confunde" class="h2">7. Microservicios y monolito modular: el eje que se confunde</h2>
+<table><thead><tr><th></th><th>Qué decide</th><th>En este proyecto</th></tr></thead><tbody><tr><td><strong>Hexagonal / Clean</strong></td><td>Cómo se organiza <strong>dentro</strong> de un servicio</td><td>Sí, en cada servicio</td></tr><tr><td><strong>Microservicios / monolito modular</strong></td><td><strong>Cuántos despliegues</strong> hay</td><td>Microservicios desde el día 1 (decisión 96)</td></tr></tbody></table>
+<p><strong>Son ejes ortogonales.</strong> Un microservicio puede ser un desastre en capas; un monolito puede ser hexagonal</p>
+<p>perfecto. Y no se elige uno &quot;en vez de&quot; el otro.</p>
+<p><strong>Monolito modular</strong> = un solo despliegue, pero con módulos separados y verificados (Spring Modulith). Se usa</p>
+<p>cuando los servicios comparten demasiado como para separarlos, pero se quiere orden. <strong>Hoy no lo necesitamos</strong>:</p>
+<p><code>identidad</code> es un solo contexto y se despliega solo.</p>
+<hr>
+<h2 id="8-eventos-y-outbox-lo-que-viene" class="h2">8. Eventos y outbox (lo que viene)</h2>
+<p>Un evento de dominio dice <em>qué pasó</em>, no <em>qué hacer</em>. Con microservicios aparece el problema: si guardo el</p>
+<p>usuario y Publico el evento, y falla el envío, ¿quedó registrado o no?</p>
+<p><strong>Patrón outbox</strong> (previsto, no implementado): el evento se guarda <strong>en la misma transacción</strong> en una tabla</p>
+<p><code>outbox</code>; un proceso aparte lo publica y lo marca como enviado. Así &quot;guardar&quot; y &quot;avisar&quot; no pueden quedar</p>
+<p>desincronizados. Está en la lista de deudas (decisión 145).</p>
+<hr>
+<h2 id="9-tabla-comparativa-final" class="h2">9. Tabla comparativa final</h2>
+<table><thead><tr><th></th><th>Capas</th><th>Hexagonal</th><th>Clean / Onion</th><th>DDD táctico</th><th>Microservicios</th></tr></thead><tbody><tr><td><strong>Resuelve</strong></td><td>ordenar</td><td>cambiar base/UI sin tocar negocio</td><td>hacia dónde apuntan los imports</td><td>que el modelo no sea un saco de datos</td><td>escalar equipos y despliegues</td></tr><tr><td><strong>Unidad</strong></td><td>capa</td><td>puerto</td><td>círculo</td><td>agregado</td><td>servicio</td></tr><tr><td><strong>Falla cuando</strong></td><td>la lógica se filtra</td><td>los puertos son de 40 métodos</td><td>nadie vigila la regla</td><td>hay setters por todos lados</td><td>se separa antes de tener límites claros</td></tr><tr><td><strong>Aquí</strong></td><td>❌</td><td>✅</td><td>✅</td><td>✅ ligero</td><td>✅</td></tr></tbody></table>
+<h2 id="10-las-tres-confusiones-que-hay-que-desarmar" class="h2">10. Las tres confusiones que hay que desarmar</h2>
+<ol><li><strong>&quot;Hexagonal y Clean compiten.&quot;</strong> No: Clean <strong>unifica</strong> hexagonal + onion + DCI + BCE. Misma regla, distinto</li></ol>
+<p>   dibujo y distinto vocabulario.</p>
+<ol><li><strong>&quot;Con microservicios ya no hace falta hexagonal.&quot;</strong> Ejes distintos. Uno habla de despliegue, el otro de orden</li></ol>
+<p>   interno.</p>
+<ol><li><strong>&quot;Hexagonal prohíbe frameworks.&quot;</strong> Prohíbe que el <strong>núcleo</strong> dependa de ellos.</li></ol>
+<hr></section><section class='parte'><h1 id="parte-ii-lo-que-tenemos-revisado" class="part">PARTE II · Lo que tenemos, revisado</h1>
+  <section class="panel">
+    <div class="panel-head">
+      <span class="pnum">2</span>
+      <div>
+        <h2>Estado actual: la arquitectura es correcta, el empaquetado no</h2>
+        <p>El hexágono está bien dibujado en las dependencias. El desorden está dentro de un solo adaptador y en dos fugas del dominio.</p>
+      </div>
+    </div>
+    <svg viewBox="0 0 1180 850" width="100%" height="850" role="img" aria-label="Estado actual: la arquitectura es correcta, el empaquetado no">
+      <defs>
+        <pattern id="grid2" width="40" height="40" patternUnits="userSpaceOnUse">
+          <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width="0.5"/>
+        </pattern>
+        <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"/>
+        </marker>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#fb7185"/>
+        </marker>
+        <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#34d399"/>
+        </marker>
+      </defs>
+      <rect width="1180" height="850" fill="url(#grid2)"/>
+      <text x="20" y="28" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#e2e8f0" text-anchor="start" font-weight="bold">ESTADO ACTUAL de services/identidad  ·  179 archivos · 17,801 líneas</text>
+<text x="20" y="46" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#94a3b8" text-anchor="start" font-weight="normal">lo verde/cian es el núcleo; lo azul entra; lo violeta sale. En rojo, lo que hay que arreglar.</text>
+<rect x="20" y="90" width="200" height="150" rx="6" fill="#0f172a" opacity="1.0"/><rect x="20" y="90" width="200" height="150" rx="6" fill="rgba(8, 51, 68, 0.35)" stroke="#38bdf8" stroke-width="1.5"/>
+<text x="34" y="110" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#38bdf8" text-anchor="start" font-weight="bold">adapter/in/rest</text>
+<text x="34" y="126" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#94a3b8" text-anchor="start" font-weight="normal">11 archivos · 858 líneas</text>
+<text x="34" y="146" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">· UsuarioControlador</text>
+<text x="34" y="159" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">· SesionControlador</text>
+<text x="34" y="172" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">· PerfilControlador</text>
+<text x="34" y="185" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">· VerificacionControlador</text>
+<text x="34" y="198" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">· CodigoControlador</text>
+<text x="34" y="211" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">· FiltroDeToken</text>
+<text x="34" y="224" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">· dto/ · seguridad/</text>
+<text x="34" y="237" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">· ManejadorDeErrores</text>
+<polygon points="789.2,185.0 789.2,415.0 590.0,530.0 390.8,415.0 390.8,185.0 590.0,70.0" fill="rgba(6, 78, 59, 0.40)" stroke="#34d399" stroke-width="2"/>
+<text x="590" y="120" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#34d399" text-anchor="middle" font-weight="bold">NÚCLEO</text>
+<rect x="430" y="140" width="320" height="96" rx="6" fill="#0f172a" opacity="1.0"/><rect x="430" y="140" width="320" height="96" rx="6" fill="rgba(6, 95, 70, 0.55)" stroke="#10b981" stroke-width="1.5"/>
+<text x="446" y="160" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#10b981" text-anchor="start" font-weight="bold">domain/   18 archivos · 2,122 líneas</text>
+<text x="446" y="176" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">Usuario · Sesion · CodigoAcceso</text>
+<text x="446" y="189" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">Correo · Telefono · Dinero · Contrasena</text>
+<text x="446" y="202" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">EstadoUsuario · LimiteDeEnvios · UmbralNivel</text>
+<text x="446" y="215" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">error/ (16) · evento/ (6)</text>
+<rect x="430" y="242" width="220" height="15" rx="4" fill="rgba(136, 19, 55, 0.40)" stroke="#fb7185" stroke-width="1"/><text x="436" y="250.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#fb7185" text-anchor="start" font-weight="normal">⚠ DatosPersistidosUsuario habla de base de datos</text>
+<rect x="430" y="258" width="320" height="150" rx="6" fill="#0f172a" opacity="1.0"/><rect x="430" y="258" width="320" height="150" rx="6" fill="rgba(8, 51, 68, 0.45)" stroke="#22d3ee" stroke-width="1.5"/>
+<text x="446" y="278" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#22d3ee" text-anchor="start" font-weight="bold">application/   33 archivos · 1,527 líneas</text>
+<text x="446" y="294" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">port/   13 puertos (interfaces de salida)</text>
+<text x="446" y="307" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">caso/    9 casos de uso</text>
+<text x="446" y="320" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">dto/    11 records (SesionIniciada, Perfil…)</text>
+<text x="446" y="333" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#94a3b8" text-anchor="start" font-weight="normal">RegistrarUsuario · IniciarSesion · VerificarCorreo</text>
+<text x="446" y="346" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#94a3b8" text-anchor="start" font-weight="normal">ServicioConsultarPerfil implements ConsultarPerfil</text>
+<rect x="430" y="414" width="251" height="15" rx="4" fill="rgba(120, 53, 15, 0.35)" stroke="#fbbf24" stroke-width="1"/><text x="436" y="422.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#fbbf24" text-anchor="start" font-weight="normal">⚠ Enmascarador y HuellaDeToken viven aquí por costumbre</text>
+<text x="430" y="440" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#34d399" text-anchor="start" font-weight="normal">✓ 0 imports de adapter/ en todo el núcleo</text>
+<rect x="880" y="90" width="280" height="270" rx="6" fill="#0f172a" opacity="1.0"/><rect x="880" y="90" width="280" height="270" rx="6" fill="rgba(76, 29, 149, 0.35)" stroke="#a78bfa" stroke-width="1.5"/>
+<text x="894" y="110" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#a78bfa" text-anchor="start" font-weight="bold">adapter/out/</text>
+<text x="894" y="126" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#94a3b8" text-anchor="start" font-weight="normal">8 subpaquetes · 1,801 líneas en persistencia</text>
+<rect x="894" y="138" width="252" height="23" rx="4" fill="#0f172a" opacity="1.0"/><rect x="894" y="138" width="252" height="23" rx="4" fill="rgba(120, 53, 15, 0.35)" stroke="#fbbf24" stroke-width="1.5"/>
+<text x="902" y="148" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="bold">persistencia/</text>
+<text x="902" y="157.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#94a3b8" text-anchor="start" font-weight="normal">13 archivos · 1,801 líneas</text>
+<rect x="894" y="165" width="252" height="23" rx="4" fill="#0f172a" opacity="1.0"/><rect x="894" y="165" width="252" height="23" rx="4" fill="rgba(76, 29, 149, 0.35)" stroke="#a78bfa" stroke-width="1.5"/>
+<text x="902" y="175" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="bold">seguridad/</text>
+<text x="902" y="184.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#94a3b8" text-anchor="start" font-weight="normal">Argon2id · tokens</text>
+<rect x="894" y="192" width="252" height="23" rx="4" fill="#0f172a" opacity="1.0"/><rect x="894" y="192" width="252" height="23" rx="4" fill="rgba(76, 29, 149, 0.35)" stroke="#a78bfa" stroke-width="1.5"/>
+<text x="902" y="202" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="bold">codigos/</text>
+<text x="902" y="211.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#94a3b8" text-anchor="start" font-weight="normal">generar y enviar códigos</text>
+<rect x="894" y="219" width="252" height="23" rx="4" fill="#0f172a" opacity="1.0"/><rect x="894" y="219" width="252" height="23" rx="4" fill="rgba(76, 29, 149, 0.35)" stroke="#a78bfa" stroke-width="1.5"/>
+<text x="902" y="229" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="bold">notificacion/</text>
+<text x="902" y="238.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#94a3b8" text-anchor="start" font-weight="normal">correo / SMS</text>
+<rect x="894" y="246" width="252" height="23" rx="4" fill="#0f172a" opacity="1.0"/><rect x="894" y="246" width="252" height="23" rx="4" fill="rgba(76, 29, 149, 0.35)" stroke="#a78bfa" stroke-width="1.5"/>
+<text x="902" y="256" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="bold">eventos/</text>
+<text x="902" y="265.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#94a3b8" text-anchor="start" font-weight="normal">publicar eventos</text>
+<rect x="894" y="273" width="252" height="23" rx="4" fill="#0f172a" opacity="1.0"/><rect x="894" y="273" width="252" height="23" rx="4" fill="rgba(76, 29, 149, 0.35)" stroke="#a78bfa" stroke-width="1.5"/>
+<text x="902" y="283" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="bold">identificadores/</text>
+<text x="902" y="292.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#94a3b8" text-anchor="start" font-weight="normal">UUID</text>
+<rect x="894" y="300" width="252" height="23" rx="4" fill="#0f172a" opacity="1.0"/><rect x="894" y="300" width="252" height="23" rx="4" fill="rgba(76, 29, 149, 0.35)" stroke="#a78bfa" stroke-width="1.5"/>
+<text x="902" y="310" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="bold">tiempo/</text>
+<text x="902" y="319.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#94a3b8" text-anchor="start" font-weight="normal">reloj</text>
+<rect x="894" y="327" width="252" height="23" rx="4" fill="#0f172a" opacity="1.0"/><rect x="894" y="327" width="252" height="23" rx="4" fill="rgba(76, 29, 149, 0.35)" stroke="#a78bfa" stroke-width="1.5"/>
+<text x="902" y="337" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="bold">transaccion/</text>
+<text x="902" y="346.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#94a3b8" text-anchor="start" font-weight="normal">transacciones</text>
+<line x1="220" y1="165" x2="424" y2="190" stroke="#38bdf8" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="756" y1="320" x2="892" y2="300" stroke="#a78bfa" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="240" y="205" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#94a3b8" text-anchor="start" font-weight="normal">entra</text>
+<text x="800" y="330" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#94a3b8" text-anchor="start" font-weight="normal">sale</text>
+<text x="20" y="578" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#fb7185" text-anchor="start" font-weight="bold">ZOOM a adapter/out/persistencia · el problema que viste</text>
+<text x="20" y="596" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#94a3b8" text-anchor="start" font-weight="normal">cuatro responsabilidades distintas, en una carpeta plana, con el sufijo «Jpa» usado para dos cosas opuestas.</text>
+<rect x="20" y="610" width="280" height="150" rx="6" fill="#0f172a" opacity="1.0"/><rect x="20" y="610" width="280" height="150" rx="6" fill="rgba(120, 53, 15, 0.35)" stroke="#fbbf24" stroke-width="1.5"/>
+<text x="32" y="630" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#fbbf24" text-anchor="start" font-weight="bold">ENTIDAD JPA (la fila)</text>
+<text x="32" y="648" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">UsuarioJpa · SesionJpa</text>
+<text x="32" y="660" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">CodigoAccesoJpa · IntentoLoginJpa</text>
+<text x="32" y="744" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#94a3b8" text-anchor="start" font-weight="normal">@Entity · @Column · @Version</text>
+<rect x="312" y="610" width="280" height="150" rx="6" fill="#0f172a" opacity="1.0"/><rect x="312" y="610" width="280" height="150" rx="6" fill="rgba(8, 51, 68, 0.45)" stroke="#22d3ee" stroke-width="1.5"/>
+<text x="324" y="630" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#22d3ee" text-anchor="start" font-weight="bold">MAPEADOR</text>
+<text x="324" y="648" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">MapeadorUsuario</text>
+<text x="324" y="660" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">MapeadorSesion · MapeadorCodigoAcceso</text>
+<text x="324" y="672" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">MapeadorIntentoLogin</text>
+<text x="324" y="744" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#94a3b8" text-anchor="start" font-weight="normal">dominio ⇄ fila, a mano</text>
+<rect x="604" y="610" width="280" height="150" rx="6" fill="#0f172a" opacity="1.0"/><rect x="604" y="610" width="280" height="150" rx="6" fill="rgba(76, 29, 149, 0.35)" stroke="#a78bfa" stroke-width="1.5"/>
+<text x="616" y="630" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#a78bfa" text-anchor="start" font-weight="bold">REPOSITORIO (adaptador)</text>
+<text x="616" y="648" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">RepositorioUsuariosJpa</text>
+<text x="616" y="660" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">RepositorioSesionesJpa</text>
+<text x="616" y="672" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">RepositorioCodigosJpa</text>
+<text x="616" y="684" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">RepositorioIntentosLoginJpa</text>
+<text x="616" y="744" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#94a3b8" text-anchor="start" font-weight="normal">implementa el puerto · @Transactional</text>
+<rect x="896" y="610" width="280" height="150" rx="6" fill="#0f172a" opacity="1.0"/><rect x="896" y="610" width="280" height="150" rx="6" fill="rgba(30, 41, 59, 0.60)" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="908" y="630" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#94a3b8" text-anchor="start" font-weight="bold">UTILIDAD</text>
+<text x="908" y="648" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">VersionesOptimistas</text>
+<text x="908" y="744" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#94a3b8" text-anchor="start" font-weight="normal">apoyo al bloqueo</text>
+<rect x="20" y="774" width="513" height="16" rx="4" fill="rgba(136, 19, 55, 0.40)" stroke="#fb7185" stroke-width="1"/><text x="26" y="783.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#fb7185" text-anchor="start" font-weight="normal">UsuarioJpa = fila      vs      RepositorioUsuariosJpa = repositorio   →  mismo sufijo, roles opuestos</text>
+<rect x="20" y="800" width="354" height="16" rx="4" fill="rgba(136, 19, 55, 0.40)" stroke="#fb7185" stroke-width="1"/><text x="26" y="809.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#fb7185" text-anchor="start" font-weight="normal">1,801 líneas: el paquete más grande del servicio y el más heterogéneo</text>
+    </svg>
+  </section><h2 id="11-los-cinco-niveles-con-veredicto" class="h2">11. Los cinco niveles, con veredicto</h2>
+<table><thead><tr><th>Nivel</th><th>Decisión tomada</th><th>Veredicto</th></tr></thead><tbody><tr><td><strong>1 · Sistema</strong></td><td>Microservicios desde el día 1: gateway, identidad, catálogo, pedidos, envíos, pagos, notificaciones, admin</td><td>✅ correcto para el objetivo (decisión 96)</td></tr><tr><td><strong>2 · Servicio</strong></td><td>Hexagonal: núcleo (<code>domain</code> + <code>application</code>) y adaptadores alrededor</td><td>✅ correcto</td></tr><tr><td><strong>3 · Dependencia</strong></td><td>Solo hacia adentro; 6 reglas verificadas por script</td><td>✅ <strong>verificado, no supuesto</strong></td></tr><tr><td><strong>4 · Modelo</strong></td><td>DDD táctico ligero: <code>Usuario</code> como agregado, objetos de valor, eventos</td><td>✅ correcto</td></tr><tr><td><strong>5 · Empaquetado</strong></td><td>Por capa… pero <code>persistencia</code> mezcla cuatro roles y hay dos fugas</td><td>❌ <strong>aquí está el problema</strong></td></tr></tbody></table>
+<p><strong>Ese es el veredicto completo, y es el que hay que entender:</strong> la arquitectura está bien elegida y bien</p>
+<p>respetada en las dependencias. Lo que está mal es <strong>cómo se agrupan y se nombran los archivos</strong> dentro de un</p>
+<p>adaptador, y dos cosas que llevan vocabulario de base de datos al dominio.</p>
+<h2 id="12-la-evidencia-de-que-la-arquitectura-est-bien" class="h2">12. La evidencia de que la arquitectura está bien</h2>
+<p>No es opinión: son comandos que se pueden volver a correr.</p>
+<table><thead><tr><th>Comprobación</th><th>Comando</th><th>Resultado real</th></tr></thead><tbody><tr><td>Cero imports del borde en el núcleo</td><td><code>grep -rl &quot;adapter\.&quot; domain/ application/</code></td><td><strong>vacío</strong></td></tr><tr><td>Cero frameworks en el dominio</td><td>`grep -rn &quot;@Entity\</td><td>org.springframework\</td><td>jakarta.persistence&quot; domain/`</td><td><strong>vacío</strong></td></tr><tr><td>Reglas de dependencia</td><td><code>./scripts/check-arquitectura.sh</code></td><td><strong>6/6, exit 0</strong></td></tr><tr><td>Entidad ≠ agregado</td><td><code>domain/Usuario.java</code> vs <code>adapter/out/persistencia/UsuarioJpa.java</code></td><td>dos clases distintas, decisión 97</td></tr><tr><td>Puertos estrechos</td><td><code>application/port/RepositorioUsuarios.java</code></td><td><strong>6 métodos</strong>, no 30 (decisión 180)</td></tr><tr><td>Transacciones solo en el borde</td><td><code>grep -rn &quot;@Transactional&quot; application/ domain/</code></td><td><strong>0</strong></td></tr><tr><td>Todo lo anterior, en cada cambio</td><td><code>./scripts/test-todo.sh</code></td><td><strong>405 pruebas verdes</strong></td></tr></tbody></table>
+<h2 id="13-los-defectos-con-n-mero-y-con-l-nea" class="h2">13. Los defectos, con número y con línea</h2>
+<h3 id="13-1-adapter-out-persistencia-cuatro-roles-en-una-carpeta" class="h3">13.1 <code>adapter/out/persistencia</code>: cuatro roles en una carpeta</h3>
+<p><strong>13 archivos, 1,801 líneas</strong> — el paquete más grande y el más heterogéneo del servicio:</p>
+<table><thead><tr><th>Rol</th><th>Archivos</th><th>Qué es</th><th>Anotación</th></tr></thead><tbody><tr><td><strong>Entidad JPA</strong></td><td><code>UsuarioJpa</code>, <code>SesionJpa</code>, <code>CodigoAccesoJpa</code>, <code>IntentoLoginJpa</code></td><td>la fila</td><td><code>@Entity</code>, <code>@Column</code>, <code>@Version</code></td></tr><tr><td><strong>Mapeador</strong></td><td><code>MapeadorUsuario</code>, <code>MapeadorSesion</code>, <code>MapeadorCodigoAcceso</code>, <code>MapeadorIntentoLogin</code></td><td>dominio ⇄ fila</td><td>ninguna</td></tr><tr><td><strong>Repositorio</strong></td><td><code>RepositorioUsuariosJpa</code>, <code>RepositorioSesionesJpa</code>, <code>RepositorioCodigosJpa</code>, <code>RepositorioIntentosLoginJpa</code></td><td>implementa el puerto</td><td><code>@Repository</code>, <code>@Transactional</code></td></tr><tr><td><strong>Utilidad</strong></td><td><code>VersionesOptimistas</code></td><td>apoyo</td><td>—</td></tr></tbody></table>
+<p><strong>El defecto concreto que hace ilegible el paquete:</strong></p>
+<pre class="code"><code>UsuarioJpa              // ← es una FILA      (@Entity)
+RepositorioUsuariosJpa  // ← es un REPOSITORIO (@Repository)</code></pre>
+<p><strong>Mismo sufijo, roles opuestos.</strong> Al leer un <code>import</code>, el nombre no dice qué es. En una revisión, esa ambigüedad</p>
+<p>es la diferencia entre detectar un error y no verlo.</p>
+<p><strong>Y el efecto secundario:</strong> al estar juntos, cualquier clase del paquete puede usar cualquiera. Los límites</p>
+<p>existen en la cabeza del que lo escribió, no en el código.</p>
+<h3 id="13-2-datospersistidosusuario-dentro-de-domain-fuga-sem-ntica" class="h3">13.2 <code>DatosPersistidosUsuario</code> dentro de <code>domain/</code> (fuga semántica)</h3>
+<pre class="code"><code>// domain/DatosPersistidosUsuario.java
+/** Todo el estado de un Usuario tal como está guardado en la base … */</code></pre>
+<ul><li><strong>No</strong> tiene <code>@Entity</code>: el verificador no lo detecta, y sin embargo <strong>es una fuga</strong>. El núcleo está hablando el</li></ul>
+<p>  idioma del adaptador (el punto 4.3 de los círculos de Clean).</p>
+<ul><li><strong>No se puede simplemente mover</strong> a <code>application/</code>: <code>Usuario.reconstruir(...)</code> lo recibe, y entonces <code>domain</code></li></ul>
+<p>  tendría que importar hacia afuera → <strong>violaría la regla de dependencia</strong>. Es el caso donde la solución fácil</p>
+<p>  rompe la arquitectura.</p>
+<ul><li><strong>Solución:</strong> el concepto que el dominio necesita <strong>no es &quot;datos persistidos&quot;</strong>: es **una instantánea de su</li></ul>
+<p>  estado**. Se queda en el dominio, se llama <code>domain/instantanea/EstadoDelUsuario</code> y se redocumenta. Conserva el</p>
+<p>  motivo original (evitar 25 parámetros posicionales que se confunden entre sí) sin vocabulario de base de datos.</p>
+<h3 id="13-3-dos-ubicaciones-por-costumbre" class="h3">13.3 Dos ubicaciones por costumbre</h3>
+<table><thead><tr><th>Archivo</th><th>Está en</th><th>Debería estar en</th><th>Por qué</th></tr></thead><tbody><tr><td><code>Enmascarador</code></td><td><code>application/dto</code></td><td><code>application/soporte</code></td><td>Enmascarar correo/teléfono/IP es <strong>presentación</strong> (para los logs), no caso de uso</td></tr><tr><td><code>HuellaDeToken</code></td><td><code>application/caso</code></td><td><code>application/soporte</code></td><td>Es una política criptográfica (SHA-256), no un caso de uso</td></tr><tr><td><code>AplicacionIdentidad</code>, <code>ConfiguracionDeCasosDeUso</code></td><td>raíz de <code>adapter/</code></td><td><code>bootstrap/</code></td><td>Son arranque y cableado; al leerlas parece que la aplicación <em>es</em> un adaptador</td></tr></tbody></table>
+<h2 id="14-veredicto" class="h2">14. Veredicto</h2>
+<table><thead><tr><th>Aspecto</th><th>Estado</th></tr></thead><tbody><tr><td>Elección de arquitectura (hexagonal + regla de Clean)</td><td>✅ correcta</td></tr><tr><td>Cumplimiento de la regla de dependencia</td><td>✅ <strong>verificado en cada ejecución</strong></td></tr><tr><td>Modelo de dominio (agregado, valores, eventos)</td><td>✅ correcto y probado</td></tr><tr><td>Nombres</td><td>❌ <code>Jpa</code> significa dos cosas</td></tr><tr><td>Agrupación de archivos en el adaptador</td><td>❌ 4 roles en una carpeta</td></tr><tr><td>Vocabulario del dominio</td><td>❌ una fuga (<code>DatosPersistidosUsuario</code>)</td></tr></tbody></table>
+<p><strong>Frase para recordar:</strong> <em>la arquitectura está bien; el empaquetado y los nombres no.</em></p>
+<hr></section><section class='parte'><h1 id="parte-iii-c-mo-queda" class="part">PARTE III · Cómo queda</h1>
+  <section class="panel">
+    <div class="panel-head">
+      <span class="pnum">3</span>
+      <div>
+        <h2>Objetivo: lo mismo, con los nombres y los límites a la vista</h2>
+        <p>Seis pasos mecánicos. En cada uno: 405 pruebas verdes y el comportamiento HTTP idéntico.</p>
+      </div>
+    </div>
+    <svg viewBox="0 0 1180 580" width="100%" height="580" role="img" aria-label="Objetivo: lo mismo, con los nombres y los límites a la vista">
+      <defs>
+        <pattern id="grid3" width="40" height="40" patternUnits="userSpaceOnUse">
+          <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width="0.5"/>
+        </pattern>
+        <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"/>
+        </marker>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#fb7185"/>
+        </marker>
+        <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#34d399"/>
+        </marker>
+      </defs>
+      <rect width="1180" height="580" fill="url(#grid3)"/>
+      <text x="20" y="28" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#e2e8f0" text-anchor="start" font-weight="bold">ESTRUCTURA OBJETIVO</text>
+<text x="20" y="46" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#94a3b8" text-anchor="start" font-weight="normal">misma arquitectura · paquetes que dicen qué es cada cosa · reglas vigiladas</text>
+<text x="20" y="70" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#34d399" text-anchor="start" font-weight="bold">mx.rutaluvianos.identidad</text>
+<text x="38" y="89" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#94a3b8" text-anchor="start" font-weight="bold">├── bootstrap/</text>
+<text x="56" y="108" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   ├── AplicacionIdentidad.java</text>
+<text x="56" y="127" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   └── ConfiguracionDeCasosDeUso.java</text>
+<text x="38" y="146" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#10b981" text-anchor="start" font-weight="bold">├── domain/  ← Java puro, cero frameworks</text>
+<text x="56" y="165" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   ├── modelo/       Usuario, Sesion, CodigoAcceso</text>
+<text x="56" y="184" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   ├── valor/        Correo, Telefono, Dinero, NombrePersona…</text>
+<text x="56" y="203" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   ├── estado/       EstadoUsuario, NivelConfianza, TipoCodigo</text>
+<text x="56" y="222" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   ├── politica/     LimiteDeEnvios, LimiteDeIntentos, UmbralNivel</text>
+<text x="56" y="241" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   ├── instantanea/  EstadoDelUsuario  ← antes «DatosPersistidosUsuario»</text>
+<text x="56" y="260" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   ├── error/        16 excepciones de negocio</text>
+<text x="56" y="279" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   └── evento/       UsuarioRegistrado, CorreoVerificado…</text>
+<text x="38" y="298" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#22d3ee" text-anchor="start" font-weight="bold">├── application/  ← casos de uso, orquesta</text>
+<text x="56" y="317" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   ├── port/salida/  RepositorioUsuarios, Reloj, ServicioHash…</text>
+<text x="56" y="336" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   ├── port/entrada/ (cuando llegue el bot)</text>
+<text x="56" y="355" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   ├── caso/         RegistrarUsuario, IniciarSesion…</text>
+<text x="56" y="374" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   ├── dto/          lo que cruza el puerto</text>
+<text x="56" y="393" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   └── soporte/      HuellaDeToken, Enmascarador</text>
+<text x="38" y="412" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#a78bfa" text-anchor="start" font-weight="bold">└── adapter/  ← tecnología, se puede cambiar</text>
+<text x="56" y="431" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">    ├── in/rest/      controladores · dto · seguridad</text>
+<text x="56" y="450" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">    └── out/</text>
+<text x="74" y="469" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">        ├── persistencia/entidad/      UsuarioFila  ← antes «UsuarioJpa»</text>
+<text x="74" y="488" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">        ├── persistencia/mapeo/        MapeadorUsuario</text>
+<text x="74" y="507" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">        ├── persistencia/repositorio/  RepositorioUsuariosJpa</text>
+<text x="74" y="526" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">        └── seguridad/ · codigos/ · eventos/ · tiempo/ …</text>
+<rect x="700" y="70" width="460" height="250" rx="6" fill="#0f172a" opacity="1.0"/><rect x="700" y="70" width="460" height="250" rx="6" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+<text x="716" y="92" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#e2e8f0" text-anchor="start" font-weight="bold">REGLA DE DEPENDENCIA (la única que importa)</text>
+<text x="716" y="114" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#94a3b8" text-anchor="start" font-weight="normal">desde</text>
+<text x="830" y="114" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#94a3b8" text-anchor="start" font-weight="normal">puede usar</text>
+<text x="1010" y="114" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#94a3b8" text-anchor="start" font-weight="normal">nunca</text>
+<text x="716" y="130" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#10b981" text-anchor="start" font-weight="bold">domain</text>
+<text x="830" y="130" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">solo JDK</text>
+<text x="1010" y="130" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#fb7185" text-anchor="start" font-weight="normal">nada más</text>
+<text x="716" y="156" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#22d3ee" text-anchor="start" font-weight="bold">application</text>
+<text x="830" y="156" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">domain</text>
+<text x="1010" y="156" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#fb7185" text-anchor="start" font-weight="normal">adapter · Spring · JPA</text>
+<text x="716" y="182" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#a78bfa" text-anchor="start" font-weight="bold">adapter</text>
+<text x="830" y="182" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">application · domain</text>
+<text x="1010" y="182" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#fb7185" text-anchor="start" font-weight="normal">otro adaptador ajeno</text>
+<text x="716" y="208" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#94a3b8" text-anchor="start" font-weight="bold">bootstrap</text>
+<text x="830" y="208" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">todo</text>
+<text x="1010" y="208" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#94a3b8" text-anchor="start" font-weight="normal">—</text>
+<text x="716" y="250" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#e2e8f0" text-anchor="start" font-weight="bold">Y una regla de NOMBRES (la que faltaba):</text>
+<text x="716" y="268" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#10b981" text-anchor="start" font-weight="normal">agregado / valor</text>
+<text x="870" y="268" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">→ Usuario · Correo</text>
+<text x="716" y="282" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#fbbf24" text-anchor="start" font-weight="normal">entidad JPA</text>
+<text x="870" y="282" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">→ UsuarioFila</text>
+<text x="716" y="296" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#22d3ee" text-anchor="start" font-weight="normal">mapeador</text>
+<text x="870" y="296" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">→ MapeadorUsuario</text>
+<text x="716" y="310" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#a78bfa" text-anchor="start" font-weight="normal">adaptador de puerto</text>
+<text x="870" y="310" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">→ RepositorioUsuariosJpa</text>
+<text x="716" y="350" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#94a3b8" text-anchor="start" font-weight="normal">VERIFICACIÓN: check-arquitectura.sh (6 reglas) + reglas de nombres +</text>
+<text x="716" y="364" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#94a3b8" text-anchor="start" font-weight="normal">405 pruebas verdes sin tocarlas en cada paso de la migración.</text>
+    </svg>
+  </section><h2 id="15-estructura-objetivo" class="h2">15. Estructura objetivo</h2>
+<pre class="code"><code>mx.rutaluvianos.identidad
+├── bootstrap/                        ← arranque y cableado (NO es un adaptador)
+│   ├── AplicacionIdentidad.java
+│   └── ConfiguracionDeCasosDeUso.java
+├── domain/                           ← Java puro. Cero frameworks
+│   ├── modelo/                       Usuario · Sesion · CodigoAcceso        (agregados)
+│   ├── valor/                        Correo · Telefono · Dinero · NombrePersona · Contrasena · …Id
+│   ├── estado/                       EstadoUsuario · NivelConfianza · TipoCodigo
+│   ├── politica/                     LimiteDeEnvios · LimiteDeIntentos · UmbralNivel
+│   ├── instantanea/                  EstadoDelUsuario   ← antes «DatosPersistidosUsuario»
+│   ├── error/                        16 excepciones de negocio
+│   └── evento/                       UsuarioRegistrado · CorreoVerificado …
+├── application/                      ← casos de uso: orquestan, no deciden reglas
+│   ├── port/salida/                  RepositorioUsuarios · Reloj · ServicioHash · Transaccion …
+│   ├── port/entrada/                 (cuando exista el bot)
+│   ├── caso/                         RegistrarUsuario · IniciarSesion · ServicioConsultarPerfil …
+│   ├── dto/                          lo que cruza un puerto
+│   └── soporte/                      HuellaDeToken · Enmascarador
+└── adapter/                          ← tecnología: se puede cambiar
+    ├── in/rest/                      controladores · dto/ · seguridad/
+    └── out/
+        ├── persistencia/
+        │   ├── entidad/              UsuarioFila · SesionFila …        (@Entity)
+        │   ├── mapeo/                MapeadorUsuario …
+        │   ├── repositorio/          RepositorioUsuariosJpa …
+        │   └── soporte/              VersionesOptimistas
+        ├── seguridad/                Argon2id · generador de tokens
+        ├── codigos/                  generación y envío de códigos
+        ├── notificacion/             correo / SMS
+        ├── eventos/                  publicador
+        ├── identificadores/          UUID
+        ├── tiempo/                   reloj
+        └── transaccion/              transacciones</code></pre>
+<h2 id="16-las-reglas-que-se-vigilan" class="h2">16. Las reglas que se vigilan</h2>
+<h3 id="16-1-dependencia" class="h3">16.1 Dependencia</h3>
+<table><thead><tr><th>Desde</th><th>Puede usar</th><th>Nunca</th></tr></thead><tbody><tr><td><code>domain</code></td><td>solo el JDK</td><td><code>application</code>, <code>adapter</code>, Spring, JPA, HTTP, SQL</td></tr><tr><td><code>application</code></td><td><code>domain</code></td><td><code>adapter</code>, Spring, JPA</td></tr><tr><td><code>adapter</code></td><td><code>application</code>, <code>domain</code></td><td>otro adaptador ajeno</td></tr><tr><td><code>bootstrap</code></td><td>todo</td><td>—</td></tr></tbody></table>
+<h3 id="16-2-nombres-la-que-faltaba" class="h3">16.2 Nombres (la que faltaba)</h3>
+<table><thead><tr><th>Tipo</th><th>Nombre</th><th>Ejemplo</th></tr></thead><tbody><tr><td>Agregado / objeto de valor</td><td>nombre del negocio, sin sufijo</td><td><code>Usuario</code>, <code>Correo</code></td></tr><tr><td><strong>Entidad JPA (la fila)</strong></td><td><strong><code>…Fila</code></strong></td><td><code>UsuarioFila</code></td></tr><tr><td>Mapeador</td><td><code>Mapeador…</code></td><td><code>MapeadorUsuario</code></td></tr><tr><td>Adaptador de un puerto</td><td><code>…Jpa</code>, <code>…Argon2id</code>, <code>…Resend</code></td><td><code>RepositorioUsuariosJpa</code></td></tr><tr><td>Caso de uso</td><td>verbo</td><td><code>RegistrarUsuario</code></td></tr><tr><td>Puerto</td><td>sustantivo</td><td><code>RepositorioUsuarios</code></td></tr></tbody></table>
+<p><strong>Regla dura:</strong> nunca dos roles con el mismo sufijo, y nunca el nombre de una tabla o columna dentro de <code>domain/</code>.</p>
+<h2 id="17-el-plan-seis-pasos-con-verde-en-cada-uno" class="h2">17. El plan: seis pasos, con verde en cada uno</h2>
+<table><thead><tr><th>Paso</th><th>Qué</th><th>Verde si</th></tr></thead><tbody><tr><td><strong>0</strong></td><td>Añadir las reglas nuevas al verificador <strong>en modo aviso</strong></td><td>pasa hoy y avisa de lo pendiente</td></tr><tr><td><strong>1</strong></td><td><code>persistencia/</code> → <code>entidad/</code> · <code>mapeo/</code> · <code>repositorio/</code> · <code>soporte/</code></td><td>405 pruebas</td></tr><tr><td><strong>2</strong></td><td>Renombrar la entidad <code><em>Jpa</code> → <code></em>Fila</code></td><td>405 + gate de nombres</td></tr><tr><td><strong>3</strong></td><td><code>DatosPersistidosUsuario</code> → <code>EstadoDelUsuario</code></td><td>405</td></tr><tr><td><strong>4</strong></td><td><code>domain/</code> → <code>modelo/</code> · <code>valor/</code> · <code>estado/</code> · <code>politica/</code></td><td>405</td></tr><tr><td><strong>5</strong></td><td>Arranque y cableado → <code>bootstrap/</code></td><td>arranca y responde salud</td></tr><tr><td><strong>6</strong></td><td>Reglas nuevas <strong>bloqueantes</strong> + sello + commit</td><td>todo</td></tr></tbody></table>
+<p><strong>Criterio de hecho:</strong> el <strong>mismo número de pruebas</strong> antes y después, <strong>sin editar ninguna prueba</strong>, y la misma</p>
+<p>sonda HTTP. Un refactor que cambia una prueba para que pase no es un refactor.</p>
+<hr></section><section class='parte'><h1 id="parte-iv-el-prompt-para-el-otro-proyecto" class="part">PARTE IV · El prompt para el otro proyecto</h1><h2 id="18-el-prompt-copiar-y-pegar" class="h2">18. El prompt (copiar y pegar)</h2>
+<blockquote>Se copia entero. Los valores entre <code>⟨ ⟩</code> se reemplazan. Al final hay una variante para la app Flutter.</blockquote>
+<pre class="code"><code>Actúa como arquitecto de software senior con 15 años de experiencia, especializado en Java y en
+arquitecturas hexagonales. Vas a dejar el proyecto ⟨TORTILLERÍAS / NOMBRE⟩ con la MISMA arquitectura y
+la MISMA estructura de carpetas que el proyecto de referencia, sin inventar conceptos nuevos.
+
+PROYECTO DE REFERENCIA (léelo antes de escribir nada)
+- Repositorio: ⟨ruta o URL del proyecto de referencia⟩
+- Documentos obligatorios: docs/67 (revisión de arquitectura), docs/68 (este documento),
+  AGENTS.md (reglas), scripts/check-arquitectura.sh y scripts/check-java21.sh (verificadores).
+- Estructura de referencia: services/⟨identidad⟩.
+
+DECISIONES QUE YA ESTÁN TOMADAS (no las reabras, solo documéntalas si el proyecto difiere)
+1. Sistema: ⟨microservicios desde el día 1 | monolito modular⟩.
+2. Servicio: HEXAGONAL — núcleo (domain + application) y adaptadores alrededor.
+3. Dependencia: regla de Clean — los imports solo apuntan hacia adentro.
+4. Modelo: DDD táctico ligero — agregado + objetos de valor + eventos de dominio.
+5. Empaquetado: por capa dentro de un contexto delimitado (no package-by-feature mientras haya un
+   solo contexto).
+
+ESTRUCTURA DE CARPETAS EXACTA (adáptala solo en el nombre del servicio)
+⟨pegar aquí el árbol de la sección 15 de este documento, cambiando «identidad» por el nombre del servicio⟩
+
+REGLAS DURAS (si una se incumple, la revisión se rechaza)
+- domain/ es Java puro: PROHIBIDO Spring, JPA, HTTP, SQL, @Autowired, @Entity, lombok.
+- application/ no conoce adapters ni frameworks. Depende solo de domain.
+- Los adaptadores implementan puertos (interfaces) que viven en application/port/salida/.
+- @Transactional SOLO en adapter/out/persistencia (el núcleo usa el puerto Transaccion).
+- NO se extiende JpaRepository en el adaptador: el puerto declara lo que el negocio necesita (6
+  métodos, no 30). Si hace falta, se usa una interfaz PRIVADA del adaptador.
+- La entidad JPA se llama …Fila (UsuarioFila), NUNCA …Jpa: «Jpa» se reserva para el adaptador del
+  puerto. Nunca dos roles con el mismo sufijo.
+- Nada de vocabulario de base de datos en domain/: prohibido «tabla», «columna», «Persistid», «Row»
+  en nombres o javadoc. Si el dominio necesita reconstruirse, se llama Estado⟨Agregado⟩ (instantánea).
+- Java 21 obligatorio: prohibido concatenar cadenas (&quot;… %s&quot;.formatted(x)); SQL/JPQL en text block
+  (&quot;&quot;&quot;); switch con flechas y patrones; getFirst()/getLast(); .toList(); orElseThrow(); record para
+  datos; nada de Lombok en el dominio.
+- N+1 prohibido: toda relación @OneToMany/@ManyToOne trae una prueba que CUENTA consultas
+  (getPrepareStatementCount); una pantalla se resuelve en 1–3 consultas; open-in-view: false.
+- Una persona = un perfil. Terminología del negocio en el código (nunca «variante» si el negocio dice
+  «artículo»).
+
+REGLAS DE PROCESO
+- Documento antes que código: toda pieza nueva se documenta (ficha de tabla, contrato del endpoint,
+  reglas del dominio) antes de implementarse.
+- Nada de código sin revisión: se entrega, otro agente revisa con lista de verificación y evidencia, y
+  solo entonces se sella y se commitea.
+- Si un documento contradice al código, PARA y repórtalo. No ajustes el documento para que cuadre ni
+  inventes el código que falta.
+- No inventes datos: lo que no esté verificado se marca «sin confirmar».
+
+ENTREGABLES (en este orden)
+1. DIAGNÓSTICO del estado actual del proyecto: árbol real, número de archivos y líneas por paquete,
+   y una lista de defectos con archivo:línea (paquete mezclado, sufijos repetidos, fugas de
+   vocabulario, frameworks en el núcleo).
+2. PROPUESTA de estructura objetivo (árbol completo) con la tabla de nombres y las reglas de
+   dependencia, y qué se mueve de dónde a dónde.
+3. VERIFICADORES: script(s) que comprueben las reglas (dependencia + nombres + Java 21), con las
+   violaciones provocadas a propósito para demostrar que fallan.
+4. MIGRACIÓN en pasos pequeños y mecánicos (uno por commit conceptual), cada uno con la suite verde.
+   Nunca edites una prueba para que pase: si una prueba afirma el paquete anterior, se actualiza el
+   import y el número total de pruebas queda igual.
+5. RESUMEN final: pruebas antes/después, salida de los verificadores, y lista de lo que quedó
+   pendiente con su motivo.
+
+CRITERIOS DE ACEPTACIÓN (no se negocia)
+- 0 imports de adapter en domain/ y application/ (demuéstralo con un comando).
+- 0 anotaciones de framework en domain/ (demuéstralo con un comando).
+- El script de arquitectura devuelve 0 y falla cuando se provoca una violación (demuéstralo).
+- Las pruebas: el mismo número antes y después, 0 saltadas.
+- La aplicación arranca y responde la misma sonda HTTP que antes (mismos códigos).
+- Ningún secreto en el repositorio, en la terminal ni en el chat.
+
+EMPIEZA ASÍ
+1. Lee los documentos de referencia y muestra el árbol real del proyecto (no lo supongas).
+2. Entrega el diagnóstico con archivo:línea y cifras.
+3. Espera mi visto bueno antes de mover un solo archivo.</code></pre>
+<h2 id="19-qu-hace-cada-parte-del-prompt-y-por-qu-est-as" class="h2">19. Qué hace cada parte del prompt (y por qué está así)</h2>
+<table><thead><tr><th>Bloque</th><th>Por qué existe</th></tr></thead><tbody><tr><td><strong>&quot;Léelo antes de escribir nada&quot;</strong></td><td>Sin esto, el agente empieza a mover archivos con una idea inventada de la arquitectura. El error más caro de todos</td></tr><tr><td><strong>&quot;No las reabras, solo documéntalas si difiere&quot;</strong></td><td>Evita la discusión eterna de &quot;¿hexagonal o capas?&quot; en cada sesión. Si el otro proyecto necesita otra cosa, se anota y se decide, no se improvisa</td></tr><tr><td><strong>Estructura exacta pegada</strong></td><td>Un agente sigue mucho mejor un árbol literal que una descripción. Y así los dos proyectos se ven iguales</td></tr><tr><td><strong>Reglas duras con el &quot;por qué&quot; implícito</strong></td><td>Cada línea evita un defecto real que ya nos costó una revisión: <code>@Transactional</code> fuera del adaptador, <code>JpaRepository</code> con 30 métodos, el sufijo <code>Jpa</code> para dos roles, el N+1</td></tr><tr><td><strong>&quot;La entidad se llama <code>…Fila</code>&quot;</strong></td><td>Es la corrección concreta del defecto que abrió todo esto</td></tr><tr><td><strong>&quot;Nada de vocabulario de base de datos en domain&quot;</strong></td><td>Cierra la fuga que ningún verificador detecta (el caso <code>DatosPersistidosUsuario</code>)</td></tr><tr><td><strong>&quot;Si un documento contradice al código, PARA&quot;</strong></td><td>Es la instrucción que evita el peor fallo: que el agente &quot;arregle&quot; el documento para justificar lo que hizo</td></tr><tr><td><strong>Entregables numerados</strong></td><td>Obliga a un orden: diagnóstico → propuesta → verificadores → migración → resumen. Sin orden, el agente mueve archivos antes de entender</td></tr><tr><td><strong>&quot;Provoca la violación para demostrar que falla&quot;</strong></td><td>Un verificador que nunca falla no vigila. Ya pasó: una regla que no mordía dejaba la suite verde</td></tr><tr><td><strong>Criterios de aceptación medibles</strong></td><td>&quot;Que quede bien&quot; no se puede revisar. &quot;0 imports de adapter, mismo número de pruebas, misma sonda HTTP&quot; sí</td></tr><tr><td><strong>&quot;Espera mi visto bueno antes de mover&quot;</strong></td><td>Convierte al agente en arquitecto primero y albañil después. Sin esto, mueve 130 archivos y luego justifica</td></tr></tbody></table>
+<h2 id="20-c-mo-saber-si-lo-cumpli-checklist-para-revisar-su-trabajo" class="h2">20. Cómo saber si lo cumplió (checklist para revisar su trabajo)</h2>
+<table><thead><tr><th>#</th><th>Comprobación</th><th>Comando</th></tr></thead><tbody><tr><td>1</td><td>Cero imports del borde en el núcleo</td><td><code>grep -rl &quot;adapter\.&quot; domain/ application/</code> → vacío</td></tr><tr><td>2</td><td>Cero frameworks en el dominio</td><td>`grep -rn &quot;@Entity\</td><td>org.springframework\</td><td>jakarta.persistence&quot; domain/` → vacío</td></tr><tr><td>3</td><td>El verificador muerde</td><td>provoca tú una violación: debe devolver <strong>exit 1</strong></td></tr><tr><td>4</td><td>Nombres</td><td><code>grep -rn &quot;@Entity&quot; adapter/</code> → todas terminan en <code>Fila</code></td></tr><tr><td>5</td><td>Vocabulario</td><td>`grep -rni &quot;tabla\</td><td>columna\</td><td>persistid&quot; domain/` → vacío</td></tr><tr><td>6</td><td>Pruebas</td><td>el <strong>mismo número</strong> antes y después, <strong>0 saltadas</strong></td></tr><tr><td>7</td><td>Comportamiento</td><td>la misma sonda HTTP con los mismos códigos</td></tr><tr><td>8</td><td>Secretos</td><td>`git grep -i &quot;password\</td><td>secret\</td><td>api_key&quot;` → nada real</td></tr><tr><td>9</td><td>El árbol</td><td>`find . -type d \</td><td>sort` coincide con la estructura pedida</td></tr><tr><td>10</td><td>El informe</td><td>trae diagnóstico con <code>archivo:línea</code>, no impresiones</td></tr></tbody></table>
+<h2 id="21-variante-para-la-app-flutter-si-el-otro-proyecto-es-la-ap" class="h2">21. Variante para la app Flutter (si el otro proyecto es la app)</h2>
+<p>La app no es un servicio con puertos, pero <strong>el mismo principio aplica</strong>: la interfaz no decide reglas.</p>
+<pre class="code"><code>Aplica la misma idea de arquitectura a la app Flutter, con esta estructura por funcionalidad:
+
+lib/
+├── main.dart
+├── core/                  ← lo compartido, sin pantallas
+│   ├── error/             fallas y cómo se muestran
+│   ├── red/               cliente HTTP, interceptores, manejo de 401
+│   ├── configuracion/     entornos, sin secretos en el código
+│   └── tema/              colores, tipografía, tamaños
+├── dominio/               ← reglas del negocio, Dart puro, SIN Flutter
+│   ├── modelo/            Pedido, Articulo, Negocio  (inmutables, con reglas)
+│   ├── repositorio/       interfaces (puertos): PedidoRepositorio
+│   └── caso/              ConfirmarPedido, CalcularEnvio  (una clase por caso)
+├── datos/                 ← implementaciones de los puertos
+│   ├── remoto/            PedidoRemoto implements PedidoRepositorio (HTTP)
+│   ├── local/             caché, preferencias
+│   └── dto/               JSON ⇄ modelo (a mano, sin generadores mágicos)
+└── ui/                    ← pantallas y widgets
+    ├── pedidos/           pantalla + widgets + estado de ESA pantalla
+    ├── catalogo/
+    └── cuenta/
+
+Reglas duras:
+- dominio/ NO importa flutter/material.dart ni http. Si lo importa, no es dominio.
+- La pantalla no calcula precios, envíos ni totales: pide el cálculo al servidor. La app NUNCA manda
+  precios ni totales calculados (regla de la plataforma).
+- El token se guarda en almacenamiento seguro (keychain/keystore), nunca en SharedPreferences ni en
+  el código; no se imprime en logs (ni detrás de kDebugMode).
+- Los errores del servidor se muestran por su código (CORREO_YA_REGISTRADO), no por el texto.
+- Toda pantalla tiene sus 4 estados: cargando, vacío, error y datos.
+- Imágenes: se suben ya reducidas (máx 1600 px, WebP) y sin EXIF.</code></pre>
+<hr></section><section class='parte'><h1 id="parte-v-anexos" class="part">PARTE V · Anexos</h1><h2 id="22-comandos-de-verificaci-n-para-copiar" class="h2">22. Comandos de verificación (para copiar)</h2>
+<pre class="code"><code># 1) La forma real del árbol
+find . -type d | sort
+
+# 2) Tamaño real por paquete (el argumento, no la impresión)
+for d in domain application/port application/caso adapter/out/persistencia; do
+  n=$(find $d -maxdepth 1 -name &#x27;*.java&#x27; 2&gt;/dev/null | wc -l | tr -d &#x27; &#x27;)
+  l=$(cat $(find $d -maxdepth 1 -name &#x27;*.java&#x27; 2&gt;/dev/null) 2&gt;/dev/null | wc -l | tr -d &#x27; &#x27;)
+  echo &quot;$d: $n archivos, $l líneas&quot;
+done
+
+# 3) La regla de dependencia (debe salir vacío)
+grep -rl &quot;adapter\.&quot; domain/ application/
+grep -rn &quot;@Entity\|org.springframework\|jakarta.persistence&quot; domain/ application/
+
+# 4) Los verificadores del proyecto
+./scripts/check-arquitectura.sh      # 6 reglas
+./scripts/check-java21.sh            # 5 reglas
+./scripts/test-todo.sh               # 405 pruebas</code></pre>
+<h2 id="23-referencias-verificadas-no-de-memoria" class="h2">23. Referencias (verificadas, no de memoria)</h2>
+<table><thead><tr><th>Fuente</th><th>Qué aporta</th></tr></thead><tbody><tr><td>Cockburn, <em>Hexagonal Architecture</em>, <strong>2005</strong> — <code>alistair.cockburn.us/hexagonal-architecture</code></td><td>Definición original; el problema de la lógica que se filtra a la UI y la falta de mecanismo que detecte la violación</td></tr><tr><td>Martin, <em>The Clean Architecture</em>, <strong>2012</strong> — <code>blog.cleancoder.com</code></td><td>La <strong>regla de dependencia</strong>; unifica hexagonal, onion, DCI y BCE; los cuatro círculos</td></tr><tr><td>Palermo, <em>Onion Architecture</em>, 2008</td><td>Anillos; separación entre servicios de dominio y de aplicación</td></tr><tr><td>Drotbohm, <em>Architecturally evident code with jMolecules</em>, 2021</td><td>Que la arquitectura se <strong>vea</strong> en el código</td></tr><tr><td>Spring Modulith, <em>Fundamentals</em></td><td>Verificación estructural de módulos (cuando haya varios)</td></tr><tr><td>Evans, <em>Domain-Driven Design</em>, 2003</td><td>Agregados, objetos de valor, repositorios, eventos</td></tr></tbody></table>
+<h2 id="24-glosario-m-nimo" class="h2">24. Glosario mínimo</h2>
+<table><thead><tr><th>Término</th><th>Qué es</th></tr></thead><tbody><tr><td><strong>Puerto</strong></td><td>Interfaz que declara lo que la aplicación necesita u ofrece</td></tr><tr><td><strong>Adaptador</strong></td><td>Clase que implementa un puerto con una tecnología concreta</td></tr><tr><td><strong>Núcleo</strong></td><td><code>domain</code> + <code>application</code>: lo que no sabe de tecnologías</td></tr><tr><td><strong>Borde</strong></td><td><code>adapter</code>: lo que sí sabe (HTTP, SQL, correo)</td></tr><tr><td><strong>Agregado</strong></td><td>Objeto que protege las reglas de un grupo de datos y es su única puerta</td></tr><tr><td><strong>Objeto de valor</strong></td><td>Valor inmutable con reglas; igual por contenido</td></tr><tr><td><strong>Fuga semántica</strong></td><td>Un tipo del núcleo con nombre o documentación del borde</td></tr><tr><td><strong>N+1</strong></td><td>Una consulta para la lista y una más por cada elemento</td></tr><tr><td><strong>Outbox</strong></td><td>Guardar el evento en la misma transacción para publicarlo después, sin desincronizar</td></tr></tbody></table></section>
+<div class="foot"><span>docs/68 · guía de arquitectura</span><span>Ruta Luvianos · microservicio identidad</span></div>
+</div>
+</body></html>

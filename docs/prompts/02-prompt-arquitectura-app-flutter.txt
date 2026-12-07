@@ -1,0 +1,31 @@
+Aplica la misma idea de arquitectura a la app Flutter, con esta estructura por funcionalidad:
+
+lib/
+├── main.dart
+├── core/                  ← lo compartido, sin pantallas
+│   ├── error/             fallas y cómo se muestran
+│   ├── red/               cliente HTTP, interceptores, manejo de 401
+│   ├── configuracion/     entornos, sin secretos en el código
+│   └── tema/              colores, tipografía, tamaños
+├── dominio/               ← reglas del negocio, Dart puro, SIN Flutter
+│   ├── modelo/            Pedido, Articulo, Negocio  (inmutables, con reglas)
+│   ├── repositorio/       interfaces (puertos): PedidoRepositorio
+│   └── caso/              ConfirmarPedido, CalcularEnvio  (una clase por caso)
+├── datos/                 ← implementaciones de los puertos
+│   ├── remoto/            PedidoRemoto implements PedidoRepositorio (HTTP)
+│   ├── local/             caché, preferencias
+│   └── dto/               JSON ⇄ modelo (a mano, sin generadores mágicos)
+└── ui/                    ← pantallas y widgets
+    ├── pedidos/           pantalla + widgets + estado de ESA pantalla
+    ├── catalogo/
+    └── cuenta/
+
+Reglas duras:
+- dominio/ NO importa flutter/material.dart ni http. Si lo importa, no es dominio.
+- La pantalla no calcula precios, envíos ni totales: pide el cálculo al servidor. La app NUNCA manda
+  precios ni totales calculados (regla de la plataforma).
+- El token se guarda en almacenamiento seguro (keychain/keystore), nunca en SharedPreferences ni en
+  el código; no se imprime en logs (ni detrás de kDebugMode).
+- Los errores del servidor se muestran por su código (CORREO_YA_REGISTRADO), no por el texto.
+- Toda pantalla tiene sus 4 estados: cargando, vacío, error y datos.
+- Imágenes: se suben ya reducidas (máx 1600 px, WebP) y sin EXIF.
