@@ -1,0 +1,118 @@
+# 72 — Estado del proyecto: lo hecho, lo que está en curso y lo que falta
+
+**Actualizado:** 06-12-2026 · **Commit de código:** `2f99e21` · **Pruebas:** 445 verdes, 0 saltadas
+
+> Este documento es **el parte de situación**. Se actualiza cada vez que se cierra una entrega.
+> Si algo de aquí no coincide con el código, manda el código y este documento está mal: se corrige.
+
+---
+
+## 1. Lo que está en curso AHORA
+
+| Entrega | Qué | Estado |
+|---|---|---|
+| **7a-1** | Dominio de roles (`Rol`, `Accion`, `PermisosPorRol`, `AsignacionDeRol`) + migración **`V4__roles.sql`** + puerto `RepositorioRoles` + adaptador JPA + pruebas. **Sin endpoints** | 🔄 **agente desarrollador trabajando** |
+
+Cuando el agente termine: verificación propia → **revisión por otro agente** (hook lo exige) → sello → commit.
+
+---
+
+## 2. Lo que ya está hecho y commiteado
+
+### Servicio `identidad` (445 pruebas)
+
+| Bloque | Qué quedó | Evidencia |
+|---|---|---|
+| **6a–6d** | Registro, activación, login, sesiones, perfil. `FiltroDeToken` con rutas públicas por método + ruta | 421 pruebas al cerrar |
+| **Arquitectura** | Migración a hexagonal: `domain/{modelo,valor,estado,politica,instantanea}`, `application/{port/salida,caso,dto,soporte}`, `adapter/{in,out}`, `bootstrap/` | 10/10 reglas estrictas |
+| **Java 21** | 0 violaciones (R2 `.get(0)`, R4 concatenación, R5 `Optional.get()`) | `check-java21.sh` |
+| **7b-1** | **JWT HS256** + Spring Security: 15 min prod / 12 h qa, claims sin PII, CORS en la cadena, 401/403 en RFC 7807, guardia de entorno, refresco hasheado | `docs/70` |
+| **7b-2** | **`POST /v1/sesiones/refrescar`** con rotación y detección de reuso (familia revocada), **logout inmediato** (lista negra de `sid`), **cierre idempotente 204** | commit `2f99e21` · `docs/71` |
+
+### Documentación
+
+76 documentos en `docs/`. Los nuevos de esta racha: `62` (convenciones para cualquier proyecto),
+`64` (acceso a datos), `65` (Java 21), `66` (cómo se guarda un usuario), `67` (revisión de
+arquitectura), `68` (guía + prompt para otros proyectos), `69` (roles — el de 7a), `70` (JWT),
+`71` (cierre JWT), `72` (este).
+
+### Herramientas (`scripts/`)
+
+| Script | Qué hace |
+|---|---|
+| `test-todo.sh` | 5 pasos: núcleo, persistencia, API, Java 21, arquitectura estricta |
+| `check-arquitectura.sh` | 10 reglas de dependencia y nombres · `--estricto` bloquea |
+| `check-java21.sh` | R2/R4/R5 sobre todo el código |
+| `check-docs.sh` | enlaces internos rotos |
+| `sellar-revision.sh` | sello SHA-256 de `services/` en `docs/.revision-aprobada.json` |
+
+### Hooks activos (6)
+
+| Hook | Qué impide |
+|---|---|
+| **`dev-y-revisor.py`** | **que se commitee código sin una revisión posterior de otro agente** |
+| `candado-commit.py` | commit si el código cambió después del sello |
+| `candado-secretos.py` | secretos en el repositorio |
+| `protector-de-secretos.py` | imprimir secretos en terminal |
+| `interfaces-primero.py` | clases nuevas del núcleo sin interfaz/puerto |
+| `bot-dark-tab-guard.py` | (de otro proyecto) |
+
+---
+
+## 3. Lo que falta, en orden
+
+| # | Qué | Documento | Nota |
+|---|---|---|---|
+| 1 | **7a-1** — verificar y revisar lo que está en curso | `docs/69` §4–§5 | en curso |
+| 2 | **7a-2** — casos de uso (`AsignarRol`, `RevocarRol`, `ConsultarRoles`), **4 endpoints**, `puedeVender` real, y **quitar un rol mata la sesión** (lista negra de la 194) | `docs/69` §7 · §9 bis | después de 7a-1 |
+| 3 | **7b-3** — reconciliar documentos desfasados (`55`, `59`, `61`, `67`) | `docs/71` Parte 3 | solo documentos |
+| 4 | **Servicio `catálogo`** — productos y artículos (precio y stock en el artículo) | `docs/06`, `docs/39` | no empezado |
+| 5 | **Servicio `negocios`** — hoy `negocio_id` es referencia suelta sin FK | `docs/27` | deuda asumida |
+| 6 | **Precios y planes** — siguen sin definir (Escalera B aprobada, falta el cierre) | `docs/07` §25 | espera al dueño |
+
+### Deudas abiertas (medidas, no escondidas)
+
+| Deuda | Dónde se anotó | Cuándo se paga |
+|---|---|---|
+| Lista negra de sesiones **en memoria** → Redis con más de una instancia | decisión 194 | al escalar a 2 instancias |
+| `negocio_id` **sin FK**: se puede dar rol en un negocio inexistente | decisión 193 | al existir el servicio `negocios` |
+| 403 de CORS en **texto plano** (no RFC 7807) | decisión 195 (d) | inocuo; se corrige con el resto |
+| Decisión **177**: `@PersistenceContext` vs inyección por constructor | `docs/14` | cuando se toque ese repositorio |
+| Decisión **185**: si el 429 dice `requiereCaptcha` o la app lo deduce | `docs/14` | antes de exponer el captcha |
+| El término «rehidratar» (el dueño no lo acepta) | `docs/50` | ya se usa `reconstruir` en el código nuevo |
+| Cobertura de líneas no medida (solo mutaciones dirigidas) | — | si se pide |
+
+---
+
+## 4. Cómo se trabaja aquí (regla del dueño, 06-12-2026)
+
+> «Siempre que desarrolles, **1 agente desarrollando y otro revisando** lo que desarrolle, sí o sí.»
+
+```
+1. Documento aprobado          (nada de código sin documento: decisión 99)
+2. Agente DESARROLLADOR        contexto limpio; implementa, prueba, sonda en vivo; NO commitea
+3. Agente REVISOR (distinto)   corre comandos, MUTA el código para ver si las pruebas lo cazan,
+                               restaura, da veredicto con evidencia
+4. El coordinador verifica     repite las mutaciones y las pruebas; no cree, comprueba
+5. Sello + commit              si y solo si hubo APROBADO
+```
+
+**Y ahora está forzado por el hook `dev-y-revisor.py`:** si el commit toca
+`services/**/*.java|sql` y no hay una revisión **posterior** al último cambio de código, el commit
+se **bloquea** con el mensaje que dice qué falta. También detecta ediciones a mano (`write_file`,
+`patch`) sobre `services/`, para que nadie se salte el ciclo editando el archivo a dedo.
+
+**Lo que el hook NO garantiza:** que el revisor sea un modelo distinto (hoy es el mismo,
+`deepseek-flash`, con contexto limpio). Garantiza el **orden** y que **otro agente** lo hiciera.
+
+---
+
+## 5. Cómo se levanta (3 comandos)
+
+```bash
+docker compose -f infra/docker-compose.yml up -d          # PostgreSQL 5423
+cd services/identidad && ./mvnw spring-boot:run           # API 8070
+curl http://localhost:8070/actuador/salud
+```
+
+Verificación completa: `./scripts/test-todo.sh` (445 pruebas + 3 verificadores).

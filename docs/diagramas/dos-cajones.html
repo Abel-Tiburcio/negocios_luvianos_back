@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Los dos cajones</title>
+<style>
+  body { font-family: var(--app-font, system-ui); color: var(--foreground); margin: 0; padding: 4px 0 0; background: transparent; }
+  .fila { display: flex; gap: 18px; align-items: flex-start; }
+  .tarjeta { border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; width: 300px; background: var(--card); }
+  .titulo { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground); margin: 0 0 10px; }
+  h3 { font-size: 15px; margin: 0 0 4px; }
+  .quien { font-size: 12px; color: var(--muted-foreground); margin: 0 0 12px; }
+  ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.65; }
+  .cuenta { border-left: 3px solid var(--accent); }
+  .perfil { border-left: 3px solid var(--muted-foreground); }
+  .nota { font-size: 12px; color: var(--muted-foreground); margin: 10px 0 0; }
+  .flecha { align-self: center; color: var(--muted-foreground); font-size: 20px; padding-top: 90px; }
+  .cambia { font-size: 12px; color: var(--accent); margin-top: 10px; }
+  .igual { font-size: 12px; color: var(--muted-foreground); margin-top: 10px; }
+  .pestanas { display: flex; gap: 6px; margin-bottom: 12px; }
+  .pestana { font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted-foreground); }
+  .pestana.on { background: var(--accent); color: var(--card); border-color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="fila">
+  <div class="tarjeta cuenta">
+    <p class="titulo">Cajón 1 · la cuenta</p>
+    <h3>Abel Tiburcio</h3>
+    <p class="quien">es lo mismo en TODOS los perfiles</p>
+    <ul>
+      <li>Nombre y apellidos</li>
+      <li>Correo</li>
+      <li>Teléfono</li>
+      <li>Contraseña · 2 pasos</li>
+      <li>Fecha de nacimiento</li>
+    </ul>
+    <p class="nota">Vive en la tabla <code>usuario</code>. Si lo cambias aquí, cambia en los tres perfiles.</p>
+  </div>
+
+  <div class="flecha">+</div>
+
+  <div class="tarjeta perfil">
+    <p class="titulo">Cajón 2 · este perfil</p>
+    <div class="pestanas">
+      <span class="pestana on">Cliente</span>
+      <span class="pestana">Tortillería</span>
+    </div>
+    <h3>Lo que cambia</h3>
+    <p class="quien">depende del sombrero que traes puesto</p>
+    <ul>
+      <li><b>Cliente:</b> tus direcciones, tus tarjetas, tus pedidos</li>
+      <li><b>Tortillería:</b> RFC del negocio, CLABE, plan, tu personal</li>
+      <li><b>Repartidor:</b> tu zona, tu vehículo, tus entregas</li>
+    </ul>
+    <p class="cambia">Al cambiar de pestaña cambia esto, no lo de arriba.</p>
+  </div>
+</div>
+</body>
+</html>

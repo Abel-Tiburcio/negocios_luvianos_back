@@ -283,3 +283,13 @@ estrellas en los resultados de búsqueda (datos estructurados `AggregateRating`)
 
 Este archivo (`AGENTS.md`) es de **reglas para los agentes**; las decisiones de producto no se
 guardan aquí, sino en el documento del tema.
+
+## Revisión obligatoria: un agente desarrolla y OTRO revisa
+
+**Ningún código se commitea sin una revisión de otro agente, posterior al último cambio.**
+Lo vigila el hook `dev-y-revisor.py` (pre_tool_call): bloquea el `git commit` que toca
+`services/**/*.java|sql` si no hay una revisión registrada después del último cambio de código,
+incluidas las ediciones hechas a mano con `write_file`/`patch`.
+
+El ciclo completo y quién hace qué está en `docs/72` §4. El sello
+(`scripts/sellar-revision.sh`) no sustituye a la revisión: son dos candados distintos.

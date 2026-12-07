@@ -1,15 +1,34 @@
 # 69 — Roles y permisos: dónde viven y cómo se implementan (entrega 7a)
 
-> ## ⚠️ Decisión pendiente que condiciona esta entrega (192)
->
-> Los documentos viejos (00, 01, 03, 04, 10, 12, 13, 24, 27, 37, 43 §7) dicen **JWT + Spring Security**, con los
-> **roles dentro del token**. El código actual usa **token opaco** y lee los roles de la base.
-> **Con JWT los roles viajan en el claim**: revocar un rol no surte efecto hasta que el token vence, y el test
-> `elTokenNoLlevaLosRoles` de §8 sería al revés. **No se implementa 7a hasta cerrar la 192.**
->
-> **Respuesta corta a «¿es aquí en este micro?»: sí, en `identidad`.**
-> Y la razón no es comodidad: es que la autorización se decide **en cada petición**, y la petición ya pasa por
-> `identidad` para resolver el token.
+**Estado:** 🟡 listo para revisión del dueño · **Entrega:** 7a · **Servicio:** `identidad`
+
+> **La decisión 192 está cerrada:** se eligió **JWT + Spring Security**. Lo que en la versión anterior de este
+> documento bloqueaba la entrega («¿token opaco o JWT?») ya no aplica. Lo que sí cambia con JWT está en §9 bis.
+
+> **Respuesta corta a «¿es aquí en este micro?»: sí, en `identidad`.** Y la razón no es comodidad: es que la
+> autorización se decide **en cada petición**, y la petición ya pasa por `identidad` para resolver el token.
+
+---
+
+## 0. Glosario — una palabra, un significado
+
+La confusión de estos días vino de aquí: «perfil» se usaba para tres cosas. Queda así, y **no se cambia**:
+
+| Palabra | Qué es | Cuántos | Dónde vive |
+|---|---|---|---|
+| **Cuenta** | cómo entras: correo + contraseña | **una** por persona | `usuario.correo`, `usuario.hash_contrasena` |
+| **Perfil** | la persona: nombre, teléfono, foto, estado, nivel de confianza | **uno** por persona (`usuario`) | tabla `usuario` · `GET /v1/usuarios/yo` |
+| **Rol** | qué **haces** en un **ámbito**: `dueno` del negocio X, `repartidor`, `cliente`, `admin` | **varios** por perfil | tabla `usuario_rol` |
+| **Plantilla** | el **conjunto de permisos** de un rol, que el negocio copia y ajusta | varias por rol | `rol_plantilla` (7b) |
+| **Acción** | la unidad mínima de permiso: `PEDIDO_VER`, `PRECIO_EDITAR` | ~40, cerrado | `enum Accion` |
+
+> **Lo que esto significa en la práctica:** el `Perfil` que devuelve `ServicioConsultarPerfil` **sí trae los datos
+> del usuario** — porque perfil **es** la persona. No hay nada que renombrar. Lo que nunca debe llamarse
+> «perfil» es la lista de permisos: eso es **plantilla**, y lo que se ejerce en un negocio es un **rol**.
+
+> **Consecuencia sobre `docs/03` §1**, que decía «un usuario puede tener varios perfiles: Comprador, Dueño,
+> Repartidor»: esos no son perfiles, son **roles**. Se corrigió la redacción allí (§1) para que no vuelva a
+> confundir.
 
 ---
 
@@ -50,7 +69,7 @@ una caché más para ahorrar cero; se reevaluaría si hubiera terceros o decenas
 
 | ✅ Entra en 7a | ⏳ Queda para 7b |
 |---|---|
-| Tabla `usuario_rol` (migración `V3`) | `rol_plantilla` y `rol_plantilla_accion` (roles personalizados) |
+| Tabla `usuario_rol` (migración `V4`) | `rol_plantilla` y `rol_plantilla_accion` (roles personalizados) |
 | Catálogo de **roles** y de **acciones** en código (enum) | Pantalla de plantillas y `permisos_extra[]` / `permisos_negados[]` |
 | Reglas de asignación (quién puede dar qué rol) | Panel de administración |
 | `puedeComprar` / `puedeVender` **reales** (cierra la decisión 139) | `acceso` (la llave del dueño) y auditoría de accesos |
@@ -61,7 +80,12 @@ nombrar a un encargado. Las plantillas personalizadas son una comodidad, no un b
 
 ---
 
-## 4. Ficha de la tabla `usuario_rol` (migración `V3__roles.sql`)
+## 4. Ficha de la tabla `usuario_rol` (migración `V4__roles.sql`)
+
+> **Nota de numeración:** `V1` anuncia en su cabecera que los roles llegan «en V2», pero `V2` se usó para el
+> bloqueo optimista y `V3` para el refresco rotativo. Los roles son **`V4`**. El comentario de `V1` **no se
+> toca**: cambiar un archivo de migración ya aplicado cambia su checksum y Flyway falla al arrancar
+> («Migration checksum mismatch»). La corrección se anota aquí.
 
 | Columna | Tipo | Regla |
 |---|---|---|
@@ -170,7 +194,8 @@ Y el cambio de contrato (compatible):
 | `puedeVenderEsFalseSinRol` | El de hoy sigue valiendo |
 | `revocarDejaDeDarPermiso` | Tras `DELETE`, `puedeVender` vuelve a `false` |
 | `darDeBajaRevocaLosRoles` | En la misma transacción |
-| `elTokenNoLlevaLosRoles` | Los roles se leen de la base, no se congelan en el token (por eso **no** JWT) |
+| `elTokenLlevaLosRoles` | Con JWT los roles **sí** viajan en el claim `rol` (decisión 192), con su ámbito |
+| `revocarUnRolMataLaSesionEnElActo` | Al revocar un rol se meten los `sid` vivos de ese usuario en la lista negra (194) → la siguiente petición es **401**: el rol no sobrevive hasta que venza el token |
 
 ---
 
@@ -180,11 +205,35 @@ Y el cambio de contrato (compatible):
 |---|---|---|
 | 1 | Este documento (hecho) | — |
 | 2 | `domain/rol/` + pruebas de dominio | 406 + nuevas |
-| 3 | Migración `V3__roles.sql` + pruebas de base (CHECK, índice parcial, FK) | PostgreSQL real |
+| 3 | Migración `V4__roles.sql` + pruebas de base (CHECK, índice parcial, FK) | PostgreSQL real |
 | 4 | `RepositorioRolesJpa` + mapeador | pruebas de integración |
 | 5 | Casos de uso (`AsignarRol`, `RevocarRol`, `ConsultarRoles`) — **interfaz primero** (173) | 406 + nuevas |
 | 6 | Endpoints + `puedeVender` real | contrato 4 endpoints |
 | 7 | Revisión, sello, commit | todo verde |
+
+---
+
+## 9 bis. Con JWT, ¿qué pasa cuando se quita un rol? (la duda que bloqueaba la entrega)
+
+Con JWT el claim `rol` se congela al emitir el token. Si al `encargado` se le revoca el rol, su token seguiría
+diciendo `ENCARGADO` hasta que venza: **15 minutos** en producción, **12 horas** en `qa`.
+
+| Opción | Efecto | Se elige |
+|---|---|---|
+| A) Aceptar la ventana (15 min) | Simple; el ex-empleado puede seguir cobrando 15 min | ❌ |
+| B) **Lista negra de `sid`** (decisión 194, ya construida) | Al revocar/ cambiar un rol se buscan las sesiones vivas de ese usuario y se meten en la lista negra → **efecto inmediato** | ✅ |
+| C) Token de 1 minuto | Mata la ventana pero multiplica los refrescos | ❌ |
+
+**B ya existe** (se construyó en 7b-2 para el logout inmediato):
+
+```
+RevocarRol.ejecutar(...)
+  1. usuario_rol.estado = REVOCADO, hasta = ahora      (en la transacción)
+  2. sesionesVivas = sesion WHERE usuario_id = ? AND revocada_en IS NULL
+  3. por cada una: sesionesRevocadas.revocar(sid, ahora + vigenciaDelAcceso)
+```
+
+**Deuda:** la lista negra es en memoria; con más de una instancia hace falta **Redis** (ya anotada en 194).
 
 ---
 
@@ -197,3 +246,5 @@ Y el cambio de contrato (compatible):
 | `rol_plantilla` y permisos extra/negados | 7b |
 | La llave del dueño (`acceso`) y su auditoría | 7b |
 | Los 4 endpoints no llevan paginación | cuando haya >100 roles por negocio |
+| La lista negra que hace inmediata la revocación es **en memoria** | con la 2.ª instancia (Redis), igual que 194 |
+| `puedeVender` se calcula por petición con una consulta a `usuario_rol` | si aparece como cuello de botella, caché por `sid` |

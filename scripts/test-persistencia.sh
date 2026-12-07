@@ -36,6 +36,8 @@ fi
 echo "Docker responde; levantando PostgreSQL 16 desechable con Testcontainers..."
 rm -f services/identidad/target/surefire-reports/*MigracionTest.txt \
       services/identidad/target/surefire-reports/*MigracionV3Test.txt \
+      services/identidad/target/surefire-reports/*MigracionV4Test.txt \
+      services/identidad/target/surefire-reports/*RolesRepositorioTest.txt \
       services/identidad/target/surefire-reports/*UsuarioRepositorioTest.txt \
       services/identidad/target/surefire-reports/*SesionRepositorioTest.txt \
       services/identidad/target/surefire-reports/*CodigoRepositorioTest.txt \
@@ -44,11 +46,12 @@ rm -f services/identidad/target/surefire-reports/*MigracionTest.txt \
       services/identidad/target/surefire-reports/*SolicitudDeCodigoAtomicaTest.txt \
       services/identidad/target/surefire-reports/*VerificacionAtomicaTest.txt \
       services/identidad/target/surefire-reports/*SesionAtomicaTest.txt 2>/dev/null
-(cd services/identidad && ./mvnw -q test -Dtest='MigracionTest,MigracionV3Test,UsuarioRepositorioTest,SesionRepositorioTest,CodigoRepositorioTest,IntentoLoginRepositorioTest,RegistroAtomicoTest,SolicitudDeCodigoAtomicaTest,VerificacionAtomicaTest,SesionAtomicaTest')
+(cd services/identidad && ./mvnw -q test -Dtest='MigracionTest,MigracionV3Test,MigracionV4Test,RolesRepositorioTest,UsuarioRepositorioTest,SesionRepositorioTest,CodigoRepositorioTest,IntentoLoginRepositorioTest,RegistroAtomicoTest,SolicitudDeCodigoAtomicaTest,VerificacionAtomicaTest,SesionAtomicaTest')
 estado=$?
 
 INFORMES=$(find services/identidad/target/surefire-reports -type f \
-  \( -name '*MigracionTest.txt' -o -name '*MigracionV3Test.txt' -o -name '*UsuarioRepositorioTest.txt' \
+  \( -name '*MigracionTest.txt' -o -name '*MigracionV3Test.txt' -o -name '*MigracionV4Test.txt' \
+     -o -name '*RolesRepositorioTest.txt' -o -name '*UsuarioRepositorioTest.txt' \
      -o -name '*SesionRepositorioTest.txt' -o -name '*CodigoRepositorioTest.txt' \
      -o -name '*IntentoLoginRepositorioTest.txt' -o -name '*RegistroAtomicoTest.txt' \
      -o -name '*SolicitudDeCodigoAtomicaTest.txt' -o -name '*VerificacionAtomicaTest.txt' \
@@ -80,4 +83,4 @@ if [ "$SALTADAS" -gt 0 ]; then
 fi
 
 echo
-echo "RESULTADO: migraciones V1, V2 y V3 y los cuatro repositorios (usuario, sesión, código e intentos) verificados contra PostgreSQL 16 real ✅"
+echo "RESULTADO: migraciones V1 a V4 y los cinco repositorios (usuario, sesión, código, intentos y roles) verificados contra PostgreSQL 16 real ✅"

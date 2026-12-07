@@ -4,16 +4,17 @@
 
 ## 1. Modelo de identidad (la clave de todo)
 
-Un **usuario** es una persona con credenciales. Un usuario puede tener **varios perfiles**:
+Un **usuario** es una persona con credenciales. **Una persona = un perfil** (`docs/43` §1); ese perfil puede
+ejercer **varios roles en ámbitos distintos**:
 
-- **Comprador** (siempre que se registra).
-- **Dueño de negocio** (uno o varios negocios).
-- **Repartidor** (si opera contigo).
-- **Operador/administrador** (interno).
+- **`cliente`** — comprador (siempre puede comprar, aunque no tenga fila de rol: basta estar `ACTIVO`).
+- **`dueno`** — dueño de uno o varios negocios (uno por negocio).
+- **`repartidor`** — si opera contigo.
+- **`admin` · `operador` · `cobranza` · `soporte`** — equipo de la plataforma.
 
 Esto resuelve tu caso: "el mismo cliente puede tener un negocio o puede pedir cosas".
 No se duplican cuentas: el mismo login ve su lado comprador y su lado negocio, cambiando
-de perfil.
+de **rol** (el perfil es el mismo).
 
 ```
 Usuario (1) ──< PerfilComprador (0..1)
