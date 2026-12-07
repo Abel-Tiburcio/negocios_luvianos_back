@@ -87,6 +87,7 @@ public class ControladorDePrueba {
             case "bloqueada" -> throw new CuentaBloqueada();
             case "no-activo" -> throw new UsuarioNoActivo("Tu cuenta todavía no está activa");
             case "intentos" -> throw new DemasiadosIntentos(Duration.ofMinutes(15), false);
+            case "intentos-captcha" -> throw new DemasiadosIntentos(Duration.ofHours(1), true);
             case "envios" -> throw new DemasiadosEnvios(Duration.ofHours(1));
             case "inesperado" -> throw new IllegalStateException(
                     "detalle técnico secreto: la conexión con el servicio interno falló");

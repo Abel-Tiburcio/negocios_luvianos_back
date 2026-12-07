@@ -9,8 +9,8 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  * el HTTP, {@code detail} es el texto mostrable, {@code codigo} es el identificador estable que
  * usa la app para decidir la pantalla y {@code traza} cruza con el registro del servidor.</p>
  *
- * <p>{@code reintentarEnSegundos} solo aparece en los 429 y por eso se omite cuando es
- * {@code null}.</p>
+ * <p>{@code reintentarEnSegundos} y {@code requiereCaptcha} solo aparecen en los 429 y por eso se
+ * omiten cuando son {@code null}.</p>
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Problema(
@@ -20,5 +20,6 @@ public record Problema(
         String detail,
         String codigo,
         String traza,
-        Long reintentarEnSegundos) {
+        Long reintentarEnSegundos,
+        Boolean requiereCaptcha) {
 }

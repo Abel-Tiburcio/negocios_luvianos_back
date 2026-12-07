@@ -3,8 +3,8 @@
 # La arquitectura no son carpetas: son reglas de quién puede importar a quién y cómo se llama cada cosa.
 #
 # Modos:
-#   ./scripts/check-arquitectura.sh            → reglas 1-6 bloqueantes, 7-9 en AVISO (útil durante la migración)
-#   ./scripts/check-arquitectura.sh --estricto → las 9 bloqueantes (es lo que corre test-todo.sh)
+#   ./scripts/check-arquitectura.sh            → reglas 1-6 bloqueantes, 7-10 en AVISO (útil durante la migración)
+#   ./scripts/check-arquitectura.sh --estricto → las 10 bloqueantes (es lo que corre test-todo.sh)
 set -uo pipefail
 cd "$(dirname "$0")/.."
 SRC=services/identidad/src/main/java/mx/rutaluvianos/identidad
@@ -87,6 +87,24 @@ if [ -n "$sueltos" ]; then
   printf '%s\n' "$sueltos" | sed 's/^/     /'
   aviso
 else echo "  ✓ arranque y cableado en bootstrap/"; fi
+
+echo "== 10) los puertos de entrada viven en port/entrada/ (decisión 192) =="
+# Un puerto de ENTRADA lo implementa el núcleo (application/caso) y lo llama el borde.
+# Si una interfaz de port/salida la implementa un caso de uso, está en el lado equivocado.
+mal_puerto=""
+for iface in $(find "$SRC/application/port" -name "*.java" 2>/dev/null); do
+  nombre=$(basename "$iface" .java)
+  if grep -rqlZ "implements .*\\b$nombre\\b" "$SRC/application/caso" 2>/dev/null; then
+    case "$iface" in
+      */port/entrada/*) ;;
+      *) mal_puerto="$mal_puerto\n     $iface  (la implementa un caso de uso → es de ENTRADA)";;
+    esac
+  fi
+done
+if [ -n "$mal_puerto" ]; then
+  echo -e "  ✗ puertos de entrada fuera de port/entrada/:$mal_puerto"
+  aviso
+else echo "  ✓ los puertos de entrada están en port/entrada/"; fi
 
 # El pom es de un solo módulo Maven y no puede limitar dependencias por paquete:
 # que Spring/JPA no entren a domain/ ni application/ lo vigilan las reglas 3 y 6.

@@ -4,7 +4,7 @@ la MISMA estructura de carpetas que el proyecto de referencia, sin inventar conc
 
 PROYECTO DE REFERENCIA (léelo antes de escribir nada)
 - Repositorio: ⟨ruta o URL del proyecto de referencia⟩
-- Documentos obligatorios: docs/67 (revisión de arquitectura: 9 reglas de dependencia y nombres), docs/68 (este documento),
+- Documentos obligatorios: docs/67 (revisión de arquitectura: 10 reglas de dependencia y nombres), docs/68 (este documento),
   AGENTS.md (reglas), scripts/check-arquitectura.sh y scripts/check-java21.sh (verificadores).
 - Estructura de referencia: services/⟨identidad⟩.
 

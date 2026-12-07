@@ -1,4 +1,4 @@
-package mx.rutaluvianos.identidad.application.port.salida;
+package mx.rutaluvianos.identidad.application.port.entrada;
 
 import mx.rutaluvianos.identidad.application.dto.Perfil;
 import mx.rutaluvianos.identidad.domain.valor.UsuarioId;

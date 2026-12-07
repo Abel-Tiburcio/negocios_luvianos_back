@@ -199,7 +199,7 @@ Igual que el anterior, con `telefono` en lugar de `correo`.
 
 - **401** con el **mismo** mensaje para correo inexistente y contraseña equivocada.
 - **403** si la cuenta está bloqueada.
-- **429** con `reintentarEnSegundos` si hubo 5 fallos (15 min) o 10 fallos (1 h). El captcha existe en el dominio pero **no se expone todavía** (decisión 185).
+- **429** con `reintentarEnSegundos` si hubo 5 fallos (15 min) o 10 fallos (1 h), y `requiereCaptcha` que dice si además hay que resolver un captcha (decisión 185).
 - Límite por IP: **10 intentos por minuto**.
 
 **Campos de la respuesta (exactos):**
@@ -220,9 +220,12 @@ Igual que el anterior, con `telefono` en lugar de `correo`.
 | Correo inexistente **o** contraseña mala | **401** | `CREDENCIALES_INVALIDAS` — **mismo texto exacto** para los dos |
 | Cuenta bloqueada | **403** | `CUENTA_BLOQUEADA` |
 | Cuenta de baja | **401** | `CREDENCIALES_INVALIDAS` (igual que contraseña mala: no se revela que existió) |
-| 5 fallos en 15 min | **429** | `DEMASIADOS_INTENTOS` + `reintentarEnSegundos` |
-| 10 fallos en la ventana larga (**1 h**) | **429** | `DEMASIADOS_INTENTOS` + `reintentarEnSegundos` |
+| 5 fallos en 15 min | **429** | `DEMASIADOS_INTENTOS` + `reintentarEnSegundos` + `requiereCaptcha: false` |
+| 10 fallos en la ventana larga (**1 h**) | **429** | `DEMASIADOS_INTENTOS` + `reintentarEnSegundos` + `requiereCaptcha: true` |
 | Correo o contraseña con formato inválido | **400** | `PETICION_INVALIDA` |
+
+> **Nota (decisión 185):** `requiereCaptcha` solo lo lleva el 429 de **intentos**. El otro 429
+> (`DEMASIADOS_ENVIOS`, al pedir códigos seguidos) **no** trae el campo: ahí no hay captcha, solo esperar.
 
 ### 3.6 `DELETE /v1/sesiones/actual` — cerrar sesión
 

@@ -46,7 +46,7 @@ Esto es lo que hay que tener claro: **no hay "una" arquitectura**, hay decisione
 |---|---|---|
 | **1. Sistema** | **Microservicios desde el día 1** (gateway, identidad, catálogo, pedidos…) | decisión 96 |
 | **2. Servicio** | **Hexagonal**: núcleo (`domain` + `application`) y adaptadores alrededor | decisión 97, `docs/40` |
-| **3. Dependencia** | **Regla de Clean**: solo hacia adentro; nada de Spring/JPA/HTTP en el núcleo | `scripts/check-arquitectura.sh` (**9 reglas**, modo `--estricto`) |
+| **3. Dependencia** | **Regla de Clean**: solo hacia adentro; nada de Spring/JPA/HTTP en el núcleo | `scripts/check-arquitectura.sh` (**10 reglas**, modo `--estricto`) |
 | **4. Modelo** | **DDD táctico ligero**: agregado (`Usuario`) + objetos de valor (`Correo`, `Telefono`, `Dinero`) + eventos de dominio | `docs/50` |
 | **5. Empaquetado** | **Por capa dentro de un contexto delimitado** (un solo `identidad`) | este documento |
 
@@ -151,7 +151,7 @@ En una revisión honesta esto también se dice:
 | Bien | Evidencia |
 |---|---|
 | **Cero fugas reales de dependencia** | `grep` de `adapter.` en `domain/` y `application/`: **0 resultados** |
-| **Dominio sin frameworks** | 0 `@Entity`, 0 Spring, 0 JPA en `domain/` y `application/`; lo vigila `check-arquitectura.sh` (9 reglas) |
+| **Dominio sin frameworks** | 0 `@Entity`, 0 Spring, 0 JPA en `domain/` y `application/`; lo vigila `check-arquitectura.sh` (10 reglas) |
 | **Entidad separada del agregado** | `Usuario` (reglas) ≠ `UsuarioJpa` (columnas) — decisión 97, la correcta |
 | **Puertos estrechos** | 6 métodos en `RepositorioUsuarios`, no 30 (decisión 180) |
 | **Mapeo explícito** | `aFila`/`aDominio` a mano, no reflexión: el revisor ve cada campo |

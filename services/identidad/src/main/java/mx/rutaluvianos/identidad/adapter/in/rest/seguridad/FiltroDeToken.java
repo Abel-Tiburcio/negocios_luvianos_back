@@ -167,7 +167,7 @@ public class FiltroDeToken extends OncePerRequestFilter {
                 DETALLE,
                 "SESION_INVALIDA",
                 traza,
-                null);
+                null, null);
         json.writeValue(respuesta.getOutputStream(), problema);
     }
 }

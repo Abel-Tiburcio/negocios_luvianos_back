@@ -236,7 +236,7 @@ desincronizados. Está en la lista de deudas (decisión 145).
 |---|---|---|
 | **1 · Sistema** | Microservicios desde el día 1: gateway, identidad, catálogo, pedidos, envíos, pagos, notificaciones, admin | ✅ correcto para el objetivo (decisión 96) |
 | **2 · Servicio** | Hexagonal: núcleo (`domain` + `application`) y adaptadores alrededor | ✅ correcto |
-| **3 · Dependencia** | Solo hacia adentro; **9 reglas** verificadas por script (modo `--estricto`) | ✅ **verificado, no supuesto** |
+| **3 · Dependencia** | Solo hacia adentro; **10 reglas** verificadas por script (modo `--estricto`) | ✅ **verificado, no supuesto** |
 | **4 · Modelo** | DDD táctico ligero: `Usuario` como agregado, objetos de valor, eventos | ✅ correcto |
 | **5 · Empaquetado** | Por capa… pero `persistencia` mezcla cuatro roles y hay dos fugas | ❌ **aquí está el problema** |
 
@@ -652,9 +652,9 @@ grep -rl "adapter\." domain/ application/
 grep -rn "@Entity\|org.springframework\|jakarta.persistence" domain/ application/
 
 # 4) Los verificadores del proyecto
-./scripts/check-arquitectura.sh --estricto   # 9 reglas
+./scripts/check-arquitectura.sh --estricto   # 10 reglas
 ./scripts/check-java21.sh            # 5 reglas
-./scripts/test-todo.sh               # 405 pruebas
+./scripts/test-todo.sh               # 406 pruebas
 ```
 
 ## 23. Referencias (verificadas, no de memoria)

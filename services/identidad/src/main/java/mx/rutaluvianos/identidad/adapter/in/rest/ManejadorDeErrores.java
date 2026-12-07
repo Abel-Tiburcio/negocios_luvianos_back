@@ -194,7 +194,7 @@ public class ManejadorDeErrores extends ResponseEntityExceptionHandler {
         // Pila y mensaje real SOLO al registro; el cliente recibe el texto fijo.
         REGISTRO.error("traza={} error inesperado", traza, error);
         Traduccion traduccion = new Traduccion(
-                HttpStatus.INTERNAL_SERVER_ERROR, "ERROR_INTERNO", DETALLE_INTERNO, null);
+                HttpStatus.INTERNAL_SERVER_ERROR, "ERROR_INTERNO", DETALLE_INTERNO);
         return problema(traduccion, traza);
     }
 
@@ -204,18 +204,18 @@ public class ManejadorDeErrores extends ResponseEntityExceptionHandler {
      */
     private static Traduccion porEstado(HttpStatusCode estado) {
         return switch (estado.value()) {
-            case 400 -> new Traduccion(estado, "PETICION_INVALIDA", DETALLE_PETICION, null);
-            case 404 -> new Traduccion(estado, "RUTA_NO_ENCONTRADA", DETALLE_RUTA, null);
-            case 405 -> new Traduccion(estado, "METODO_NO_PERMITIDO", DETALLE_METODO, null);
-            case 406 -> new Traduccion(estado, "FORMATO_NO_ACEPTABLE", DETALLE_FORMATO, null);
+            case 400 -> new Traduccion(estado, "PETICION_INVALIDA", DETALLE_PETICION);
+            case 404 -> new Traduccion(estado, "RUTA_NO_ENCONTRADA", DETALLE_RUTA);
+            case 405 -> new Traduccion(estado, "METODO_NO_PERMITIDO", DETALLE_METODO);
+            case 406 -> new Traduccion(estado, "FORMATO_NO_ACEPTABLE", DETALLE_FORMATO);
             case 413 -> new Traduccion(estado, "CUERPO_DEMASIADO_GRANDE", DETALLE_CUERPO_GRANDE,
-                    null);
+                    null, null);
             case 415 -> new Traduccion(estado, "FORMATO_NO_SOPORTADO", DETALLE_FORMATO_ENVIADO,
-                    null);
+                    null, null);
             // Regla documentada arriba: 4xx desconocido -> PETICION_INVALIDA; 5xx -> ERROR_INTERNO.
             default -> estado.is4xxClientError()
-                    ? new Traduccion(estado, "PETICION_INVALIDA", DETALLE_PETICION, null)
-                    : new Traduccion(estado, "ERROR_INTERNO", DETALLE_INTERNO, null);
+                    ? new Traduccion(estado, "PETICION_INVALIDA", DETALLE_PETICION)
+                    : new Traduccion(estado, "ERROR_INTERNO", DETALLE_INTERNO);
         };
     }
 
@@ -234,7 +234,8 @@ public class ManejadorDeErrores extends ResponseEntityExceptionHandler {
                 traduccion.detalle(),
                 codigo,
                 traza,
-                traduccion.reintentarEnSegundos());
+                traduccion.reintentarEnSegundos(),
+                traduccion.requiereCaptcha());
     }
 
     /**
@@ -249,67 +250,67 @@ public class ManejadorDeErrores extends ResponseEntityExceptionHandler {
                 || error instanceof CodigoAgotado || error instanceof CodigoYaUsado) {
             // Mismo mensaje para los cuatro (docs/54 §6.5 y docs/59 §6): no se revela el estado.
             return new Traduccion(HttpStatus.BAD_REQUEST, "CODIGO_INVALIDO",
-                    CodigoInvalido.MENSAJE, null);
+                    CodigoInvalido.MENSAJE);
         }
         if (error instanceof ConcurrenciaEnConflicto) {
-            return new Traduccion(HttpStatus.CONFLICT, "DATOS_DESACTUALIZADOS", detalle, null);
+            return new Traduccion(HttpStatus.CONFLICT, "DATOS_DESACTUALIZADOS", detalle);
         }
         if (error instanceof DemasiadosIntentos bloqueo) {
             return new Traduccion(HttpStatus.TOO_MANY_REQUESTS, "DEMASIADOS_INTENTOS", detalle,
-                    bloqueo.espera().toSeconds());
+                    bloqueo.espera().toSeconds(), bloqueo.requiereCaptcha());
         }
         if (error instanceof DemasiadosEnvios bloqueo) {
             return new Traduccion(HttpStatus.TOO_MANY_REQUESTS, "DEMASIADOS_ENVIOS", detalle,
-                    bloqueo.espera().toSeconds());
+                    bloqueo.espera().toSeconds(), null);
         }
         if (error instanceof TransicionInvalida || error instanceof MotivoRequerido
                 || error instanceof HashInvalido) {
-            return new Traduccion(HttpStatus.CONFLICT, "ESTADO_INVALIDO", detalle, null);
+            return new Traduccion(HttpStatus.CONFLICT, "ESTADO_INVALIDO", detalle);
         }
         if (error instanceof SesionInvalida || error instanceof SesionVencida
                 || error instanceof SesionRevocada) {
-            return new Traduccion(HttpStatus.UNAUTHORIZED, "SESION_INVALIDA", detalle, null);
+            return new Traduccion(HttpStatus.UNAUTHORIZED, "SESION_INVALIDA", detalle);
         }
         if (error instanceof CuentaBloqueada || error instanceof UsuarioNoActivo) {
-            return new Traduccion(HttpStatus.FORBIDDEN, "CUENTA_BLOQUEADA", detalle, null);
+            return new Traduccion(HttpStatus.FORBIDDEN, "CUENTA_BLOQUEADA", detalle);
         }
         if (error instanceof CorreoYaRegistrado) {
-            return new Traduccion(HttpStatus.CONFLICT, "CORREO_YA_REGISTRADO", detalle, null);
+            return new Traduccion(HttpStatus.CONFLICT, "CORREO_YA_REGISTRADO", detalle);
         }
         if (error instanceof TelefonoYaRegistrado) {
-            return new Traduccion(HttpStatus.CONFLICT, "TELEFONO_YA_REGISTRADO", detalle, null);
+            return new Traduccion(HttpStatus.CONFLICT, "TELEFONO_YA_REGISTRADO", detalle);
         }
         if (error instanceof CredencialesInvalidas) {
-            return new Traduccion(HttpStatus.UNAUTHORIZED, "CREDENCIALES_INVALIDAS", detalle, null);
+            return new Traduccion(HttpStatus.UNAUTHORIZED, "CREDENCIALES_INVALIDAS", detalle);
         }
         if (error instanceof NombreInvalido) {
-            return new Traduccion(HttpStatus.BAD_REQUEST, "NOMBRE_INVALIDO", detalle, null);
+            return new Traduccion(HttpStatus.BAD_REQUEST, "NOMBRE_INVALIDO", detalle);
         }
         if (error instanceof CorreoInvalido) {
-            return new Traduccion(HttpStatus.BAD_REQUEST, "CORREO_INVALIDO", detalle, null);
+            return new Traduccion(HttpStatus.BAD_REQUEST, "CORREO_INVALIDO", detalle);
         }
         if (error instanceof TelefonoInvalido) {
-            return new Traduccion(HttpStatus.BAD_REQUEST, "TELEFONO_INVALIDO", detalle, null);
+            return new Traduccion(HttpStatus.BAD_REQUEST, "TELEFONO_INVALIDO", detalle);
         }
         if (error instanceof ContrasenaDebil) {
-            return new Traduccion(HttpStatus.BAD_REQUEST, "CONTRASENA_DEBIL", detalle, null);
+            return new Traduccion(HttpStatus.BAD_REQUEST, "CONTRASENA_DEBIL", detalle);
         }
         if (error instanceof MontoInvalido) {
-            return new Traduccion(HttpStatus.BAD_REQUEST, "MONTO_INVALIDO", detalle, null);
+            return new Traduccion(HttpStatus.BAD_REQUEST, "MONTO_INVALIDO", detalle);
         }
         if (error instanceof CalificacionInvalida) {
-            return new Traduccion(HttpStatus.BAD_REQUEST, "CALIFICACION_INVALIDA", detalle, null);
+            return new Traduccion(HttpStatus.BAD_REQUEST, "CALIFICACION_INVALIDA", detalle);
         }
         if (error instanceof FechaNacimientoInvalida) {
             return new Traduccion(HttpStatus.BAD_REQUEST, "FECHA_NACIMIENTO_INVALIDA", detalle,
-                    null);
+                    null, null);
         }
         if (error instanceof FechaNacimientoRequerida) {
             return new Traduccion(HttpStatus.BAD_REQUEST, "FECHA_NACIMIENTO_REQUERIDA", detalle,
-                    null);
+                    null, null);
         }
         // Un ErrorDominio futuro sin traducción sigue siendo un error mostrable, no un 500.
-        return new Traduccion(HttpStatus.BAD_REQUEST, codigoDe(error.getClass()), detalle, null);
+        return new Traduccion(HttpStatus.BAD_REQUEST, codigoDe(error.getClass()), detalle);
     }
 
     private static String codigoDe(Class<?> tipo) {
@@ -320,6 +321,11 @@ public class ManejadorDeErrores extends ResponseEntityExceptionHandler {
 
     /** Resultado interno de traducir: HTTP, código estable, texto y espera opcional. */
     private record Traduccion(HttpStatusCode estado, String codigo, String detalle,
-            Long reintentarEnSegundos) {
+            Long reintentarEnSegundos, Boolean requiereCaptcha) {
+
+        /** Traducción sin datos de reintento (lo normal). */
+        Traduccion(HttpStatusCode estado, String codigo, String detalle) {
+            this(estado, codigo, detalle, null, null);
+        }
     }
 }

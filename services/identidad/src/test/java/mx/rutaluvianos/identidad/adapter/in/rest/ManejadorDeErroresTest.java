@@ -135,7 +135,23 @@ class ManejadorDeErroresTest {
                 .andExpect(jsonPath("$.reintentarEnSegundos").value(3600));
         mvc.perform(get("/prueba/correo"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.reintentarEnSegundos").doesNotExist());
+                .andExpect(jsonPath("$.reintentarEnSegundos").doesNotExist())
+                .andExpect(jsonPath("$.requiereCaptcha").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("el 429 dice si hace falta captcha (decisión 185)")
+    void el429DiceSiHaceFaltaCaptcha() throws Exception {
+        // 5 fallos: solo hay que esperar.
+        mvc.perform(get("/prueba/intentos"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.reintentarEnSegundos").value(900))
+                .andExpect(jsonPath("$.requiereCaptcha").value(false));
+        // 10 fallos: además del captcha.
+        mvc.perform(get("/prueba/intentos-captcha"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.reintentarEnSegundos").value(3600))
+                .andExpect(jsonPath("$.requiereCaptcha").value(true));
     }
 
     @Test

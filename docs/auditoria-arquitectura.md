@@ -21,8 +21,8 @@
 | 6 | Entidades con nombre de fila | `grep -rl "@Entity" adapter/out/persistencia/entidad/` | `CodigoAccesoFila` · `IntentoLoginFila` · `SesionFila` · `UsuarioFila` | ✅ | — |
 | 7 | Vocabulario limpio en el dominio | `grep -rni "tabla\|columna\|persistid\|\bRow\b" domain/` | **vacío** | ✅ | — |
 | 8 | Java 21 | `./scripts/check-java21.sh` | **exit 0** · 0 violaciones · 0 avisos | ✅ | — |
-| 9 | Arquitectura | `./scripts/check-arquitectura.sh --estricto` | **exit 0** · **9/9 reglas** (incluye nombres y vocabulario) | ✅ | — |
-| 10 | Pruebas | `./scripts/test-todo.sh` | **exit 0** · 238 núcleo + 72 persistencia + 95 API = **405**, 0 saltadas | ✅ | — |
+| 9 | Arquitectura | `./scripts/check-arquitectura.sh --estricto` | **exit 0** · **10/10 reglas** (incluye nombres y vocabulario) | ✅ | — |
+| 10 | Pruebas | `./scripts/test-todo.sh` | **exit 0** · 238 núcleo + 72 persistencia + 95 API = **406**, 0 saltadas | ✅ | — |
 
 ---
 

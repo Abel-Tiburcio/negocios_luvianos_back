@@ -10,7 +10,7 @@ import mx.rutaluvianos.identidad.application.caso.RegistrarUsuario;
 import mx.rutaluvianos.identidad.application.caso.ServicioConsultarPerfil;
 import mx.rutaluvianos.identidad.application.caso.SolicitarCodigo;
 import mx.rutaluvianos.identidad.application.caso.VerificarCorreo;
-import mx.rutaluvianos.identidad.application.port.salida.ConsultarPerfil;
+import mx.rutaluvianos.identidad.application.port.entrada.ConsultarPerfil;
 import mx.rutaluvianos.identidad.application.port.salida.EnviadorCodigo;
 import mx.rutaluvianos.identidad.application.port.salida.GeneradorCodigo;
 import mx.rutaluvianos.identidad.application.port.salida.GeneradorId;

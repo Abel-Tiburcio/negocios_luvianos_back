@@ -4,7 +4,7 @@
 #   2) las de persistencia contra PostgreSQL real (Testcontainers)
 #   3) las de contrato de la API REST (MockMvc + PostgreSQL real)
 #   4) el candado de Java 21 (docs/65): 0 violaciones o falla
-#   5) las 9 reglas de arquitectura (docs/67): dependencia + nombres, en modo estricto
+#   5) las 10 reglas de arquitectura (docs/67): dependencia + nombres, en modo estricto
 #
 # Si Docker está apagado, persistencia y API se saltan con un aviso grande; el
 # resumen final dice que quedaron SIN VERIFICAR.
@@ -45,7 +45,7 @@ estado_java21=${PIPESTATUS[0]}
 echo
 echo
 echo "=============================================================="
-echo " 5/5  ARQUITECTURA: 9 reglas de dependencia y nombres (estricto)"
+echo " 5/5  ARQUITECTURA: 10 reglas de dependencia y nombres (estricto)"
 echo "=============================================================="
 ./scripts/check-arquitectura.sh --estricto
 estado_arquitectura=$?
@@ -87,7 +87,7 @@ else
 fi
 
 if [ "$estado_arquitectura" -eq 0 ]; then
-  echo " Arquitectura:  ✅ 9 reglas de dependencia y nombres (docs/67)"
+  echo " Arquitectura:  ✅ 10 reglas de dependencia y nombres (docs/67)"
 else
   echo " Arquitectura:  ❌ hay violaciones de estructura o nombres (docs/67)"
 fi

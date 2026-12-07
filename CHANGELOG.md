@@ -6,6 +6,15 @@ Formato: `[API MAYOR.MENOR.PARCHE]`. Reglas en `docs/63-versionado-de-la-api.md`
 - **MENOR** → campo o endpoint nuevo (compatible)
 - **PARCHE** → corrección compatible (mismo contrato)
 
+> **Siempre en orden: la versión más nueva arriba, y cada versión aparece una sola vez.**
+
+## [API 1.2.0] — 2026-12-06
+
+### Añadido (compatible: solo un campo nuevo)
+- El **429 de intentos** (`DEMASIADOS_INTENTOS`) incluye `requiereCaptcha` (booleano): `false` en el bloqueo
+  de 15 min, `true` cuando además hay que resolver un captcha (10 fallos). El otro 429
+  (`DEMASIADOS_ENVIOS`, al pedir códigos) **no** lleva el campo: ahí no hay captcha (decisión 185)
+
 ## [API 1.1.0] — 2026-12-06
 
 Entrega 6d: entrar, ver el perfil y salir.
@@ -17,12 +26,17 @@ Entrega 6d: entrar, ver el perfil y salir.
 - `DELETE /v1/sesiones/actual` — cerrar la sesión actual: **204**, idempotente, no cierra las demás.
 - `GET /v1/usuarios/yo` — perfil propio con correo y teléfono completos, estado, nivel de confianza y
   qué puede hacer; **401** sin token, inventado, vencido o revocado.
+- `FiltroDeToken` — valida `Authorization: Bearer` y deja solo `usuarioId` y `sesionId` en la petición.
+
+### Corregido
+- **Un token vencido o revocado ya no bloquea las rutas públicas**: antes, un cliente que mandaba su token
+  guardado en todas las llamadas recibía `401` al intentar **volver a entrar**. Ahora `POST /v1/sesiones`,
+  `POST /v1/codigos`, el registro, las verificaciones y la salud se resuelven sin mirar la cabecera.
 
 ### Contrato
-- `FiltroDeToken` valida `Authorization: Bearer` y deja solo `usuarioId` y `sesionId`; no renueva el
-  vencimiento. El preflight `OPTIONS` no se corta.
+- El filtro no renueva el vencimiento; el preflight `OPTIONS` no se corta.
 - `401` idéntico para correo inexistente, contraseña mala y cuenta de baja; `403` para bloqueada;
-  `429` con `reintentarEnSegundos` (5 fallos → 15 min; 10 → 1 h + captcha).
+  `429` con `reintentarEnSegundos` (5 fallos → 15 min; 10 → 1 h).
 - `recordarme: true` dura **30 días**; sin él, **12 horas**.
 - Los DTO con token o datos personales enmascaran en `toString()`.
 
@@ -42,16 +56,3 @@ Primera versión publicable de `identidad` (`/v1`).
 - Traza por petición en la cabecera `X-Traza`
 - CORS restringido por configuración (nunca `*`)
 - Puertos de desarrollo: PostgreSQL `5423`, API `8070`
-
-## [API 1.1.0] — 2026-12-06
-
-### Añadido
-- `POST /v1/sesiones` — entrar; devuelve el token **una sola vez** (en la base solo su `SHA-256`)
-- `DELETE /v1/sesiones/actual` — salir; **204** idempotente, no cierra las demás sesiones
-- `GET  /v1/usuarios/yo` — perfil propio (14 campos, sin `contrasenaHash` ni datos internos)
-- `FiltroDeToken` — valida el `Bearer` y deja solo `usuarioId` y `sesionId` en la petición
-
-### Corregido
-- **Un token vencido o revocado ya no bloquea las rutas públicas**: antes, un cliente que mandaba su token
-  guardado en todas las llamadas recibía `401` al intentar **volver a entrar**. Ahora `POST /v1/sesiones`,
-  `POST /v1/codigos`, el registro, las verificaciones y la salud se resuelven sin mirar la cabecera

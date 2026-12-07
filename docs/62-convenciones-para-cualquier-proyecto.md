@@ -7,7 +7,7 @@
 
 ---
 
-## 1. Las 9 reglas que se copian tal cual
+## 1. Las 10 reglas que se copian tal cual
 
 | # | Regla | Dónde se vigila |
 |---|---|---|
@@ -20,6 +20,7 @@
 | 7 | **La entidad JPA se llama `…Fila` y vive en `persistencia/entidad/`** (nunca dos roles con el mismo sufijo) | regla 7 del verificador |
 | 8 | **Nada de vocabulario de base de datos en `domain/`** (tabla, columna, «persistido», Row) | regla 8 del verificador |
 | 9 | **Arranque y cableado en su sitio** (`Aplicacion*` en la raíz, `Configuracion…` en `bootstrap/`) | regla 9 del verificador |
+| 10 | **Los puertos de entrada viven en `port/entrada/`** (si una interfaz la implementa un caso de uso, es de entrada) | regla 10 del verificador |
 
 ---
 
@@ -97,7 +98,7 @@ Y los dos gestos que se vuelven costumbre:
 | Se copia igual | Se adapta |
 |---|---|
 | Los 6 hooks y sus reglas | La ruta del repositorio en `candado-commit.py` e `interfaces-primero.py` |
-| `check-arquitectura.sh` (las 9 reglas) | Las carpetas del proyecto (`services/`, si hay varios) |
+| `check-arquitectura.sh` (las 10 reglas) | Las carpetas del proyecto (`services/`, si hay varios) |
 | La regla "interfaces primero" | Las excepciones: en un proyecto Flutter/Firebase no aplica igual |
 | El flujo de dos agentes y el sello | El significado de "código": en este proyecto, `services/` |
 | El formato de error RFC 7807 | El catálogo de errores de negocio de ese dominio |

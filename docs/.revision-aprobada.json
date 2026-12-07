@@ -1,8 +1,8 @@
 {
-  "veredicto": "APROBADO (revisor) — migracion de arquitectura en 6 pasos: 157 archivos, 88 git mv, 405 pruebas intactas (379 @Test antes y despues), 9/9 reglas en estricto, sonda HTTP identica; correcciones documentales aplicadas y verificadas (26 excepciones, 9 reglas)",
-  "fecha": "2026-12-07T01:49:41Z",
-  "commit": "567bef6",
-  "huella_codigo": "b3b5224e386eb62e3a8a081784ff08fec9643e188d557e9963235cbf69388ff6",
+  "veredicto": "APROBADO (revisor) — lote de cierre: ConsultarPerfil a port/entrada + regla 10, y requiereCaptcha en el 429 (API 1.2.0). 406 pruebas, contrato de los otros 8 errores identico; 6 hallazgos documentales corregidos y verificados (CHANGELOG sin duplicados, 10 reglas en todo)",
+  "fecha": "2026-12-07T03:03:43Z",
+  "commit": "a3d1cd4",
+  "huella_codigo": "0907affd9e02d02aacfc187ab5590fc271c9e3d984728044096694c85c8a2cbc",
   "archivos_revisados": 247,
   "alcance": "services/"
 }
