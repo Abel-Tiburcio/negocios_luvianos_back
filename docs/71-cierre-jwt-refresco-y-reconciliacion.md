@@ -192,3 +192,62 @@ Para que veas el camino completo, sin entrar en detalle todavía:
 
 1. ~~La decisión de la Parte 1~~ → **B aprobada** (logout inmediato).
 2. **Visto bueno a este documento** (o lo que quieras cambiar del alcance).
+
+---
+
+## Cierre de 7b-2 (lo que cambió al implementarlo)
+
+La entrega salió con **3 vueltas de revisión**. Las dos primeras encontraron cosas reales; la
+tercera solo confirmó. Se anota para que no se repita.
+
+### H1 — `Authorization: bearer` en minúsculas no cerraba la sesión
+
+El primer arreglo del cierre comparaba con `startsWith("Bearer ")`. Un cliente que mandaba
+`bearer` recibía **204 sin revocar**: creía haber cerrado y el token seguía vivo. El esquema del
+Bearer **no distingue mayúsculas** (RFC 6750 §2.1); ahora se compara con `regionMatches(true, …)`.
+
+> Es una regresión clásica: el `DefaultBearerTokenResolver` de Spring ya lo hacía bien y al
+> escribir el nuestro se perdió ese detalle.
+
+### H2 — Nada impedía volver a un decodificador permisivo
+
+El decodificador que se usa **solo** para cerrar sesión verifica la **firma** pero ignora el
+vencimiento y la lista negra (para que cerrar dos veces dé 204). Si alguien lo cambia por uno que
+no verifique la firma, se podrían revocar sesiones ajenas con un JWT inventado — y la suite seguía
+verde. Ahora hay prueba: firma alterada en un carácter → **204 y 0 filas revocadas**.
+
+### H3 — `revocarFamilia` podía revocar todas las sesiones
+
+Sin una prueba con **dos familias**, un `WHERE` mal escrito que revocara la tabla entera pasaba los
+12 tests de refresco. Ahora hay prueba: el reuso en una familia deja **viva y usable** la otra.
+
+### H4 — Cerrar con el refresco ya vencido daba 401
+
+`CerrarSesion` dejaba escapar `SesionVencida`. En producción es alcanzable: un acceso emitido a las
+11:50 vive hasta las 12:05, pero su fila de refresco vence a las 12:00; cerrar a las 12:01 daba
+**401** en vez de 204. Ahora captura `SesionVencida`, mete el `sid` en la lista negra y responde
+**204**. Por eso `docs/55` §6 («una vencida avisa») queda superado por la decisión 194.
+
+### La prueba que no probaba nada
+
+La primera prueba HTTP de H4 hacía `UPDATE … WHERE token_hash = <hash del ACCESO>`. En `sesion`
+solo se guarda el hash del **refresco**, así que el `UPDATE` afectaba **0 filas** y la prueba daba
+verde aunque se quitara el arreglo. La versión buena toma el `tokenDeRefresco`, mueve también
+`creado_en` (si no, la fila es imposible y sale `SesionInvalida`) y **exige que el `UPDATE` toque 1
+fila**:
+
+```java
+assertEquals(1, jdbc.update("""
+        UPDATE identidad.sesion
+           SET creado_en = now() - interval '13 hours',
+               expira_en = now() - interval '1 hour'
+         WHERE token_hash = ?""", huella(refresco)));
+```
+
+> **Regla que se queda:** una prueba que prepara el escenario con un `UPDATE` tiene que comprobar
+> que el `UPDATE` tocó la fila. Si no, prueba el caso vacío.
+
+### Deuda que sigue abierta
+
+La lista negra **solo** caduca al consultar y barre al escribir; en un proceso de vida larga el mapa
+se mantiene acotado, pero **no** hay medición con heap. Con más de una instancia, Redis.

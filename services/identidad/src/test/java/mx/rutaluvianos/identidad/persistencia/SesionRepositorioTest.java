@@ -20,6 +20,7 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.HexFormat;
+import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -65,6 +66,8 @@ class SesionRepositorioTest {
     private static final Instant CIERRE = Instant.parse("2026-05-01T11:00:00.987654321Z");
     private static final Instant CIERRE_MICROS = Instant.parse("2026-05-01T11:00:00.987654Z");
     private static final String IP = "203.0.113.25";
+    private static final java.time.Duration DOCE_HORAS = java.time.Duration.ofHours(12);
+    private static final java.time.Duration TREINTA_DIAS = java.time.Duration.ofDays(30);
 
     @Container
     private static final PostgreSQLContainer<?> POSTGRES =
@@ -107,7 +110,7 @@ class SesionRepositorioTest {
     void guardaYLeeUnaSesionAbierta() throws SQLException {
         UsuarioId usuarioId = crearUsuario();
         Sesion sesion = Sesion.abrir(SesionId.generar(), usuarioId, "hash-del-token",
-                "Chrome en Android", IP, true, AHORA);
+                "Chrome en Android", IP, TREINTA_DIAS, AHORA);
 
         repositorio.guardar(sesion);
         Sesion leida = repositorio.buscarPorId(sesion.id()).orElseThrow();
@@ -131,7 +134,7 @@ class SesionRepositorioTest {
     void guardaYLeeUnaSesionRevocada() {
         UsuarioId usuarioId = crearUsuario();
         Sesion sesion = Sesion.abrir(SesionId.generar(), usuarioId, "hash-del-token",
-                "Safari en iPhone", IP, false, AHORA);
+                "Safari en iPhone", IP, DOCE_HORAS, AHORA);
         sesion.revocar(CIERRE);
 
         repositorio.guardar(sesion);
@@ -148,7 +151,7 @@ class SesionRepositorioTest {
         UsuarioId usuarioId = crearUsuario();
         String tokenEnClaro = "token-secreto-que-nadie-debe-ver-0123456789";
         String hash = huella(tokenEnClaro);
-        Sesion sesion = Sesion.abrir(SesionId.generar(), usuarioId, hash, null, IP, false, AHORA);
+        Sesion sesion = Sesion.abrir(SesionId.generar(), usuarioId, hash, null, IP, DOCE_HORAS, AHORA);
         repositorio.guardar(sesion);
 
         Sesion porHash = repositorio.buscarPorTokenHash(hash).orElseThrow();
@@ -167,7 +170,7 @@ class SesionRepositorioTest {
     void unaSesionSinIpSeGuardaComoNula() throws SQLException {
         UsuarioId usuarioId = crearUsuario();
         Sesion sesion = Sesion.abrir(SesionId.generar(), usuarioId, "hash-sin-ip",
-                null, null, false, AHORA);
+                null, null, DOCE_HORAS, AHORA);
 
         repositorio.guardar(sesion);
 
@@ -188,9 +191,9 @@ class SesionRepositorioTest {
     void dosSesionesConElMismoTokenHashSonRechazadas() {
         UsuarioId usuarioId = crearUsuario();
         Sesion primera = Sesion.abrir(SesionId.generar(), usuarioId, "mismo-hash",
-                "Chrome", IP, false, AHORA);
+                "Chrome", IP, DOCE_HORAS, AHORA);
         Sesion segunda = Sesion.abrir(SesionId.generar(), usuarioId, "mismo-hash",
-                "Firefox", IP, false, AHORA);
+                "Firefox", IP, DOCE_HORAS, AHORA);
 
         repositorio.guardar(primera);
         DataIntegrityViolationException error = assertThrows(DataIntegrityViolationException.class,
@@ -211,12 +214,12 @@ class SesionRepositorioTest {
         UsuarioId usuarioB = crearUsuario();
 
         Sesion vivaA = Sesion.abrir(SesionId.generar(), usuarioA, "hash-a-viva",
-                "Chrome", IP, false, AHORA);
+                "Chrome", IP, DOCE_HORAS, AHORA);
         Sesion yaCerradaA = Sesion.abrir(SesionId.generar(), usuarioA, "hash-a-cerrada",
-                "Firefox", IP, false, AHORA);
+                "Firefox", IP, DOCE_HORAS, AHORA);
         yaCerradaA.revocar(AHORA.plusSeconds(5));
         Sesion vivaB = Sesion.abrir(SesionId.generar(), usuarioB, "hash-b-viva",
-                "Safari", IP, false, AHORA);
+                "Safari", IP, DOCE_HORAS, AHORA);
         repositorio.guardar(vivaA);
         repositorio.guardar(yaCerradaA);
         repositorio.guardar(vivaB);
@@ -242,7 +245,7 @@ class SesionRepositorioTest {
     void laFkCascadeBorraLasSesiones() throws SQLException {
         UsuarioId usuarioId = crearUsuario();
         repositorio.guardar(Sesion.abrir(SesionId.generar(), usuarioId, "hash-cascade",
-                "Chrome", IP, false, AHORA));
+                "Chrome", IP, DOCE_HORAS, AHORA));
         assertEquals(1, contarSesiones());
 
         try (Connection conexion = conectar();
@@ -260,7 +263,7 @@ class SesionRepositorioTest {
     void guardarNoResucitaUnaSesionYaRevocada() {
         UsuarioId usuarioId = crearUsuario();
         Sesion sesion = Sesion.abrir(SesionId.generar(), usuarioId, "hash-que-no-resucita",
-                "Chrome", IP, false, AHORA);
+                "Chrome", IP, DOCE_HORAS, AHORA);
         repositorio.guardar(sesion);
         // Copia leída antes del cierre: para el objeto, la sesión sigue abierta.
         Sesion obsoleta = repositorio.buscarPorId(sesion.id()).orElseThrow();
@@ -286,7 +289,7 @@ class SesionRepositorioTest {
     void cerrarSesionPersisteLaRevocacion() {
         UsuarioId usuarioId = crearUsuario();
         Sesion sesion = Sesion.abrir(SesionId.generar(), usuarioId, "hash-cierre-normal",
-                "Chrome", IP, false, AHORA);
+                "Chrome", IP, DOCE_HORAS, AHORA);
         repositorio.guardar(sesion);
 
         // El camino normal: el objeto se revoca y se guarda; el cierre sí debe persistirse.
@@ -304,7 +307,7 @@ class SesionRepositorioTest {
     void unaSesionObsoletaNoResucita() {
         UsuarioId usuarioId = crearUsuario();
         Sesion sesion = Sesion.abrir(SesionId.generar(), usuarioId, "hash-no-resucita-158",
-                "Chrome", IP, false, AHORA);
+                "Chrome", IP, DOCE_HORAS, AHORA);
         repositorio.guardar(sesion); // versión 0
 
         Sesion copiaVieja = repositorio.buscarPorId(sesion.id()).orElseThrow();
@@ -322,6 +325,39 @@ class SesionRepositorioTest {
                 () -> assertEquals(CIERRE_MICROS, leida.revocadaEn().orElseThrow()),
                 () -> assertFalse(leida.estaVigente(CIERRE.plusSeconds(1)),
                         "guardar resucitó una sesión cerrada"));
+    }
+
+    @Test
+    @DisplayName("guarda y lee familia y reemplazada_por de una rotación (V3)")
+    void guardaYLeeLaRotacion() throws SQLException {
+        UsuarioId usuarioId = crearUsuario();
+        Sesion primera = Sesion.abrir(SesionId.generar(), usuarioId, "hash-refresco-1",
+                "Chrome", IP, DOCE_HORAS, AHORA);
+        repositorio.guardar(primera);
+
+        SesionId nuevaId = SesionId.generar();
+        Sesion nueva = Sesion.heredar(nuevaId, primera, "hash-refresco-2", AHORA.plusSeconds(60));
+        primera.reemplazarPor(nuevaId, AHORA.plusSeconds(60));
+        repositorio.guardar(primera);
+        repositorio.guardar(nueva);
+
+        Sesion viejaLeida = repositorio.buscarPorId(primera.id()).orElseThrow();
+        Sesion nuevaLeida = repositorio.buscarPorId(nuevaId).orElseThrow();
+
+        assertAll(
+                () -> assertEquals(primera.familia(), nuevaLeida.familia(),
+                        "la rotación hereda la familia"),
+                () -> assertEquals(nuevaId, viejaLeida.reemplazadaPor().orElseThrow(),
+                        "la fila usada apunta a su sustituta"),
+                () -> assertTrue(viejaLeida.fueReemplazada()),
+                () -> assertEquals(AHORA_MICROS.plusSeconds(60),
+                        viejaLeida.revocadaEn().orElseThrow()),
+                () -> assertTrue(nuevaLeida.reemplazadaPor().isEmpty()),
+                () -> assertNull(unicoTexto(
+                        "SELECT reemplazada_por::text FROM identidad.sesion WHERE id = ?",
+                        nuevaId.valor()), "la fila nueva no ha sido usada"),
+                () -> assertEquals(primera.familia().valor(), unicoUuid(
+                        "SELECT familia FROM identidad.sesion WHERE id = ?", nuevaId.valor())));
     }
 
     // ------------------------------------------------------------------
@@ -372,6 +408,17 @@ class SesionRepositorioTest {
             try (ResultSet filas = sentencia.executeQuery()) {
                 assertTrue(filas.next(), "La consulta no devolvió filas: " + sql);
                 return filas.getString(1);
+            }
+        }
+    }
+
+    private static UUID unicoUuid(String sql, Object parametro) throws SQLException {
+        try (Connection conexion = conectar();
+             PreparedStatement sentencia = conexion.prepareStatement(sql)) {
+            sentencia.setObject(1, parametro);
+            try (ResultSet filas = sentencia.executeQuery()) {
+                assertTrue(filas.next(), "La consulta no devolvió filas: " + sql);
+                return (UUID) filas.getObject(1);
             }
         }
     }

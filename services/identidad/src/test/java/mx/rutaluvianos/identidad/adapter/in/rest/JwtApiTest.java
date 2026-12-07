@@ -309,7 +309,7 @@ class JwtApiTest {
     }
 
     @Test
-    @DisplayName("§8 elPreflightSigueDando200ConOrigenPermitido: CORS dentro de la cadena")
+    @DisplayName("§8 elPreflightSigueDando200ConOrigenPermitido: CORS dentro de la cadena y origen ajeno 403")
     void elPreflightSigueDando200ConOrigenPermitido() throws Exception {
         mvc.perform(options("/v1/usuarios/yo")
                         .header(HttpHeaders.ORIGIN, ORIGEN_PERMITIDO)
@@ -320,6 +320,14 @@ class JwtApiTest {
                         ORIGEN_PERMITIDO))
                 .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_METHODS,
                         org.hamcrest.Matchers.containsString("GET")));
+
+        // H-03: el 200 solo no es candado (pasa con y sin cors() en la cadena). Un origen que no
+        // está en la lista tiene que ser rechazado por el filtro de CORS: 403.
+        mvc.perform(options("/v1/usuarios/yo")
+                        .header(HttpHeaders.ORIGIN, "http://origen-no-permitido.example")
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "GET"))
+                .andExpect(status().isForbidden())
+                .andExpect(header().doesNotExist(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN));
     }
 
     // ------------------------------------------------------------------
@@ -327,7 +335,7 @@ class JwtApiTest {
     // ------------------------------------------------------------------
 
     @Test
-    @DisplayName("§8 elLogoutRevocaElRefresco: tras DELETE, la fila del refresco queda revocada")
+    @DisplayName("§8 elLogoutRevocaElRefresco: tras DELETE, refresco revocado y acceso 401 en el acto")
     void elLogoutRevocaElRefresco() throws Exception {
         MvcResult respuesta = iniciar().andExpect(status().isOk()).andReturn();
         String acceso = campo(respuesta, "token");
@@ -348,8 +356,8 @@ class JwtApiTest {
                         WHERE token_hash = ? AND revocada_en IS NOT NULL
                         """, Integer.class, huella(refresco)),
                         "el refresco entregado queda revocado en el acto"),
-                // El acceso sigue vivo hasta su exp: es la deuda aceptada en docs/70 §9 (≤15 min).
-                () -> assertEquals(200, codigoDePerfil(acceso)));
+                // Decisión 194: el acceso muere en el acto; ya no hay ventana de 15 minutos.
+                () -> assertEquals(401, codigoDePerfil(acceso)));
     }
 
     // ------------------------------------------------------------------

@@ -10,7 +10,12 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.context.annotation.Primary;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtIssuerValidator;
@@ -20,6 +25,9 @@ import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import com.nimbusds.jose.proc.SecurityContext;
+
+import mx.rutaluvianos.identidad.application.port.salida.SesionesRevocadas;
+import mx.rutaluvianos.identidad.domain.valor.SesionId;
 
 /**
  * Firma y validación del JWT de acceso con HS256 (docs/70 §2 y §3.1).
@@ -59,13 +67,69 @@ public class ConfiguracionDeTokensJwt {
     }
 
     @Bean
-    JwtDecoder decodificadorDeJwt() {
+    @Primary
+    JwtDecoder decodificadorDeJwt(SesionesRevocadas revocadas) {
         NimbusJwtDecoder decodificador = NimbusJwtDecoder.withSecretKey(clave)
                 .macAlgorithm(MacAlgorithm.HS256)
                 .build();
         decodificador.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
-                new JwtTimestampValidator(), new JwtIssuerValidator(emisor)));
+                new JwtTimestampValidator(), new JwtIssuerValidator(emisor),
+                noEstaRevocada(revocadas)));
         return decodificador;
+    }
+
+    /**
+     * Decodificador <strong>tolerante</strong>, solo para cerrar sesion (idempotencia, docs/59 §3.6).
+     *
+     * <p>Verifica la <strong>firma</strong> (nadie puede inventarse un {@code sid} ajeno) pero
+     * <strong>no</strong> la expiracion ni la lista negra: cerrar dos veces, o cerrar con un token ya
+     * vencido, tiene que devolver <strong>204</strong> y no 401. Si la firma no es valida el cierre no
+     * hace nada y tambien responde 204: no se filtra si el token era bueno o malo.</p>
+     */
+    @Bean
+    JwtDecoder decodificadorDeCierre() {
+        NimbusJwtDecoder decodificador = NimbusJwtDecoder.withSecretKey(clave)
+                .macAlgorithm(MacAlgorithm.HS256)
+                .build();
+        decodificador.setJwtValidator(token -> OAuth2TokenValidatorResult.success());
+        return decodificador;
+    }
+
+    /**
+     * El validador que consulta la lista negra de accesos cerrados (decision 194, docs/71 §1.5).
+     *
+     * <p>Se registra en el decodificador para que el 401 salga por el punto de entrada de siempre.
+     * Si el {@code sid} no esta o no es un UUID, el token no lo emitio este servicio: tambien se
+     * rechaza. El error es generico a proposito: no se distingue «cerrada» de «no existe» ni en el
+     * cuerpo ni en el registro.</p>
+     *
+     * <p>La lista vive en memoria y no sirve con mas de una instancia: entonces pasa a Redis
+     * (deuda en docs/71 §5).</p>
+     */
+    private static OAuth2TokenValidator<Jwt> noEstaRevocada(SesionesRevocadas revocadas) {
+        OAuth2Error error = new OAuth2Error(
+                "invalid_token", "La sesión ya no es válida", null);
+        return token -> {
+            if (token == null) {
+                return OAuth2TokenValidatorResult
+                        .failure(error);
+            }
+            String sid = token.getClaimAsString("sid");
+            if (sid == null || sid.isBlank()) {
+                return OAuth2TokenValidatorResult
+                        .failure(error);
+            }
+            try {
+                if (revocadas.estaRevocada(SesionId.de(sid))) {
+                    return OAuth2TokenValidatorResult
+                            .failure(error);
+                }
+            } catch (RuntimeException sidImposible) {
+                return OAuth2TokenValidatorResult
+                        .failure(error);
+            }
+            return OAuth2TokenValidatorResult.success();
+        };
     }
 
     /**

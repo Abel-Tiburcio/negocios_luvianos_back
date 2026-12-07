@@ -46,6 +46,7 @@ import mx.rutaluvianos.identidad.application.port.salida.ServicioHash;
 import mx.rutaluvianos.identidad.application.port.salida.Transaccion;
 import mx.rutaluvianos.identidad.domain.valor.Contrasena;
 import mx.rutaluvianos.identidad.domain.valor.Correo;
+import mx.rutaluvianos.identidad.domain.valor.FamiliaDeSesiones;
 import mx.rutaluvianos.identidad.domain.estado.EstadoUsuario;
 import mx.rutaluvianos.identidad.domain.valor.NombrePersona;
 import mx.rutaluvianos.identidad.domain.modelo.Sesion;
@@ -284,6 +285,11 @@ class SesionAtomicaTest {
         @Override
         public Optional<Sesion> buscarPorId(SesionId id) {
             return real.buscarPorId(id);
+        }
+
+        @Override
+        public void revocarFamilia(FamiliaDeSesiones familia, Instant ahora) {
+            real.revocarFamilia(familia, ahora);
         }
 
         boolean escribio() {

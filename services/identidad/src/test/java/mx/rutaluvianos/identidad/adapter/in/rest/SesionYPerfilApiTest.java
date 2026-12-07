@@ -412,9 +412,8 @@ class SesionYPerfilApiTest {
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.codigo").value("SESION_INVALIDA"));
 
-        // Cerrar la sesión revoca el refresco; el ACCESO sigue valiendo hasta que vence, y eso es
-        // lo que el dueño aceptó en docs/70 §1 y §9 (≤15 min). Que el cierre mata el refresco se
-        // verifica en cerrarSesionRevocaElRefresco.
+        // Cerrar la sesión revoca el refresco Y mata el acceso en el acto (decisión 194): el mismo
+        // JWT que acaba de cerrar ya no sirve, no hay que esperar a que venza.
         String accesoTrasCerrar = entrar();
         mvc.perform(delete("/v1/sesiones/actual")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + accesoTrasCerrar))
@@ -437,7 +436,7 @@ class SesionYPerfilApiTest {
     // ------------------------------------------------------------------
 
     @Test
-    @DisplayName("cerrar sesión: 204, revoca el refresco y el acceso sigue hasta que vence (docs/70 §1)")
+    @DisplayName("cerrar sesión: 204, revoca el refresco y el acceso da 401 en el acto (decisión 194)")
     void cerrarSesionRevocaElRefresco() throws Exception {
         registrarYActivar();
         MvcResult respuesta = iniciar(CORREO, CONTRASENA, false)
@@ -454,9 +453,9 @@ class SesionYPerfilApiTest {
                 java.sql.Timestamp.class, huella(refresco)),
                 "el cierre tiene que dejar fecha de revocación en la fila del refresco");
 
-        // El refresco ya no sirve: la fila queda revocada (no borrada), así que no puede renovar el
-        // acceso. La rotación con 401 y la detección de reuso llegan en 7b-2; lo que 7b-1 garantiza
-        // es que el refresco entregado deja de estar vigente en el acto.
+        // El refresco ya no sirve: la fila queda revocada (no borrada). La rotación con 401 y la
+        // detección de reuso viven en RefrescoApiTest (7b-2); aquí se comprueba además que el
+        // ACCESO muere en el acto por la lista negra (decisión 194).
         assertAll(
                 () -> assertEquals(1, jdbc.queryForObject("""
                         SELECT count(*) FROM identidad.sesion
@@ -469,16 +468,16 @@ class SesionYPerfilApiTest {
                         """, Integer.class, huella(refresco)),
                         "el refresco no puede seguir vigente"));
 
-        // Y el acceso, por ser un JWT autocontenido, sigue siendo válido dentro de sus 15 minutos.
+        // Y el acceso ya no vale: el cierre lo metió en la lista negra, sin esperar a sus 15 min.
         mvc.perform(get("/v1/usuarios/yo")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + acceso))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.correo").value(CORREO));
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.codigo").value("SESION_INVALIDA"));
     }
 
     @Test
-    @DisplayName("cerrar dos veces: 204 las dos veces, no es un error")
-    void cerrarDosVecesEs204() throws Exception {
+    @DisplayName("cerrar dos veces: 204 las dos veces, no es un error (idempotente, docs/59 §3.6)")
+    void cerrarDosVecesNoEsUnError() throws Exception {
         registrarYActivar();
         String valor = entrar();
 
@@ -490,7 +489,91 @@ class SesionYPerfilApiTest {
 
         assertEquals(1, jdbc.queryForObject(
                 "SELECT count(*) FROM identidad.sesion WHERE revocada_en IS NOT NULL",
-                Integer.class));
+                Integer.class), "solo una fila revocada");
+    }
+
+    @Test
+    @DisplayName("el esquema del Bearer no distingue mayúsculas: «bearer» también revoca (H1)")
+    void cerrarConBearerEnMinusculasTambienRevoca() throws Exception {
+        registrarYActivar();
+        String valor = entrar();
+
+        mvc.perform(delete("/v1/sesiones/actual")
+                        .header(HttpHeaders.AUTHORIZATION, "bearer " + valor))
+                .andExpect(status().isNoContent());
+
+        // La fila de `sesion` guarda el hash del REFRESCO, no el del acceso (que es un JWT y no se
+        // guarda): se comprueba que quedó revocada, no por hash.
+        assertEquals(1, jdbc.queryForObject(
+                "SELECT count(*) FROM identidad.sesion WHERE revocada_en IS NOT NULL", Integer.class),
+                "un «bearer» en minúsculas tiene que cerrar la sesión");
+
+        mvc.perform(get("/v1/usuarios/yo")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + valor))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("cerrar con un token de firma falsa es 204 pero NO revoca nada (H2)")
+    void cerrarConFirmaFalsaNoRevocaNinguna() throws Exception {
+        registrarYActivar();
+        String valor = entrar();
+        int revocadasAntes = jdbc.queryForObject(
+                "SELECT count(*) FROM identidad.sesion WHERE revocada_en IS NOT NULL", Integer.class);
+
+        // Mismo token con la firma cambiada: la estructura es válida, la firma no.
+        int firma = valor.lastIndexOf('.') + 1;
+        char primero = valor.charAt(firma);
+        // Se cambia UN carácter de la firma: el token sigue teniendo la forma correcta (3 partes,
+        // firma de 43 caracteres) y lo único que falla es la verificación de la firma.
+        String firmaMala = valor.substring(0, firma) + (primero == 'A' ? 'B' : 'A') + valor.substring(firma + 1);
+        mvc.perform(delete("/v1/sesiones/actual")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + firmaMala))
+                .andExpect(status().isNoContent());
+
+        assertEquals(revocadasAntes, jdbc.queryForObject(
+                "SELECT count(*) FROM identidad.sesion WHERE revocada_en IS NOT NULL", Integer.class),
+                "una firma falsa no puede cerrar la sesión de nadie");
+        // Y el token bueno sigue sirviendo: no se tocó.
+        mvc.perform(get("/v1/usuarios/yo")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + valor))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("cerrar con la fila del refresco ya vencida es 204 y revoca el acceso (H4)")
+    void cerrarConRefrescoVencidoEs204YRevoca() throws Exception {
+        registrarYActivar();
+        MvcResult inicio = iniciar(CORREO, CONTRASENA, false).andExpect(status().isOk()).andReturn();
+        String acceso = valorDe(inicio);
+        String refresco = campo(inicio, "tokenDeRefresco");
+
+        // Se envejece la fila del REFRESCO (la de `sesion` guarda su hash, no el del acceso) y se
+        // mueve también `creado_en`: si no, la fila sería imposible y saldría SesionInvalida (401)
+        // en vez de SesionVencida. Se comprueba que el UPDATE tocó 1 fila, o la prueba no probaría nada.
+        assertEquals(1, jdbc.update("""
+                UPDATE identidad.sesion
+                   SET creado_en = now() - interval '13 hours',
+                       expira_en = now() - interval '1 hour'
+                 WHERE token_hash = ?""", huella(refresco)), "el vencimiento tiene que haber tocado la fila del refresco");
+
+        mvc.perform(delete("/v1/sesiones/actual")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + acceso))
+                .andExpect(status().isNoContent());
+
+        mvc.perform(get("/v1/usuarios/yo")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + acceso))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("cerrar sin token también es 204: no hay nada que cerrar y no se filtra nada")
+    void cerrarSinTokenEs204() throws Exception {
+        mvc.perform(delete("/v1/sesiones/actual"))
+                .andExpect(status().isNoContent());
+        mvc.perform(delete("/v1/sesiones/actual")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer no-es-un-token"))
+                .andExpect(status().isNoContent());
     }
 
     @Test

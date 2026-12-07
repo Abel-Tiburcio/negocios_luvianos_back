@@ -146,7 +146,10 @@ El caso de uso no debe saber que existe `BLOQUEADO`.
 **Entrada:** token.
 
 1. Buscar la sesión por `tokenHash`. Si no existe → salida neutra (no error: cerrar dos veces no es un fallo).
-2. `sesion.exigirVigente(ahora)`; si ya estaba revocada, sale neutro.
+2. `sesion.exigirVigente(ahora)`; si ya estaba **revocada** sale neutro; si estaba **vencida**
+   también sale neutro (antes avisaba con `SesionVencida` y el cliente recibía 401 — se cambió con
+   la decisión 194, ver `docs/71` «H4»). En los dos casos se mete el `sid` en la lista negra para que
+   el acceso muera en el acto.
 3. `sesion.revocar(ahora)` y guardar.
 
 **Salida:** `{ cerrada: true }`. **No** cierra las demás sesiones de esa persona.

@@ -73,6 +73,13 @@ public class ConfiguracionDeSeguridad {
     private static final String[] PUBLICAS_GET = {"/actuador/salud"};
 
     /**
+     * Cerrar sesion es idempotente (docs/59 §3.6): se resuelve <strong>sin exigir</strong> token, para
+     * que cerrar dos veces —o con el token ya vencido— siga devolviendo 204. El controlador verifica la
+     * firma con un decodificador tolerante y revoca lo que haya.
+     */
+    private static final String[] PUBLICAS_DELETE = {"/v1/sesiones/actual"};
+
+    /**
      * Cadena 1: lo público se resuelve sin token, aunque llegue un Bearer viejo o roto.
      *
      * <p>Sin resource server a propósito: aquí no se valida credencial ninguna, así que un token
@@ -86,7 +93,8 @@ public class ConfiguracionDeSeguridad {
         return http
                 .securityMatchers(rutas -> rutas
                         .requestMatchers(HttpMethod.POST, PUBLICAS_POST)
-                        .requestMatchers(HttpMethod.GET, PUBLICAS_GET))
+                        .requestMatchers(HttpMethod.GET, PUBLICAS_GET)
+                        .requestMatchers(HttpMethod.DELETE, PUBLICAS_DELETE))
                 .cors(c -> c.configurationSource(cors))
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

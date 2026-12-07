@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.Optional;
 
 import mx.rutaluvianos.identidad.domain.modelo.Sesion;
+import mx.rutaluvianos.identidad.domain.valor.FamiliaDeSesiones;
 import mx.rutaluvianos.identidad.domain.valor.SesionId;
 import mx.rutaluvianos.identidad.domain.valor.UsuarioId;
 
@@ -28,4 +29,16 @@ public interface RepositorioSesiones {
     void revocarTodasDe(UsuarioId usuarioId, Instant ahora);
 
     Optional<Sesion> buscarPorId(SesionId id);
+
+    /**
+     * Revoca <strong>todas las sesiones vivas de una familia</strong> (docs/71 §2.3 y §2.4).
+     *
+     * <p>Es la respuesta al reuso de un refresco ya rotado: si alguien copio el token, no basta con
+     * rechazar esa peticion; la cadena completa muere y la persona tendra que volver a entrar. Se
+     * hace en una sola escritura para que no quede ningun eslabon vivo si algo falla.</p>
+     *
+     * @param familia familia de refrescos del login original
+     * @param ahora   fecha de la revocacion; las ya revocadas conservan su fecha
+     */
+    void revocarFamilia(FamiliaDeSesiones familia, Instant ahora);
 }

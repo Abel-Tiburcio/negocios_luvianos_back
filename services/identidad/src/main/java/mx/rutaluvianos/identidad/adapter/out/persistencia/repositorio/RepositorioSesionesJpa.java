@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import mx.rutaluvianos.identidad.application.port.salida.RepositorioSesiones;
 import mx.rutaluvianos.identidad.domain.modelo.Sesion;
+import mx.rutaluvianos.identidad.domain.valor.FamiliaDeSesiones;
 import mx.rutaluvianos.identidad.domain.valor.SesionId;
 import mx.rutaluvianos.identidad.domain.valor.UsuarioId;
 import mx.rutaluvianos.identidad.domain.error.ConcurrenciaEnConflicto;
@@ -35,6 +36,10 @@ public class RepositorioSesionesJpa implements RepositorioSesiones {
     private static final String REVOCAR_VIGENTES = """
             UPDATE SesionFila s SET s.revocadaEn = :ahora, s.version = s.version + 1
             WHERE s.usuarioId = :usuarioId AND s.revocadaEn IS NULL
+            """;
+    private static final String REVOCAR_FAMILIA = """
+            UPDATE SesionFila s SET s.revocadaEn = :ahora, s.version = s.version + 1
+            WHERE s.familia = :familia AND s.revocadaEn IS NULL
             """;
 
     private final MapeadorSesion mapeador = new MapeadorSesion();
@@ -75,6 +80,10 @@ public class RepositorioSesionesJpa implements RepositorioSesiones {
                 // La fecha de cierre, una vez escrita, es historia: gane la que gane, no se pierde.
                 if (existente.getRevocadaEn() != null) {
                     fila.setRevocadaEn(existente.getRevocadaEn());
+                }
+                // Lo mismo con la rotacion: un refresco ya reemplazado no vuelve a estar vivo.
+                if (existente.getReemplazadaPor() != null) {
+                    fila.setReemplazadaPor(existente.getReemplazadaPor());
                 }
                 Long leida = versiones.versionDe(sesion);
                 fila.setVersion(leida != null ? leida : existente.getVersion());
@@ -124,6 +133,21 @@ public class RepositorioSesionesJpa implements RepositorioSesiones {
     public Optional<Sesion> buscarPorId(SesionId id) {
         return Optional.ofNullable(em.find(SesionFila.class, id.valor()))
                 .map(this::aDominioConVersion);
+    }
+
+    /**
+     * Revoca todas las sesiones vivas de la familia en <strong>una sola escritura</strong>
+     * (docs/71 §2.3): es la respuesta al reuso de un refresco ya rotado. Las que ya estaban
+     * revocadas conservan su fecha; las de otras familias no se tocan.
+     */
+    @Override
+    @Transactional
+    public void revocarFamilia(FamiliaDeSesiones familia, Instant ahora) {
+        em.createQuery(REVOCAR_FAMILIA)
+                .setParameter("ahora", micros(ahora))
+                .setParameter("familia", familia.valor())
+                .executeUpdate();
+        em.flush();
     }
 
     /** Fila -> dominio recordando la version entregada, para poder compararla al guardar. */

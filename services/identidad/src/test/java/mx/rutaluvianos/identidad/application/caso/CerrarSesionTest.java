@@ -69,18 +69,23 @@ class CerrarSesionTest {
     }
 
     @Test
-    @DisplayName("Una sesión vencida avisa con SesionVencida y no se revoca")
-    void tokenVencidoDaSesionVencida() {
+    @DisplayName("Una sesión vencida NO es un error al cerrar: sale neutro y el acceso muere igual (H4)")
+    void tokenVencidoCierraEnNeutro() {
         SesionIniciada sesion = iniciar();
         contexto.reloj.avanzar(Duration.ofHours(12).plusSeconds(1));
 
-        SesionVencida error = assertThrows(SesionVencida.class,
-                () -> contexto.cerrarSesion().ejecutar(sesion.sesionId()));
+        // Contrato de docs/59 §3.6: cerrar siempre responde 204. La fila del refresco ya venció
+        // (no hay nada que revocar), pero el ACCESO que llegó con ese sid debe morir en el acto
+        // (decisión 194). Antes esto lanzaba SesionVencida y el cliente recibía 401.
+        ResultadoCierre resultado = contexto.cerrarSesion().ejecutar(sesion.sesionId());
         Sesion guardada = contexto.sesiones.buscarPorId(sesion.sesionId()).orElseThrow();
 
         assertAll(
-                () -> assertEquals(SesionVencida.MENSAJE, error.getMessage()),
-                () -> assertTrue(guardada.revocadaEn().isEmpty()));
+                () -> assertTrue(resultado.cerrada(), "cerrar en neutro devuelve cerrada"),
+                () -> assertTrue(guardada.revocadaEn().isEmpty(),
+                        "una fila ya vencida no se toca: no hay refresco que revocar"),
+                () -> assertTrue(contexto.revocadas.estaRevocada(sesion.sesionId()),
+                        "pero el ACCESO con ese sid sí tiene que morir en el acto (decisión 194)"));
     }
 
     @Test

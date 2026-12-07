@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import mx.rutaluvianos.identidad.domain.valor.FamiliaDeSesiones;
 import mx.rutaluvianos.identidad.domain.valor.SesionId;
 import mx.rutaluvianos.identidad.domain.valor.UsuarioId;
 import java.time.Duration;
@@ -21,15 +22,17 @@ import mx.rutaluvianos.identidad.domain.error.SesionVencida;
 class SesionTest {
 
     private static final Instant AHORA = Instant.parse("2026-12-05T10:00:00Z");
+    private static final Duration DOCE_HORAS = Duration.ofHours(12);
+    private static final Duration TREINTA_DIAS = Duration.ofDays(30);
     private static final String HASH = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08";
 
     @Test
     @DisplayName("Sin recordarme vence en 12 h; con recordarme, en 30 días (docs/55 §2.2)")
     void elVencimientoDependeDeRecordarme() {
         Sesion normal = Sesion.abrir(SesionId.generar(), UsuarioId.generar(), HASH,
-                "Chrome en Android", "192.168.1.20", false, AHORA);
+                "Chrome en Android", "192.168.1.20", DOCE_HORAS, AHORA);
         Sesion recordada = Sesion.abrir(SesionId.generar(), UsuarioId.generar(), HASH,
-                "Chrome en Android", "192.168.1.20", true, AHORA);
+                "Chrome en Android", "192.168.1.20", TREINTA_DIAS, AHORA);
 
         assertAll(
                 () -> assertEquals(AHORA.plus(Duration.ofHours(12)), normal.expiraEn()),
@@ -42,7 +45,7 @@ class SesionTest {
     @DisplayName("En el instante exacto del vencimiento ya no está vigente y exige volver a entrar")
     void elVencimientoEsExclusivo() {
         Sesion sesion = Sesion.abrir(SesionId.generar(), UsuarioId.generar(), HASH,
-                "Chrome", "10.0.0.1", false, AHORA);
+                "Chrome", "10.0.0.1", DOCE_HORAS, AHORA);
         Instant unSegundoAntes = sesion.expiraEn().minusSeconds(1);
 
         assertAll(
@@ -58,7 +61,7 @@ class SesionTest {
     @DisplayName("Revocar cierra la sesión y una segunda revocación es SesionRevocada")
     void revocarDosVecesFalla() {
         Sesion sesion = Sesion.abrir(SesionId.generar(), UsuarioId.generar(), HASH,
-                "Chrome", "10.0.0.1", false, AHORA);
+                "Chrome", "10.0.0.1", DOCE_HORAS, AHORA);
 
         sesion.revocar(AHORA.plusSeconds(60));
 
@@ -76,14 +79,14 @@ class SesionTest {
     void abrirRechazaDatosImposibles() {
         assertAll(
                 () -> assertThrows(SesionInvalida.class, () -> Sesion.abrir(SesionId.generar(),
-                        UsuarioId.generar(), "  ", "Chrome", "10.0.0.1", false, AHORA)),
+                        UsuarioId.generar(), "  ", "Chrome", "10.0.0.1", DOCE_HORAS, AHORA)),
                 () -> assertThrows(SesionInvalida.class, () -> Sesion.abrir(SesionId.generar(),
-                        null, HASH, "Chrome", "10.0.0.1", false, AHORA)),
+                        null, HASH, "Chrome", "10.0.0.1", DOCE_HORAS, AHORA)),
                 () -> assertThrows(SesionInvalida.class, () -> Sesion.abrir(SesionId.generar(),
-                        UsuarioId.generar(), HASH, "x".repeat(121), "10.0.0.1", false, AHORA)),
+                        UsuarioId.generar(), HASH, "x".repeat(121), "10.0.0.1", DOCE_HORAS, AHORA)),
                 () -> assertEquals(SesionInvalida.MENSAJE,
                         assertThrows(SesionInvalida.class, () -> Sesion.abrir(SesionId.generar(),
-                                UsuarioId.generar(), "", "Chrome", "10.0.0.1", false, AHORA))
+                                UsuarioId.generar(), "", "Chrome", "10.0.0.1", DOCE_HORAS, AHORA))
                                 .getMessage()));
     }
 
@@ -95,19 +98,24 @@ class SesionTest {
 
         assertAll(
                 () -> assertThrows(SesionInvalida.class, () -> Sesion.reconstruir(id, usuario, HASH,
-                        "Chrome", "10.0.0.1", AHORA, AHORA, null)),
+                        "Chrome", "10.0.0.1", new FamiliaDeSesiones(id.valor()),
+                        AHORA, AHORA, null, null)),
                 () -> assertThrows(SesionInvalida.class, () -> Sesion.reconstruir(id, usuario, HASH,
-                        "Chrome", "10.0.0.1", AHORA, AHORA.plusSeconds(10), AHORA.minusSeconds(1))),
+                        "Chrome", "10.0.0.1", new FamiliaDeSesiones(id.valor()),
+                        AHORA, AHORA.plusSeconds(10), AHORA.minusSeconds(1), null)),
                 () -> assertThrows(SesionInvalida.class, () -> Sesion.reconstruir(id, usuario, "",
-                        "Chrome", "10.0.0.1", AHORA, AHORA.plusSeconds(10), null)));
+                        "Chrome", "10.0.0.1", new FamiliaDeSesiones(id.valor()),
+                        AHORA, AHORA.plusSeconds(10), null, null)));
     }
 
     @Test
     @DisplayName("Reconstruir conserva la vigencia y el cierre que ya estaban en la base")
     void reconstruirConservaEstado() {
         Instant revocada = AHORA.plusSeconds(60);
-        Sesion sesion = Sesion.reconstruir(SesionId.generar(), UsuarioId.generar(), HASH,
-                "Chrome", "10.0.0.1", AHORA, AHORA.plusSeconds(600), revocada);
+        SesionId id = SesionId.generar();
+        Sesion sesion = Sesion.reconstruir(id, UsuarioId.generar(), HASH,
+                "Chrome", "10.0.0.1", new FamiliaDeSesiones(id.valor()),
+                AHORA, AHORA.plusSeconds(600), revocada, null);
 
         assertAll(
                 () -> assertEquals(revocada, sesion.revocadaEn().orElseThrow()),
@@ -121,7 +129,7 @@ class SesionTest {
     void toStringNoLlevaElHash() {
         String hash = "hash-que-no-debe-aparecer";
         Sesion sesion = Sesion.abrir(SesionId.generar(), UsuarioId.generar(), hash,
-                "Chrome", "10.0.0.1", false, AHORA);
+                "Chrome", "10.0.0.1", DOCE_HORAS, AHORA);
 
         assertFalse(sesion.toString().contains(hash));
     }

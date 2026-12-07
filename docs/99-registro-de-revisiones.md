@@ -161,6 +161,11 @@ su motivo.
 | 04-12-2026 | 04 | Faltaban requisitos que el dueño pidió de forma dispersa | Se agregó el módulo U (RF-U01 a U07): calificación del repartidor, referencia de transferencia, código de recolección, ticket con promoción, soporte con bot, descuento por completitud y login social | Pendiente aprobar U06 y U07 |
 | 04-12-2026 | 00 | Lista de "documentos que faltan" desactualizada y un pendiente falso ("nada pendiente" con comentario abierto) | Se reescribió: etapas reales, índice por función, faltantes 35–39 y respuesta al comentario | Pendiente confirmar faltantes |
 
+| 06-12-2026 | 70-71 | 7b-1 (JWT) revisado: 5 observaciones no bloqueantes | Se corrigió la explicación falsa del CORS (H-03), se documentó `IDENTIDAD_JWT_SECRETO` en `.env.example` y se registró la deuda 195 | ✅ Aprobado |
+| 06-12-2026 | 71 | 7b-2 (rotación + logout inmediato): 3 vueltas de revisión | H1 (`bearer` en minúsculas no cerraba), H2 (prueba contra decodificador permisivo), H3 (reuso entre familias), H4 (cierre con refresco vencido = 204) y una prueba que preparaba el escenario con un `UPDATE` que tocaba 0 filas | ✅ Cerrado; 445 pruebas |
+| 06-12-2026 | 55 | «Una vencida avisa» quedó superado por la decisión 194 | El cierre siempre es neutro: 204, y el acceso muere igual | ✅ Aplicado |
+| 06-12-2026 | 59 | Faltaba decir que el esquema del Bearer no distingue mayúsculas | Añadido a §3.6 junto con lo que pasa con una firma falsa | ✅ Aplicado |
+
 ## Cómo se usa de aquí en adelante
 
 1. Al revisar un documento, se anota la fila **antes** de darlo por cerrado.

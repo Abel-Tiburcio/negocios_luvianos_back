@@ -1,8 +1,8 @@
 {
-  "veredicto": "APROBADO (revisor) — 7b-1: JWT HS256 15 min (qa 12 h), refresco opaco hasheado, SecurityFilterChain con CORS y 401/403 RFC 7807, secreto obligatorio y guardia de entorno; 421 pruebas; 5 observaciones atendidas (docs corregidos, .env.example, deudas 195)",
-  "fecha": "2026-12-07T04:11:36Z",
-  "commit": "3ee671e",
-  "huella_codigo": "898b33fe2f997e2414db5d7260e4cd1990b1e79850d1a6133586fb542521ebf3",
-  "archivos_revisados": 211,
+  "veredicto": "APROBADO (revisor, 3ª vuelta) — 7b-2: rotación del refresco con reuso → familia revocada; logout inmediato (194); cierre idempotente 204 con firma verificada; H1-H4 cerrados con mutaciones que muerden; 445 pruebas",
+  "fecha": "2026-12-07T05:14:06Z",
+  "commit": "f052db5",
+  "huella_codigo": "3555e6bc6923c2abc4b653be8e36403b11864f6e0bd2b153084609900e834420",
+  "archivos_revisados": 282,
   "alcance": "services/"
 }

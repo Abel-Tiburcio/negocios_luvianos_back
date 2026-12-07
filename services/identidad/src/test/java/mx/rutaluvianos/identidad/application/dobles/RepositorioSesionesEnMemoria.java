@@ -8,6 +8,7 @@ import java.util.Optional;
 
 import mx.rutaluvianos.identidad.application.port.salida.RepositorioSesiones;
 import mx.rutaluvianos.identidad.domain.modelo.Sesion;
+import mx.rutaluvianos.identidad.domain.valor.FamiliaDeSesiones;
 import mx.rutaluvianos.identidad.domain.valor.SesionId;
 import mx.rutaluvianos.identidad.domain.valor.UsuarioId;
 
@@ -51,6 +52,18 @@ public final class RepositorioSesionesEnMemoria implements RepositorioSesiones {
         return Optional.ofNullable(porId.get(id)).map(RepositorioSesionesEnMemoria::copia);
     }
 
+    @Override
+    public void revocarFamilia(FamiliaDeSesiones familia, Instant ahora) {
+        List.copyOf(porId.values()).stream()
+                .filter(sesion -> sesion.familia().equals(familia))
+                .filter(sesion -> sesion.estaVigente(ahora))
+                .forEach(sesion -> {
+                    Sesion copia = copia(sesion);
+                    copia.revocar(ahora);
+                    guardar(copia);
+                });
+    }
+
     /** No es parte del puerto: lo usan las pruebas para mirar lo que quedo guardado. */
     public List<Sesion> todas() {
         return porId.values().stream().map(RepositorioSesionesEnMemoria::copia).toList();
@@ -62,7 +75,8 @@ public final class RepositorioSesionesEnMemoria implements RepositorioSesiones {
 
     private static Sesion copia(Sesion sesion) {
         return Sesion.reconstruir(sesion.id(), sesion.usuarioId(), sesion.tokenHash(),
-                sesion.dispositivo(), sesion.ip(), sesion.creadoEn(), sesion.expiraEn(),
-                sesion.revocadaEn().orElse(null));
+                sesion.dispositivo(), sesion.ip(), sesion.familia(), sesion.creadoEn(),
+                sesion.expiraEn(), sesion.revocadaEn().orElse(null),
+                sesion.reemplazadaPor().orElse(null));
     }
 }

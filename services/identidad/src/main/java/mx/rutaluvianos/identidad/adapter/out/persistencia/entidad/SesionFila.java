@@ -16,7 +16,7 @@ import org.hibernate.type.SqlTypes;
  * Fila de {@code identidad.sesion} (migracion {@code V1__identidad.sql}, docs/39 seccion 4.1).
  *
  * <p><strong>No es el dominio.</strong> Es una clase aparte, en el adaptador de salida, con
- * exactamente las 9 columnas de la tabla y sin ninguna regla de negocio (decision 97). Quien
+ * exactamente las columnas de la tabla y sin ninguna regla de negocio (decision 97). Quien
  * decide si una sesion puede existir y cuando vence es
  * {@link mx.rutaluvianos.identidad.domain.modelo.Sesion}. El token <strong>no</strong> se guarda: solo su
  * hash.</p>
@@ -43,6 +43,20 @@ public class SesionFila {
     /** Hash SHA-256 del token; el token en claro nunca llega aqui (docs/55 seccion 7). */
     @Column(name = "token_hash", nullable = false)
     private String tokenHash;
+
+    /**
+     * Familia de rotacion (migracion {@code V3}, docs/71 §2.4): todos los refrescos que nacieron del
+     * mismo login. La fila original usa su propio id como familia; las rotaciones la heredan.
+     */
+    @Column(name = "familia", nullable = false)
+    private UUID familia;
+
+    /**
+     * A que refresco sustituyo este ({@code NULL} mientras no se haya usado). No nulo = ya se uso;
+     * si vuelve a llegar, es reuso y se revoca la familia (docs/71 §2.3).
+     */
+    @Column(name = "reemplazada_por")
+    private UUID reemplazadaPor;
 
     @Column(name = "dispositivo")
     private String dispositivo;
@@ -96,6 +110,22 @@ public class SesionFila {
 
     public void setTokenHash(String tokenHash) {
         this.tokenHash = tokenHash;
+    }
+
+    public UUID getFamilia() {
+        return familia;
+    }
+
+    public void setFamilia(UUID familia) {
+        this.familia = familia;
+    }
+
+    public UUID getReemplazadaPor() {
+        return reemplazadaPor;
+    }
+
+    public void setReemplazadaPor(UUID reemplazadaPor) {
+        this.reemplazadaPor = reemplazadaPor;
     }
 
     public String getDispositivo() {

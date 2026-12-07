@@ -1,5 +1,6 @@
 package mx.rutaluvianos.identidad.domain.modelo;
 
+import mx.rutaluvianos.identidad.domain.valor.FamiliaDeSesiones;
 import mx.rutaluvianos.identidad.domain.valor.SesionId;
 import mx.rutaluvianos.identidad.domain.valor.UsuarioId;
 import java.time.Duration;
@@ -23,17 +24,17 @@ import mx.rutaluvianos.identidad.domain.error.SesionVencida;
  * {@link #expiraEn()} es el vencimiento del refresco (12 h / 30 dias) y no el del acceso (15 min),
  * que viaja en el claim {@code exp} del JWT.</p>
  *
+ * <p><strong>Rotacion (entrega 7b-2, docs/71 §2.3 y §2.4):</strong> cada fila pertenece a una
+ * {@link #familia()} y guarda, si ya se uso, a que refresco sustituyo ({@link #reemplazadaPor()}).
+ * Un refresco con {@code reemplazadaPor} no nulo que vuelve a llegar es un <strong>reuso</strong>:
+ * el caso de uso revoca la familia completa. La rotacion no cambia el dispositivo ni la IP: el
+ * refresco nuevo es la misma sesion con otro secreto.</p>
+ *
  * <p>Como {@link Usuario} y {@link CodigoAcceso}, no lee el reloj del sistema: toda operacion que
- * depende de la hora recibe el {@link Instant}. Sin estado publico ni setters: el unico cambio que
- * admite es {@link #revocar(Instant)}.</p>
+ * depende de la hora recibe el {@link Instant}. Sin estado publico ni setters: los unicos cambios
+ * que admite son {@link #revocar(Instant)} y {@link #reemplazarPor(SesionId, Instant)}.</p>
  */
 public final class Sesion {
-
-    /** Vigencia del refresco sin «recordarme» (docs/55 seccion 2.2; por defecto en application.yml). */
-    private static final Duration VIGENCIA_NORMAL = Duration.ofHours(12);
-
-    /** Vigencia cuando la persona marco "recordarme" (docs/55 seccion 2.2). */
-    private static final Duration VIGENCIA_RECORDARME = Duration.ofDays(30);
 
     /** Largo maximo del nombre del dispositivo: es texto para reconocer la sesion (docs/55 seccion 2.2). */
     private static final int DISPOSITIVO_MAXIMO = 120;
@@ -43,49 +44,32 @@ public final class Sesion {
     private final String tokenHash;
     private final String dispositivo;
     private final String ip;
+    private final FamiliaDeSesiones familia;
     private final Instant creadoEn;
     private final Instant expiraEn;
     private Instant revocadaEn;
+    private SesionId reemplazadaPor;
 
     private Sesion(SesionId id,
                    UsuarioId usuarioId,
                    String tokenHash,
                    String dispositivo,
                    String ip,
+                   FamiliaDeSesiones familia,
                    Instant creadoEn,
                    Instant expiraEn,
-                   Instant revocadaEn) {
+                   Instant revocadaEn,
+                   SesionId reemplazadaPor) {
         this.id = id;
         this.usuarioId = usuarioId;
         this.tokenHash = tokenHash;
         this.dispositivo = dispositivo;
         this.ip = ip;
+        this.familia = familia;
         this.creadoEn = creadoEn;
         this.expiraEn = expiraEn;
         this.revocadaEn = revocadaEn;
-    }
-
-    /**
-     * Abre una sesion con la vigencia <strong>por defecto</strong>: 12 h, o 30 dias con
-     * "recordarme" (docs/55 secciones 2.2 y 2.3).
-     *
-     * <p>Es la variante que usan las pruebas del dominio y de persistencia. El caso de uso
-     * {@code IniciarSesion} usa {@link #abrir(SesionId, UsuarioId, String, String, String, Duration,
-     * Instant)}, porque desde docs/70 §2 la vigencia del refresco se configura por entorno
-     * ({@code rutaluvianos.jwt.refresco-ttl}).</p>
-     *
-     * @param tokenHash hash del token, nunca el token en claro
-     * @throws SesionInvalida si falta el usuario, el hash esta vacio o el dispositivo pasa de 120
-     */
-    public static Sesion abrir(SesionId id,
-                               UsuarioId usuarioId,
-                               String tokenHash,
-                               String dispositivo,
-                               String ip,
-                               boolean recordarme,
-                               Instant ahora) {
-        return abrir(id, usuarioId, tokenHash, dispositivo, ip,
-                recordarme ? VIGENCIA_RECORDARME : VIGENCIA_NORMAL, ahora);
+        this.reemplazadaPor = reemplazadaPor;
     }
 
     /**
@@ -93,8 +77,9 @@ public final class Sesion {
      * ({@code rutaluvianos.jwt.refresco-ttl} y {@code …recordarme-ttl}, docs/70 §2).
      *
      * <p>El dominio sigue siendo quien decide que una sesion <strong>vence despues de crearse</strong>
-     * y quien rechaza una vigencia absurda (cero o negativa); lo unico que cambia es de donde sale el
-     * numero de horas.</p>
+     * y quien rechaza una vigencia absurda (cero o negativa); el numero de horas viene por
+     * parametro desde la configuracion (H-05c). La primera fila de una familia usa su propio id como
+     * familia, igual que la migracion {@code V3} rellena las filas anteriores.</p>
      *
      * @param vigencia cuanto vive el refresco; obligatoria y positiva
      * @throws SesionInvalida si la vigencia falta, es cero o es negativa
@@ -116,7 +101,8 @@ public final class Sesion {
             throw new SesionInvalida();
         }
         return new Sesion(id, usuarioId, hashLimpio, dispositivoLimpio, textoLimpio(ip),
-                ahora, ahora.plus(vigenciaValida), null);
+                new FamiliaDeSesiones(id.valor()),
+                ahora, ahora.plus(vigenciaValida), null, null);
     }
 
     /**
@@ -124,33 +110,66 @@ public final class Sesion {
      *
      * <p>Lo necesita el adaptador de {@code RepositorioSesiones}: sin este factory tendria que usar
      * reflexion para armar la fila de {@code sesion} (docs/39 seccion 4.1). Rechaza las filas
-     * imposibles —vence antes de crearse o se revoco antes de crearse— porque son datos corruptos
-     * (docs/55 seccion 2.3).</p>
+     * imposibles —vence antes de crearse, se revoco antes de crearse, un refresco reemplazado que
+     * no esta revocado o que se reemplazo a si mismo— porque son datos corruptos (docs/55 seccion
+     * 2.3).</p>
      */
     public static Sesion reconstruir(SesionId id,
                                      UsuarioId usuarioId,
                                      String tokenHash,
                                      String dispositivo,
                                      String ip,
+                                     FamiliaDeSesiones familia,
                                      Instant creadoEn,
                                      Instant expiraEn,
-                                     Instant revocadaEn) {
+                                     Instant revocadaEn,
+                                     SesionId reemplazadaPor) {
         Objects.requireNonNull(id, "El identificador de la sesión es obligatorio");
         Objects.requireNonNull(creadoEn, "La fecha de creación de la sesión es obligatoria");
         exigirUsuario(usuarioId);
         String hashLimpio = exigirHash(tokenHash);
+        if (familia == null) {
+            throw new SesionInvalida();
+        }
         if (expiraEn == null || !expiraEn.isAfter(creadoEn)) {
             throw new SesionInvalida();
         }
         if (revocadaEn != null && revocadaEn.isBefore(creadoEn)) {
             throw new SesionInvalida();
         }
+        if (reemplazadaPor != null) {
+            if (reemplazadaPor.equals(id) || revocadaEn == null) {
+                throw new SesionInvalida();
+            }
+        }
         String dispositivoLimpio = textoLimpio(dispositivo);
         if (dispositivoLimpio.length() > DISPOSITIVO_MAXIMO) {
             throw new SesionInvalida();
         }
         return new Sesion(id, usuarioId, hashLimpio, dispositivoLimpio, textoLimpio(ip),
-                creadoEn, expiraEn, revocadaEn);
+                familia, creadoEn, expiraEn, revocadaEn, reemplazadaPor);
+    }
+
+    /**
+     * Crea la fila del <strong>refresco nuevo</strong> a partir de la que se esta rotando
+     * (docs/71 §2.3 y §2.4).
+     *
+     * <p>Hereda usuario, dispositivo, IP, familia y <strong>vencimiento</strong>: usar el refresco
+     * no alarga su vida (no hay sesion deslizante, docs/71 §2.6). Lo unico nuevo es el id y el hash
+     * del secreto. La fila origen no se toca aqui; el caso de uso la marca con
+     * {@link #reemplazarPor(SesionId, Instant)}.</p>
+     *
+     * @throws SesionVencida  si la sesion de origen ya vencio
+     * @throws SesionRevocada si la sesion de origen ya se cerro o ya se uso
+     */
+    public static Sesion heredar(SesionId id, Sesion origen, String tokenHash, Instant ahora) {
+        Objects.requireNonNull(id, "El identificador de la sesión nueva es obligatorio");
+        Objects.requireNonNull(origen, "La sesión que se rota es obligatoria");
+        Objects.requireNonNull(ahora, "La fecha de la rotación es obligatoria");
+        origen.exigirVigente(ahora);
+        String hashLimpio = exigirHash(tokenHash);
+        return new Sesion(id, origen.usuarioId, hashLimpio, origen.dispositivo, origen.ip,
+                origen.familia, ahora, origen.expiraEn, null, null);
     }
 
     /** Vigente = no revocada <strong>y</strong> no vencida (docs/55 seccion 2.3). Consulta, no lanza. */
@@ -162,7 +181,7 @@ public final class Sesion {
     /**
      * Exige que la sesion sirva en ese instante.
      *
-     * @throws SesionRevocada si ya se cerro
+     * @throws SesionRevocada si ya se cerro o ya se roto
      * @throws SesionVencida si paso su fecha de vencimiento
      */
     public void exigirVigente(Instant ahora) {
@@ -188,6 +207,28 @@ public final class Sesion {
         revocadaEn = ahora;
     }
 
+    /**
+     * Quema esta fila al rotar: deja constancia de que ya se uso y a que refresco sustituyo
+     * (docs/71 §2.3).
+     *
+     * <p>El refresco reemplazado queda tambien <strong>revocado</strong>: si vuelve a llegar, el
+     * caso de uso lo detecta por {@link #fueReemplazada()} y revoca la familia entera.</p>
+     *
+     * @throws SesionRevocada si la fila ya estaba cerrada o ya se habia usado
+     */
+    public void reemplazarPor(SesionId sustituto, Instant ahora) {
+        Objects.requireNonNull(sustituto, "El refresco sustituto es obligatorio");
+        Objects.requireNonNull(ahora, "La fecha de la rotación es obligatoria");
+        if (sustituto.equals(id)) {
+            throw new SesionInvalida();
+        }
+        if (reemplazadaPor != null || revocadaEn != null) {
+            throw new SesionRevocada();
+        }
+        this.reemplazadaPor = sustituto;
+        this.revocadaEn = ahora;
+    }
+
     public SesionId id() {
         return id;
     }
@@ -209,6 +250,11 @@ public final class Sesion {
         return ip;
     }
 
+    /** Familia de rotacion: todos los refrescos que nacieron del mismo login (docs/71 §2.4). */
+    public FamiliaDeSesiones familia() {
+        return familia;
+    }
+
     public Instant creadoEn() {
         return creadoEn;
     }
@@ -219,6 +265,16 @@ public final class Sesion {
 
     public Optional<Instant> revocadaEn() {
         return Optional.ofNullable(revocadaEn);
+    }
+
+    /** A que refresco sustituyo este, si ya se uso (docs/71 §2.4). */
+    public Optional<SesionId> reemplazadaPor() {
+        return Optional.ofNullable(reemplazadaPor);
+    }
+
+    /** Ya se uso una vez: si vuelve a llegar, es reuso y hay que revocar la familia. */
+    public boolean fueReemplazada() {
+        return reemplazadaPor != null;
     }
 
     private static void exigirUsuario(UsuarioId usuarioId) {
@@ -250,7 +306,10 @@ public final class Sesion {
     /** Nunca incluye el tokenHash ni la IP: los logs no llevan el secreto ni datos de origen. */
     @Override
     public String toString() {
-        return "Sesion[%s, usuario=%s, dispositivo=%s, creadoEn=%s, expiraEn=%s, revocadaEn=%s]"
-                .formatted(id, usuarioId, dispositivo, creadoEn, expiraEn, revocadaEn);
+        return """
+                Sesion[%s, usuario=%s, familia=%s, dispositivo=%s, creadoEn=%s, expiraEn=%s, \
+                revocadaEn=%s, reemplazadaPor=%s]\
+                """.formatted(id, usuarioId, familia, dispositivo, creadoEn, expiraEn, revocadaEn,
+                reemplazadaPor);
     }
 }

@@ -12,6 +12,7 @@ import mx.rutaluvianos.identidad.application.dobles.RepositorioIntentosLoginEnMe
 import mx.rutaluvianos.identidad.application.dobles.RepositorioSesionesEnMemoria;
 import mx.rutaluvianos.identidad.application.dobles.RepositorioUsuariosEnMemoria;
 import mx.rutaluvianos.identidad.application.dobles.ServicioHashFalso;
+import mx.rutaluvianos.identidad.application.dobles.SesionesRevocadasFalsas;
 import mx.rutaluvianos.identidad.application.dobles.TransaccionDirecta;
 import java.time.Duration;
 import java.time.Instant;
@@ -68,6 +69,7 @@ final class ContextoDePrueba {
     final RepositorioSesionesEnMemoria sesiones = new RepositorioSesionesEnMemoria();
     final RepositorioIntentosLoginEnMemoria intentos = new RepositorioIntentosLoginEnMemoria();
     final RelojFijo reloj = new RelojFijo(INICIO);
+    final SesionesRevocadasFalsas revocadas = new SesionesRevocadasFalsas(reloj);
     final TransaccionDirecta transaccion = new TransaccionDirecta();
 
     RegistrarUsuario registrarUsuario() {
@@ -124,7 +126,7 @@ final class ContextoDePrueba {
     }
 
     CerrarSesion cerrarSesion() {
-        return new CerrarSesion(sesiones, reloj);
+        return new CerrarSesion(sesiones, revocadas, reloj, EmisorDeTokensFijo.VIGENCIA);
     }
 
     /** Entrada normal: la cuenta de la prueba, sin "recordarme", con dispositivo e IP. */

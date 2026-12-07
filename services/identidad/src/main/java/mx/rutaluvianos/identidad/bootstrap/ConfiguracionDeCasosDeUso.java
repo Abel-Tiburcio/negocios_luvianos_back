@@ -11,10 +11,12 @@ import mx.rutaluvianos.identidad.application.caso.ConfirmarTelefono;
 import mx.rutaluvianos.identidad.application.caso.IniciarSesion;
 import mx.rutaluvianos.identidad.application.caso.RegistrarUsuario;
 import mx.rutaluvianos.identidad.application.caso.ServicioConsultarPerfil;
+import mx.rutaluvianos.identidad.application.caso.ServicioRefrescarSesion;
 import mx.rutaluvianos.identidad.application.caso.SolicitarCodigo;
 import mx.rutaluvianos.identidad.application.caso.VerificarCorreo;
 import mx.rutaluvianos.identidad.application.dto.VigenciasDelRefresco;
 import mx.rutaluvianos.identidad.application.port.entrada.ConsultarPerfil;
+import mx.rutaluvianos.identidad.application.port.entrada.RefrescarSesion;
 import mx.rutaluvianos.identidad.application.port.salida.EnviadorCodigo;
 import mx.rutaluvianos.identidad.application.port.salida.EmisorDeTokens;
 import mx.rutaluvianos.identidad.application.port.salida.GeneradorCodigo;
@@ -27,6 +29,7 @@ import mx.rutaluvianos.identidad.application.port.salida.RepositorioIntentosLogi
 import mx.rutaluvianos.identidad.application.port.salida.RepositorioSesiones;
 import mx.rutaluvianos.identidad.application.port.salida.RepositorioUsuarios;
 import mx.rutaluvianos.identidad.application.port.salida.ServicioHash;
+import mx.rutaluvianos.identidad.application.port.salida.SesionesRevocadas;
 import mx.rutaluvianos.identidad.application.port.salida.Transaccion;
 
 /**
@@ -113,10 +116,33 @@ public class ConfiguracionDeCasosDeUso {
                 reloj, transaccion);
     }
 
-    /** CU-05: cerrar la sesión del token (docs/55 §6). Se cierra por {@code sid}, no por el token. */
+    /**
+     * CU-07: refrescar con rotacion y deteccion de reuso (docs/71 §2, entrega 7b-2). Nace como
+     * interfaz (decision 173), asi que se declara el bean con el tipo del puerto.
+     */
     @Bean
-    CerrarSesion cerrarSesion(RepositorioSesiones sesiones, Reloj reloj) {
-        return new CerrarSesion(sesiones, reloj);
+    RefrescarSesion refrescarSesion(RepositorioSesiones sesiones,
+            RepositorioUsuarios usuarios,
+            GeneradorDeRefresco generadorDeRefresco,
+            EmisorDeTokens emisorDeTokens,
+            Reloj reloj,
+            Transaccion transaccion) {
+        return new ServicioRefrescarSesion(sesiones, usuarios, generadorDeRefresco,
+                emisorDeTokens, reloj, transaccion);
+    }
+
+    /**
+     * CU-05: cerrar la sesión del token (docs/55 §6). Se cierra por {@code sid}, no por el token.
+     *
+     * <p>La vigencia del acceso entra como parámetro para la lista negra (decisión 194): el
+     * {@code sid} se recuerda hasta {@code ahora + acceso-ttl}.</p>
+     */
+    @Bean
+    CerrarSesion cerrarSesion(RepositorioSesiones sesiones,
+            SesionesRevocadas revocadas,
+            Reloj reloj,
+            @Value("${rutaluvianos.jwt.acceso-ttl}") Duration vigenciaDelAcceso) {
+        return new CerrarSesion(sesiones, revocadas, reloj, vigenciaDelAcceso);
     }
 
     /** CU-06: consultar el perfil propio (docs/59 §3.7). Nace como interfaz (decisión 173). */

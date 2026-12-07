@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
 import mx.rutaluvianos.identidad.domain.modelo.Sesion;
+import mx.rutaluvianos.identidad.domain.valor.FamiliaDeSesiones;
 import mx.rutaluvianos.identidad.domain.valor.SesionId;
 import mx.rutaluvianos.identidad.domain.valor.UsuarioId;
 
@@ -19,8 +20,8 @@ import mx.rutaluvianos.identidad.domain.valor.UsuarioId;
  * <p>Todo {@link Instant} se trunca a microsegundos en los dos sentidos (decision 153), para que
  * la ida y vuelta sea exactamente igual y no dependa del redondeo de {@code timestamptz}.</p>
  *
- * <p>No hizo falta un {@code DatosPersistidosSesion}: {@code reconstruir} recibe 8 parametros con
- * tipos distintos (ids, hash, dispositivo, IP y tres fechas), sin dos {@code String} seguidos que
+ * <p>No hizo falta un {@code DatosPersistidosSesion}: aunque son diez parametros, los tipos son
+ * distintos (ids, familia, hash, dispositivo, IP y tres fechas), sin dos {@code String} seguidos que
  * se puedan confundir. El patron de la decision 142 se reserva para los casos de 20+ parametros.</p>
  *
  * <p><strong>Version (decision 158):</strong> la columna {@code version} es de JPA y no se mapea;
@@ -36,9 +37,13 @@ public class MapeadorSesion {
                 fila.getTokenHash(),
                 fila.getDispositivo(),
                 fila.getIp(),
+                new FamiliaDeSesiones(fila.getFamilia()),
                 micros(fila.getCreadoEn()),
                 micros(fila.getExpiraEn()),
-                micros(fila.getRevocadaEn()));
+                micros(fila.getRevocadaEn()),
+                fila.getReemplazadaPor() == null
+                        ? null
+                        : new SesionId(fila.getReemplazadaPor()));
     }
 
     /** Objeto de dominio -> fila nueva; no toca el agregado. */
@@ -47,6 +52,10 @@ public class MapeadorSesion {
         fila.setId(sesion.id().valor());
         fila.setUsuarioId(sesion.usuarioId().valor());
         fila.setTokenHash(sesion.tokenHash());
+        fila.setFamilia(sesion.familia().valor());
+        fila.setReemplazadaPor(sesion.reemplazadaPor()
+                .map(SesionId::valor)
+                .orElse(null));
         fila.setDispositivo(sesion.dispositivo());
         // El dominio normaliza una IP ausente a ""; la columna es inet y no acepta "": se guarda NULL.
         fila.setIp(textoOpcional(sesion.ip()));
