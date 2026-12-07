@@ -1,7 +1,10 @@
 package mx.rutaluvianos.identidad.bootstrap;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+
+import java.time.Duration;
 
 import mx.rutaluvianos.identidad.application.caso.CerrarSesion;
 import mx.rutaluvianos.identidad.application.caso.ConfirmarTelefono;
@@ -10,11 +13,13 @@ import mx.rutaluvianos.identidad.application.caso.RegistrarUsuario;
 import mx.rutaluvianos.identidad.application.caso.ServicioConsultarPerfil;
 import mx.rutaluvianos.identidad.application.caso.SolicitarCodigo;
 import mx.rutaluvianos.identidad.application.caso.VerificarCorreo;
+import mx.rutaluvianos.identidad.application.dto.VigenciasDelRefresco;
 import mx.rutaluvianos.identidad.application.port.entrada.ConsultarPerfil;
 import mx.rutaluvianos.identidad.application.port.salida.EnviadorCodigo;
+import mx.rutaluvianos.identidad.application.port.salida.EmisorDeTokens;
 import mx.rutaluvianos.identidad.application.port.salida.GeneradorCodigo;
+import mx.rutaluvianos.identidad.application.port.salida.GeneradorDeRefresco;
 import mx.rutaluvianos.identidad.application.port.salida.GeneradorId;
-import mx.rutaluvianos.identidad.application.port.salida.GeneradorToken;
 import mx.rutaluvianos.identidad.application.port.salida.PublicadorEventos;
 import mx.rutaluvianos.identidad.application.port.salida.Reloj;
 import mx.rutaluvianos.identidad.application.port.salida.RepositorioCodigos;
@@ -84,20 +89,31 @@ public class ConfiguracionDeCasosDeUso {
                 transaccion);
     }
 
-    /** CU-04: entrar (docs/55 §5). Los casos de uso existentes se quedan como clases (172). */
+    /**
+     * CU-04: entrar (docs/55 §5, docs/70 §5). Los casos de uso existentes se quedan como clases
+     * (172).
+     *
+     * <p>Las dos vigencias del refresco llegan de {@code application.yml} (docs/70 §2): el núcleo no
+     * lee YAML, así que aquí se convierten en el DTO {@code VigenciasDelRefresco}. El token de acceso
+     * tiene su propia vigencia ({@code acceso-ttl}) y la aplica el adaptador que firma.</p>
+     */
     @Bean
     IniciarSesion iniciarSesion(RepositorioUsuarios usuarios,
             RepositorioSesiones sesiones,
             RepositorioIntentosLogin intentos,
             ServicioHash servicioHash,
-            GeneradorToken generadorToken,
+            GeneradorDeRefresco generadorDeRefresco,
+            EmisorDeTokens emisorDeTokens,
             Reloj reloj,
-            Transaccion transaccion) {
-        return new IniciarSesion(usuarios, sesiones, intentos, servicioHash, generadorToken, reloj,
-                transaccion);
+            Transaccion transaccion,
+            @Value("${rutaluvianos.jwt.refresco-ttl}") Duration vigenciaRefresco,
+            @Value("${rutaluvianos.jwt.refresco-recordarme-ttl}") Duration vigenciaRecordarme) {
+        return new IniciarSesion(usuarios, sesiones, intentos, servicioHash, generadorDeRefresco,
+                emisorDeTokens, new VigenciasDelRefresco(vigenciaRefresco, vigenciaRecordarme),
+                reloj, transaccion);
     }
 
-    /** CU-05: cerrar la sesión de ese token (docs/55 §6). */
+    /** CU-05: cerrar la sesión del token (docs/55 §6). Se cierra por {@code sid}, no por el token. */
     @Bean
     CerrarSesion cerrarSesion(RepositorioSesiones sesiones, Reloj reloj) {
         return new CerrarSesion(sesiones, reloj);

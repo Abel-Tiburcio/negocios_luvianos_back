@@ -7,7 +7,10 @@ import java.util.Optional;
 
 import mx.rutaluvianos.identidad.application.dto.SesionIniciada;
 import mx.rutaluvianos.identidad.application.dto.SolicitudInicio;
-import mx.rutaluvianos.identidad.application.port.salida.GeneradorToken;
+import mx.rutaluvianos.identidad.application.dto.TokenDeAcceso;
+import mx.rutaluvianos.identidad.application.dto.VigenciasDelRefresco;
+import mx.rutaluvianos.identidad.application.port.salida.EmisorDeTokens;
+import mx.rutaluvianos.identidad.application.port.salida.GeneradorDeRefresco;
 import mx.rutaluvianos.identidad.application.port.salida.Reloj;
 import mx.rutaluvianos.identidad.application.port.salida.RepositorioIntentosLogin;
 import mx.rutaluvianos.identidad.application.port.salida.RepositorioSesiones;
@@ -27,8 +30,17 @@ import mx.rutaluvianos.identidad.domain.error.CredencialesInvalidas;
  *
  * <p>Los ocho pasos del documento van en orden: normalizar el correo, frenar la fuerza bruta,
  * buscar a la persona, comparar la contrasena, mirar el estado, registrar el intento exitoso,
- * generar el token y <strong>guardar la sesion antes de devolver el token</strong>. Si se devolviera
+ * generar los tokens y <strong>guardar la sesion antes de devolverlos</strong>. Si se devolvieran
  * antes de guardar, la app recibiria una sesion que el servidor no conoce.</p>
+ *
+ * <p><strong>Dos tokens desde la decision 192 (docs/70 secciones 1 y 3):</strong></p>
+ * <ol>
+ *   <li>El <strong>acceso</strong> es un JWT firmado que emite {@link EmisorDeTokens}. No se guarda
+ *       en ninguna tabla: viaja al cliente y se valida por firma y vencimiento.</li>
+ *   <li>El <strong>refresco</strong> es opaco: lo genera {@link GeneradorDeRefresco} con
+ *       {@code SecureRandom} y de el se guarda <strong>solo el SHA-256</strong> en
+ *       {@code sesion.token_hash}. Ese hash es el que permite revocarlo en el acto.</li>
+ * </ol>
  *
  * <p><strong>Regla de seguridad:</strong> un correo inexistente, una contrasena equivocada y una
  * cuenta dada de baja dan el mismo {@link CredencialesInvalidas}, con el mismo mensaje. Si no, la
@@ -65,7 +77,9 @@ public final class IniciarSesion {
     private final RepositorioSesiones sesiones;
     private final RepositorioIntentosLogin intentos;
     private final ServicioHash servicioHash;
-    private final GeneradorToken generadorToken;
+    private final GeneradorDeRefresco generadorDeRefresco;
+    private final EmisorDeTokens emisorDeTokens;
+    private final VigenciasDelRefresco vigencias;
     private final Reloj reloj;
     private final Transaccion transaccion;
 
@@ -73,15 +87,21 @@ public final class IniciarSesion {
                          RepositorioSesiones sesiones,
                          RepositorioIntentosLogin intentos,
                          ServicioHash servicioHash,
-                         GeneradorToken generadorToken,
+                         GeneradorDeRefresco generadorDeRefresco,
+                         EmisorDeTokens emisorDeTokens,
+                         VigenciasDelRefresco vigencias,
                          Reloj reloj,
                          Transaccion transaccion) {
         this.usuarios = Objects.requireNonNull(usuarios, "El repositorio de usuarios es obligatorio");
         this.sesiones = Objects.requireNonNull(sesiones, "El repositorio de sesiones es obligatorio");
         this.intentos = Objects.requireNonNull(intentos, "El repositorio de intentos es obligatorio");
         this.servicioHash = Objects.requireNonNull(servicioHash, "El servicio de hash es obligatorio");
-        this.generadorToken = Objects.requireNonNull(generadorToken,
-                "El generador de tokens es obligatorio");
+        this.generadorDeRefresco = Objects.requireNonNull(generadorDeRefresco,
+                "El generador de refrescos es obligatorio");
+        this.emisorDeTokens = Objects.requireNonNull(emisorDeTokens,
+                "El emisor de tokens es obligatorio");
+        this.vigencias = Objects.requireNonNull(vigencias,
+                "Las vigencias del refresco son obligatorias");
         this.reloj = Objects.requireNonNull(reloj, "El reloj es obligatorio");
         this.transaccion = Objects.requireNonNull(transaccion, "La transacción es obligatoria");
     }
@@ -119,22 +139,28 @@ public final class IniciarSesion {
         // 6. El exito se anota dentro de la transaccion del paso 8, junto con la sesion: las dos
         //    filas quedan o no queda ninguna.
 
-        // 7 y 8. El token se muestra una vez; en la base queda solo su hash. Se genera fuera de la
-        // transaccion (no es un dato que se revierta) y la sesion se guarda junto con el intento
-        // exitoso en una sola transaccion: o quedan las dos filas, o no queda ninguna.
-        String tokenDeSesion = generadorToken.generar();
-        Sesion sesion = Sesion.abrir(SesionId.generar(), usuario.id(),
-                HuellaDeToken.de(tokenDeSesion),
-                solicitud.dispositivo(), ip, solicitud.recordarme(), ahora);
+        // 7 y 8. Dos tokens: el acceso (JWT firmado, no se guarda en la base) y el refresco (opaco,
+        //    del que solo queda su hash). Ambos se generan fuera de la transaccion; la sesion se
+        //    guarda junto con el intento exitoso en una sola transaccion: o quedan las dos filas, o
+        //    no queda ninguna. El claim `sid` del JWT es el id de esta misma sesion.
+        SesionId sesionId = SesionId.generar();
+        String refresco = generadorDeRefresco.generar();
+        Sesion sesion = Sesion.abrir(sesionId, usuario.id(), HuellaDeToken.de(refresco),
+                solicitud.dispositivo(), ip, vigencias.para(solicitud.recordarme()), ahora);
+        TokenDeAcceso acceso = emisorDeTokens.emitir(
+                sesionId, usuario.id(), usuario.estado(), ahora);
+
         transaccion.ejecutar(() -> {
             intentos.registrar(correo.valor(), ip, true, ahora);
             sesiones.guardar(sesion);
             return null;
         });
 
-        return new SesionIniciada(tokenDeSesion,
-                sesion.id(),
+        return new SesionIniciada(acceso.valor(),
+                acceso.expiraEn(),
+                refresco,
                 sesion.expiraEn(),
+                sesion.id(),
                 usuario.estado(),
                 usuario.puedeComprar(),
                 usuario.puedeVender(TIENE_ROL_DE_NEGOCIO_APROBADO),

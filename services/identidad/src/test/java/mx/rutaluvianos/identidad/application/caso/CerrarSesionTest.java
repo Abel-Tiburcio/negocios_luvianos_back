@@ -15,6 +15,7 @@ import mx.rutaluvianos.identidad.application.dto.ResultadoCierre;
 import mx.rutaluvianos.identidad.application.dto.SesionIniciada;
 import mx.rutaluvianos.identidad.application.dto.UsuarioCreado;
 import mx.rutaluvianos.identidad.domain.modelo.Sesion;
+import mx.rutaluvianos.identidad.domain.valor.SesionId;
 import mx.rutaluvianos.identidad.domain.error.SesionRevocada;
 import mx.rutaluvianos.identidad.domain.error.SesionVencida;
 
@@ -23,11 +24,13 @@ class CerrarSesionTest {
     private final ContextoDePrueba contexto = new ContextoDePrueba();
 
     @Test
-    @DisplayName("Cerrar sesión revoca el token de inmediato")
+    @DisplayName("Cerrar sesión revoca el refresco de inmediato (docs/70 §1)")
     void cerrarSesionInvalidaElToken() {
         SesionIniciada sesion = iniciar();
 
-        ResultadoCierre resultado = contexto.cerrarSesion().ejecutar(sesion.token());
+        // Desde 7b-1 se cierra por `sid`, no por el token: el acceso es un JWT y lo que se revoca
+        // es el refresco, que es la fila de `sesion`.
+        ResultadoCierre resultado = contexto.cerrarSesion().ejecutar(sesion.sesionId());
         Sesion guardada = contexto.sesiones.buscarPorId(sesion.sesionId()).orElseThrow();
 
         assertAll(
@@ -44,8 +47,8 @@ class CerrarSesionTest {
     void cerrarDosVecesEsNeutro() {
         SesionIniciada sesion = iniciar();
 
-        ResultadoCierre primera = contexto.cerrarSesion().ejecutar(sesion.token());
-        ResultadoCierre segunda = contexto.cerrarSesion().ejecutar(sesion.token());
+        ResultadoCierre primera = contexto.cerrarSesion().ejecutar(sesion.sesionId());
+        ResultadoCierre segunda = contexto.cerrarSesion().ejecutar(sesion.sesionId());
 
         assertAll(
                 () -> assertEquals(primera, segunda),
@@ -54,27 +57,25 @@ class CerrarSesionTest {
     }
 
     @Test
-    @DisplayName("Un token que no existe sale neutro, sin error")
+    @DisplayName("Una sesión que no existe sale neutra, sin error")
     void tokenDesconocidoEsNeutro() {
-        ResultadoCierre inventado = contexto.cerrarSesion().ejecutar("token-que-nunca-existio");
-        ResultadoCierre vacio = contexto.cerrarSesion().ejecutar("  ");
+        ResultadoCierre inventado = contexto.cerrarSesion().ejecutar(SesionId.generar());
         ResultadoCierre nulo = contexto.cerrarSesion().ejecutar(null);
 
         assertAll(
                 () -> assertTrue(inventado.cerrada()),
-                () -> assertTrue(vacio.cerrada()),
                 () -> assertTrue(nulo.cerrada()),
                 () -> assertTrue(contexto.sesiones.todas().isEmpty()));
     }
 
     @Test
-    @DisplayName("Un token vencido avisa con SesionVencida y no se revoca")
+    @DisplayName("Una sesión vencida avisa con SesionVencida y no se revoca")
     void tokenVencidoDaSesionVencida() {
         SesionIniciada sesion = iniciar();
         contexto.reloj.avanzar(Duration.ofHours(12).plusSeconds(1));
 
         SesionVencida error = assertThrows(SesionVencida.class,
-                () -> contexto.cerrarSesion().ejecutar(sesion.token()));
+                () -> contexto.cerrarSesion().ejecutar(sesion.sesionId()));
         Sesion guardada = contexto.sesiones.buscarPorId(sesion.sesionId()).orElseThrow();
 
         assertAll(
@@ -88,7 +89,7 @@ class CerrarSesionTest {
         SesionIniciada primera = iniciar();
         SesionIniciada segunda = contexto.iniciarSesion().ejecutar(contexto.solicitudInicio());
 
-        contexto.cerrarSesion().ejecutar(primera.token());
+        contexto.cerrarSesion().ejecutar(primera.sesionId());
         Sesion otra = contexto.sesiones.buscarPorId(segunda.sesionId()).orElseThrow();
 
         assertAll(

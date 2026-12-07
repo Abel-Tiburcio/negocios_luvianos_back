@@ -2,6 +2,10 @@
 # Corre SOLO las pruebas de la API REST de `identidad` (paquete adapter.in.rest):
 #   * ManejadorDeErroresTest  — contrato RFC 7807 de toda la jerarquía de errores
 #   * TrazaYCorsTest          — X-Traza y CORS restringido
+#   * SesionYPerfilApiTest    — sesión y perfil con JWT (entrega 7b-1)
+#   * JwtApiTest              — las pruebas de docs/70 §8 (JWT, refresco, 401/403, preflight)
+#   * JwtDelPerfilQaTest      — con perfil qa el acceso dura 12 h
+#   * GuardiaDeEntornoTest    — qa no arranca con ENTORNO=produccion
 #   * SaludControladorTest    — /actuador/salud contra PostgreSQL 16 real
 #
 # Códigos de salida:  0 = verificado · 1 = falló · 3 = no se pudo verificar
@@ -47,6 +51,9 @@ rm -f services/identidad/target/surefire-reports/*ManejadorDeErroresTest.txt \
       services/identidad/target/surefire-reports/*RegistroYCodigosApiTest.txt \
       services/identidad/target/surefire-reports/*VerificacionApiTest.txt \
       services/identidad/target/surefire-reports/*SesionYPerfilApiTest.txt \
+      services/identidad/target/surefire-reports/*JwtApiTest.txt \
+      services/identidad/target/surefire-reports/*JwtDelPerfilQaTest.txt \
+      services/identidad/target/surefire-reports/*GuardiaDeEntornoTest.txt \
       services/identidad/target/surefire-reports/*ConfiguracionDePuertosTest.txt \
       services/identidad/target/surefire-reports/*SolicitudDeRegistroTest.txt \
       services/identidad/target/surefire-reports/*SolicitudDeVerificacionTest.txt \
@@ -63,7 +70,9 @@ INFORMES=$(find services/identidad/target/surefire-reports -type f \
   \( -name '*ManejadorDeErroresTest.txt' -o -name '*ErroresDelFrameworkTest.txt' \
      -o -name '*ConfiguracionCorsTest.txt' -o -name '*TrazaYCorsTest.txt' \
      -o -name '*RegistroYCodigosApiTest.txt' -o -name '*VerificacionApiTest.txt' \
-     -o -name '*SesionYPerfilApiTest.txt' -o -name '*ConfiguracionDePuertosTest.txt' \
+     -o -name '*SesionYPerfilApiTest.txt' -o -name '*JwtApiTest.txt' \
+     -o -name '*JwtDelPerfilQaTest.txt' -o -name '*GuardiaDeEntornoTest.txt' \
+     -o -name '*ConfiguracionDePuertosTest.txt' \
      -o -name '*SolicitudDeRegistroTest.txt' -o -name '*SolicitudDeVerificacionTest.txt' \
      -o -name '*SaludControladorTest.txt' \) 2>/dev/null)
 SALTADAS=0

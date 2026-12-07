@@ -18,13 +18,18 @@ import mx.rutaluvianos.identidad.domain.error.SesionVencida;
  * solo el hash que produjo la aplicacion (docs/55 secciones 2.1 y 7). Si roban la base, con el hash
  * no se puede entrar.</p>
  *
+ * <p>Desde la decision 192 (docs/70 §1) el registro de esta sesion es el <strong>refresco</strong>:
+ * el token de acceso es un JWT que no se guarda en ningun sitio (solo viaja al cliente). Por eso
+ * {@link #expiraEn()} es el vencimiento del refresco (12 h / 30 dias) y no el del acceso (15 min),
+ * que viaja en el claim {@code exp} del JWT.</p>
+ *
  * <p>Como {@link Usuario} y {@link CodigoAcceso}, no lee el reloj del sistema: toda operacion que
  * depende de la hora recibe el {@link Instant}. Sin estado publico ni setters: el unico cambio que
  * admite es {@link #revocar(Instant)}.</p>
  */
 public final class Sesion {
 
-    /** Vigencia de una sesion normal (docs/55 seccion 2.2). */
+    /** Vigencia del refresco sin «recordarme» (docs/55 seccion 2.2; por defecto en application.yml). */
     private static final Duration VIGENCIA_NORMAL = Duration.ofHours(12);
 
     /** Vigencia cuando la persona marco "recordarme" (docs/55 seccion 2.2). */
@@ -61,8 +66,13 @@ public final class Sesion {
     }
 
     /**
-     * Abre una sesion y calcula su vencimiento: 12 h, o 30 dias con "recordarme"
-     * (docs/55 secciones 2.2 y 2.3).
+     * Abre una sesion con la vigencia <strong>por defecto</strong>: 12 h, o 30 dias con
+     * "recordarme" (docs/55 secciones 2.2 y 2.3).
+     *
+     * <p>Es la variante que usan las pruebas del dominio y de persistencia. El caso de uso
+     * {@code IniciarSesion} usa {@link #abrir(SesionId, UsuarioId, String, String, String, Duration,
+     * Instant)}, porque desde docs/70 §2 la vigencia del refresco se configura por entorno
+     * ({@code rutaluvianos.jwt.refresco-ttl}).</p>
      *
      * @param tokenHash hash del token, nunca el token en claro
      * @throws SesionInvalida si falta el usuario, el hash esta vacio o el dispositivo pasa de 120
@@ -74,17 +84,39 @@ public final class Sesion {
                                String ip,
                                boolean recordarme,
                                Instant ahora) {
+        return abrir(id, usuarioId, tokenHash, dispositivo, ip,
+                recordarme ? VIGENCIA_RECORDARME : VIGENCIA_NORMAL, ahora);
+    }
+
+    /**
+     * Abre una sesion con la vigencia del refresco ya resuelta por el borde
+     * ({@code rutaluvianos.jwt.refresco-ttl} y {@code …recordarme-ttl}, docs/70 §2).
+     *
+     * <p>El dominio sigue siendo quien decide que una sesion <strong>vence despues de crearse</strong>
+     * y quien rechaza una vigencia absurda (cero o negativa); lo unico que cambia es de donde sale el
+     * numero de horas.</p>
+     *
+     * @param vigencia cuanto vive el refresco; obligatoria y positiva
+     * @throws SesionInvalida si la vigencia falta, es cero o es negativa
+     */
+    public static Sesion abrir(SesionId id,
+                               UsuarioId usuarioId,
+                               String tokenHash,
+                               String dispositivo,
+                               String ip,
+                               Duration vigencia,
+                               Instant ahora) {
         Objects.requireNonNull(id, "El identificador de la sesión es obligatorio");
         Objects.requireNonNull(ahora, "La fecha de apertura de la sesión es obligatoria");
         exigirUsuario(usuarioId);
         String hashLimpio = exigirHash(tokenHash);
+        Duration vigenciaValida = exigirVigencia(vigencia);
         String dispositivoLimpio = textoLimpio(dispositivo);
         if (dispositivoLimpio.length() > DISPOSITIVO_MAXIMO) {
             throw new SesionInvalida();
         }
-        Duration vigencia = recordarme ? VIGENCIA_RECORDARME : VIGENCIA_NORMAL;
         return new Sesion(id, usuarioId, hashLimpio, dispositivoLimpio, textoLimpio(ip),
-                ahora, ahora.plus(vigencia), null);
+                ahora, ahora.plus(vigenciaValida), null);
     }
 
     /**
@@ -201,6 +233,14 @@ public final class Sesion {
             throw new SesionInvalida();
         }
         return hashLimpio;
+    }
+
+    /** Una vigencia de cero o negativa cerraria la sesion antes de abrirla: es un dato imposible. */
+    private static Duration exigirVigencia(Duration vigencia) {
+        if (vigencia == null || vigencia.isZero() || vigencia.isNegative()) {
+            throw new SesionInvalida();
+        }
+        return vigencia;
     }
 
     private static String textoLimpio(String texto) {

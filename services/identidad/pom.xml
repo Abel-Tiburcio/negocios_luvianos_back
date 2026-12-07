@@ -4,8 +4,13 @@
 
   El núcleo (`domain/` y `application/`) sigue siendo Java puro: Spring y JPA
   solo entran por los adaptadores. `spring-boot-starter-web` lo usa únicamente
-  `adapter/in/rest` (entrega 6a, docs/59). Spring Security todavía NO entra:
-  el filtro de token es la entrega 6d.
+  `adapter/in/rest` (entrega 6a, docs/59).
+
+  Spring Security entra en la entrega 7b-1 (docs/70, decisión 192): el acceso es
+  un JWT HS256 y quien lo valida es `oauth2ResourceServer().jwt()`. El starter
+  trae Spring Security y Nimbus (JwtEncoder/JwtDecoder), así que no hace falta
+  ninguna librería de JWT de terceros. Solo lo usan `adapter/in/rest/seguridad`
+  y `adapter/out/seguridad`.
 -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -45,6 +50,16 @@
       <artifactId>spring-boot-starter-validation</artifactId>
     </dependency>
 
+    <!-- JWT + Spring Security (entrega 7b-1, docs/70, decision 192). El starter
+         arrastra spring-security-web/config/core y spring-security-oauth2-jose,
+         que ya trae Nimbus (JwtEncoder/JwtDecoder): no se usa ninguna libreria
+         de JWT de terceros. Vive solo en adapter/in/rest/seguridad y
+         adapter/out/seguridad; el nucleo sigue sin saber que existe. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
+    </dependency>
+
     <!-- Persistencia: solo la usan los adaptadores de salida. -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
@@ -80,6 +95,14 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <!-- Utilidades de prueba de Spring Security (docs/70 §7: entra en 7b-1).
+         Sirve para pedir con un principal ya autenticado sin pasar por el
+         decodificador, cuando lo que se prueba es la cadena. -->
+    <dependency>
+      <groupId>org.springframework.security</groupId>
+      <artifactId>spring-security-test</artifactId>
       <scope>test</scope>
     </dependency>
     <dependency>

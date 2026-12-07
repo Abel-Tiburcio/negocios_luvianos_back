@@ -1,0 +1,12 @@
+# Perfil `qa` — comodidad para probar, NUNCA en producción (docs/70 §2).
+#
+# Solo cambia una cosa respecto a `application.yml`: el token de ACCESO dura 12
+# horas en vez de 15 minutos, para no tener que volver a entrar cada cuarto de
+# hora mientras se prueba la app. El refresco sigue con 12 h / 30 días.
+#
+# Regla dura: si `ENTORNO=produccion`, el servicio NO arranca con este perfil
+# activo (bootstrap/GuardiaDeEntorno, docs/70 §2). Un token de 12 h en producción
+# es exactamente lo que la decisión 192 quiso evitar.
+rutaluvianos:
+  jwt:
+    acceso-ttl: PT12H

@@ -90,6 +90,7 @@ class VerificacionApiTest {
         registro.add("spring.flyway.default-schema", () -> "identidad");
         registro.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
         registro.add("spring.jpa.open-in-view", () -> "false");
+        registro.add("rutaluvianos.jwt.secreto", () -> SecretoDeJwtDePrueba.VALOR);
     }
 
     /** Sustituye al enviador de desarrollo por uno que guarda el código para la prueba. */

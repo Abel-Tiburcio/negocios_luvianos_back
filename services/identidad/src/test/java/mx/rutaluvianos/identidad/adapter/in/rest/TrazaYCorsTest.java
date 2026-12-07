@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.HttpHeaders;
@@ -23,8 +24,15 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  *
  * <p>La traza debe ser corta, distinta en cada petición y la misma en cabecera y cuerpo. CORS
  * solo deja pasar los orígenes configurados: nunca {@code *}.</p>
+ *
+ * <p><strong>Sin seguridad a propósito:</strong> esta rebanada no carga la cadena de
+ * {@code ConfiguracionDeSeguridad} (con Security en el classpath, {@code @WebMvcTest} pondría su
+ * cadena por defecto y todo daría 401). Lo que aquí se prueba es la traza y el CORS de MVC; el
+ * 401/403 con cuerpo RFC 7807 lo prueba {@code JwtApiTest} contra el contexto completo
+ * (docs/70 §4).</p>
  */
-@WebMvcTest(controllers = ControladorDePrueba.class)
+@WebMvcTest(controllers = ControladorDePrueba.class,
+        excludeAutoConfiguration = SecurityAutoConfiguration.class)
 @AutoConfigureMockMvc
 class TrazaYCorsTest {
 

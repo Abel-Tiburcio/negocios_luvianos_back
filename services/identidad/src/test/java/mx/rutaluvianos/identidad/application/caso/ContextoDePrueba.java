@@ -1,9 +1,10 @@
 package mx.rutaluvianos.identidad.application.caso;
 
+import mx.rutaluvianos.identidad.application.dobles.EmisorDeTokensFijo;
 import mx.rutaluvianos.identidad.application.dobles.EnviadorCodigoFalso;
 import mx.rutaluvianos.identidad.application.dobles.GeneradorCodigoFijo;
 import mx.rutaluvianos.identidad.application.dobles.GeneradorIdFijo;
-import mx.rutaluvianos.identidad.application.dobles.GeneradorTokenFijo;
+import mx.rutaluvianos.identidad.application.dobles.GeneradorRefrescoFijo;
 import mx.rutaluvianos.identidad.application.dobles.PublicadorEventosFalso;
 import mx.rutaluvianos.identidad.application.dobles.RelojFijo;
 import mx.rutaluvianos.identidad.application.dobles.RepositorioCodigosEnMemoria;
@@ -12,6 +13,7 @@ import mx.rutaluvianos.identidad.application.dobles.RepositorioSesionesEnMemoria
 import mx.rutaluvianos.identidad.application.dobles.RepositorioUsuariosEnMemoria;
 import mx.rutaluvianos.identidad.application.dobles.ServicioHashFalso;
 import mx.rutaluvianos.identidad.application.dobles.TransaccionDirecta;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 
@@ -24,6 +26,7 @@ import mx.rutaluvianos.identidad.application.caso.VerificarCorreo;
 import mx.rutaluvianos.identidad.application.dto.SolicitudInicio;
 import mx.rutaluvianos.identidad.application.dto.SolicitudRegistro;
 import mx.rutaluvianos.identidad.application.dto.UsuarioCreado;
+import mx.rutaluvianos.identidad.application.dto.VigenciasDelRefresco;
 import mx.rutaluvianos.identidad.application.port.salida.PublicadorEventos;
 import mx.rutaluvianos.identidad.domain.modelo.CodigoAcceso;
 import mx.rutaluvianos.identidad.domain.valor.CodigoId;
@@ -57,7 +60,11 @@ final class ContextoDePrueba {
     final PublicadorEventosFalso publicador = new PublicadorEventosFalso();
     final GeneradorIdFijo generadorId = new GeneradorIdFijo();
     final GeneradorCodigoFijo generadorCodigo = new GeneradorCodigoFijo();
-    final GeneradorTokenFijo generadorToken = new GeneradorTokenFijo();
+    final GeneradorRefrescoFijo generadorRefresco = new GeneradorRefrescoFijo();
+    final EmisorDeTokensFijo emisorDeTokens = new EmisorDeTokensFijo();
+    /** Las mismas vigencias que application.yml: 12 h y 30 días (docs/70 §2). */
+    final VigenciasDelRefresco vigencias =
+            new VigenciasDelRefresco(Duration.ofHours(12), Duration.ofDays(30));
     final RepositorioSesionesEnMemoria sesiones = new RepositorioSesionesEnMemoria();
     final RepositorioIntentosLoginEnMemoria intentos = new RepositorioIntentosLoginEnMemoria();
     final RelojFijo reloj = new RelojFijo(INICIO);
@@ -112,8 +119,8 @@ final class ContextoDePrueba {
     }
 
     IniciarSesion iniciarSesion() {
-        return new IniciarSesion(usuarios, sesiones, intentos, servicioHash, generadorToken, reloj,
-                transaccion);
+        return new IniciarSesion(usuarios, sesiones, intentos, servicioHash, generadorRefresco,
+                emisorDeTokens, vigencias, reloj, transaccion);
     }
 
     CerrarSesion cerrarSesion() {

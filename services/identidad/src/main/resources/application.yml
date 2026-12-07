@@ -36,9 +36,27 @@ server:
     include-stacktrace: never
 
 rutaluvianos:
+  # Entorno lógico del despliegue: `produccion`, `qa` o `desarrollo`. No es un
+  # perfil de Spring; la guardia de arranque lo cruza con el perfil activo para
+  # que `qa` no pueda correr en producción (docs/70 §2).
+  entorno: ${ENTORNO:desarrollo}
   cors:
     # Lista separada por comas. NUNCA "*": el servicio se niega a arrancar si lo ve.
     origenes: ${IDENTIDAD_CORS_ORIGENES:http://localhost:4200,http://localhost:3000}
+  jwt:
+    # Firma HS256 del token de acceso (docs/70 §2 y §3.1). 32 bytes o más, SOLO
+    # por variable de entorno: si falta o es más corto, el servicio no arranca
+    # (lo comprueba ConfiguracionDeTokensJwt). Nunca hay un valor por defecto:
+    # un secreto en el repositorio es una sesión regalada (docs/60).
+    secreto: ${IDENTIDAD_JWT_SECRETO:}
+    emisor: ${IDENTIDAD_JWT_EMISOR:rutaluvianos-identidad}
+    # Vigencia del ACCESO. 15 minutos en producción; el perfil `qa` la sube a
+    # 12 horas (application-qa.yml) para poder probar sin relogear.
+    acceso-ttl: ${IDENTIDAD_JWT_ACCESO_TTL:PT15M}
+    # Vigencia del REFRESCO (opaco, su hash vive en identidad.sesion): 12 h, y
+    # 30 días cuando la persona marcó «recordarme» (docs/55 §2.2).
+    refresco-ttl: ${IDENTIDAD_JWT_REFRESCO_TTL:PT12H}
+    refresco-recordarme-ttl: ${IDENTIDAD_JWT_REFRESCO_RECORDARME_TTL:P30D}
 
 logging:
   pattern:

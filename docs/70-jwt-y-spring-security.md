@@ -16,7 +16,7 @@
 | Vigencia del acceso | 12 h (30 días con «recordarme») | **15 min** en producción · **12 h** en QA |
 | Token de refresco | *(no existía)* | **Opaco**, 32 bytes, hash en `sesion.token_hash` |
 | Vigencia del refresco | — | **12 h** · **30 días** con «recordarme» (lo de hoy) |
-| Cerrar sesión | borraba el token (hash) | **revoca el refresco**; el acceso muere en ≤15 min |
+| Cerrar sesión | borraba el token (hash) | **revoca el refresco** y mete el `sid` en la lista negra → **el acceso muere en el acto** (decisión 194) |
 | Roles | se leen de la base en cada petición | **viajan en el claim** (cuando exista 7a) |
 | Filtro | `FiltroDeToken` propio | **`oauth2ResourceServer().jwt()`** de Spring Security |
 | CORS | `ConfiguracionCors` (MVC) | **`CorsConfigurationSource` declarado en la cadena de seguridad** |
@@ -122,7 +122,7 @@ SecurityFilterChain cadena(HttpSecurity http, CorsConfigurationSource cors) thro
 
 | Punto | Por qué |
 |---|---|
-| CORS **dentro** de la cadena | si no, el `OPTIONS` da 401 y el navegador no llega ni a la petición |
+| CORS **dentro** de la cadena | **Corrección (revisión 7b-1):** en este stack el preflight funciona también desde MVC, así que la razón no es «si no, da 401» —**eso era falso**—. La razón real es **una sola fuente de verdad**: el `CorsConfigurationSource` se declara en la cadena para que el filtro de seguridad y el manejo de CORS no diverjan (y para que el día que se añada `@PreAuthorize` el preflight siga resolviéndose antes de la autorización). Y la prueba debe ser un **candado de verdad** (ver §8) |
 | `csrf.disable()` | API sin cookies; dejarlo activo exige un token CSRF en cada `POST` |
 | `STATELESS` | sin sesión de servlet: el estado va en el JWT |
 | El `401` y el `403` **los escribe el mismo manejador** | si no, Spring devuelve su HTML/cuerpo y rompe el contrato RFC 7807 |
@@ -183,7 +183,7 @@ SecurityFilterChain cadena(HttpSecurity http, CorsConfigurationSource cors) thro
 | `elRefrescoNoEsUnJwtYSeGuardaHasheado` | 43 caracteres; en la base solo el SHA-256 |
 | `unJwtVencidoEs401ConElCuerpoDeSiempre` | RFC 7807, `SESION_INVALIDA` |
 | `unJwtConFirmaCambiadaEs401` | Se altera un carácter de la firma |
-| `elPreflightSigueDando200ConOrigenPermitido` | CORS dentro de la cadena |
+| `elPreflightSigueDando200ConOrigenPermitido` | Que el preflight responde 200 **con** cabeceras **y que un origen NO permitido da 403** (un 200 solo no prueba nada: se cumple con y sin `cors()` en la cadena — revisión 7b-1) |
 | `unaRutaProtegidaSinTokenEs401` | `/v1/usuarios/yo` sin cabecera |
 | `elQaNoArrancaEnProduccion` | `qa` + `ENTORNO=produccion` → falla el arranque |
 | `elLogoutRevocaElRefresco` | tras `DELETE`, `refrescar` da 401 |
@@ -194,7 +194,7 @@ SecurityFilterChain cadena(HttpSecurity http, CorsConfigurationSource cors) thro
 
 | Deuda | Cuándo |
 |---|---|
-| Revocar un acceso **antes** de que venza exige lista negra por `jti` | si el dueño pide «logout inmediato» en producción; con 15 min se considera aceptable |
+| ~~Revocar un acceso antes de que venza~~ | **RESUELTO**: el dueño aprobó el logout inmediato (**decisión 194**): lista negra por `sid` en memoria, con vencimiento igual al del token. Con **más de una instancia** pasa a Redis |
 | Rotación de la clave de firma (dos claves activas) | cuando haya despliegue con reinicios sin cortar sesiones |
 | `HS256` (secreto compartido) vs `RS256` (clave pública) | si el gateway tiene que validar sin el secreto, se pasa a `RS256` |
 | Los roles del claim tardan ≤15 min en cambiar | se mitiga con acceso de 15 min; se documenta en `docs/69` |

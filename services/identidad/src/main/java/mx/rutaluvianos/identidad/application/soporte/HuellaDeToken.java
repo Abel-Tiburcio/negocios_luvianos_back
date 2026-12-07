@@ -13,9 +13,10 @@ import java.util.Objects;
  * lleva sal y por eso no se puede buscar por el; el del token tiene que ser <strong>determinista</strong>
  * para que {@code buscarPorTokenHash} encuentre la fila (docs/55 seccion 4).</p>
  *
- * <p>No es un puerto: es una funcion pura de la aplicacion, sin base, sin reloj y sin estado. La
- * comparten {@link CerrarSesion} y el {@code FiltroDeToken}, para que el hash con el que se guarda
- * una sesion sea exactamente el mismo con el que se busca despues.</p>
+ * <p>No es un puerto: es una funcion pura de la aplicacion, sin base, sin reloj y sin estado. Desde
+ * la decision 192 la usa {@code IniciarSesion} para guardar el hash del <strong>refresco</strong> (el
+ * acceso es un JWT y no se guarda) y la usara la renovacion de 7b-2 para buscarlo, de modo que el
+ * hash con el que se guarda una sesion sea exactamente el mismo con el que se busca despues.</p>
  */
 public final class HuellaDeToken {
 

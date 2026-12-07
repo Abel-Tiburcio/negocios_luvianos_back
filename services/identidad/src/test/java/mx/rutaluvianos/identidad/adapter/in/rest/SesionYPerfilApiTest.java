@@ -20,8 +20,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -32,11 +34,17 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
@@ -55,14 +63,30 @@ import mx.rutaluvianos.identidad.adapter.in.rest.dto.SesionRespuesta;
 import mx.rutaluvianos.identidad.adapter.in.rest.dto.SolicitudDeInicio;
 import mx.rutaluvianos.identidad.domain.estado.EstadoUsuario;
 import mx.rutaluvianos.identidad.domain.error.CredencialesInvalidas;
+import mx.rutaluvianos.identidad.domain.valor.SesionId;
+import mx.rutaluvianos.identidad.domain.valor.UsuarioId;
 
 /**
- * Contrato de la entrega 6d (docs/59 §3.5, §3.6, §3.6 bis, §3.7 y §9).
+ * Contrato de la entrega 6d (docs/59 §3.5, §3.6, §3.7 y §9) <strong>migrado a JWT</strong> en 7b-1
+ * (docs/70 §1, §5 y §8).
  *
  * <p>No usa una base falsa: arranca el contexto completo y Flyway contra un PostgreSQL 16 real
  * (Testcontainers). Recorre el flujo de verdad —registrar, activar, entrar, consultar el perfil y
- * salir— y comprueba lo que importa: que el token no queda en claro, que el perfil no lleva el
- * hash, que un token vencido o revocado da 401 y que cerrar dos veces no es un error.</p>
+ * salir— y comprueba lo que importa: que el acceso es un JWT y el refresco un token opaco del que
+ * solo queda el hash, que el perfil no lleva el hash, que un token vencido o con la firma cambiada
+ * da 401 y que cerrar dos veces no es un error.</p>
+ *
+ * <p><strong>Lo que cambió con la decisión 192 y por qué estas pruebas lo dicen así:</strong></p>
+ * <ul>
+ *   <li>El token de acceso es un JWT: no se guarda en la base y lo valida Spring Security.</li>
+ *   <li>«Cerrar sesión» revoca el <em>refresco</em>; el acceso sigue sirviendo hasta que vence
+ *       (≤15 min). Es la consecuencia que el dueño aceptó y que docs/70 §1 y §9 documentan. Por eso
+ *       las pruebas de cierre afirman lo que de verdad pasa: la fila queda revocada y el JWT sigue
+ *       aceptándose dentro de su ventana. Las pruebas de 401 usan un JWT vencido o manipulado, que
+ *       es el rechazo real.</li>
+ *   <li>Una ruta pública se resuelve aunque llegue un Bearer viejo (hallazgo de la revisión de 6d):
+ *       se prueba con un JWT <strong>vencido</strong>, que antes no existía.</li>
+ * </ul>
  *
  * <p>La activación se hace con SQL directo (correo y teléfono verificados) porque las pruebas de
  * la entrega 6c ya cubren ese flujo; aquí lo que se prueba es la sesión.</p>
@@ -83,9 +107,12 @@ class SesionYPerfilApiTest {
     private static final String DISPOSITIVO = "Chrome en Android";
     private static final String ORIGEN_PERMITIDO = "http://localhost:4200";
 
-    /** 12 horas y 30 días, en segundos: las dos vigencias de docs/55 §2.2. */
+    /** 12 horas y 30 días, en segundos: las dos vigencias del REFRESCO (docs/55 §2.2). */
     private static final long DOCE_HORAS = 43_200L;
     private static final long TREINTA_DIAS = 2_592_000L;
+
+    /** 15 minutos, en segundos: la vigencia del ACCESO en producción (docs/70 §2). */
+    private static final long QUINCE_MINUTOS = 900L;
 
     @Container
     private static final PostgreSQLContainer<?> POSTGRES =
@@ -103,6 +130,7 @@ class SesionYPerfilApiTest {
         registro.add("spring.flyway.default-schema", () -> "identidad");
         registro.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
         registro.add("spring.jpa.open-in-view", () -> "false");
+        registro.add("rutaluvianos.jwt.secreto", () -> SecretoDeJwtDePrueba.VALOR);
     }
 
     @Autowired
@@ -113,6 +141,16 @@ class SesionYPerfilApiTest {
 
     @Autowired
     private JdbcTemplate jdbc;
+
+    /** El mismo emisor de la aplicación: sirve para fabricar el JWT vencido de las pruebas. */
+    @Autowired
+    private JwtEncoder codificador;
+
+    @Value("${rutaluvianos.jwt.emisor}")
+    private String emisor;
+
+    @Value("${rutaluvianos.jwt.acceso-ttl}")
+    private Duration vigenciaDelAcceso;
 
     @BeforeEach
     void baseLimpia() {
@@ -125,7 +163,7 @@ class SesionYPerfilApiTest {
     // ------------------------------------------------------------------
 
     @Test
-    @DisplayName("login correcto: 200 con token de 32 bytes y en la base solo queda su SHA-256")
+    @DisplayName("login correcto: 200 con JWT de acceso y, en la base, solo el SHA-256 del refresco")
     void loginCorrectoGuardaSoloElHash() throws Exception {
         registrarYActivar();
 
@@ -135,21 +173,31 @@ class SesionYPerfilApiTest {
                 .andExpect(jsonPath("$.puedeComprar").value(true))
                 .andExpect(jsonPath("$.puedeVender").value(false))
                 .andExpect(jsonPath("$.motivoSuspension").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.tokenDeRefresco").isNotEmpty())
+                .andExpect(jsonPath("$.expiraRefresco").isNotEmpty())
                 .andReturn();
 
-        String valor = valorDe(respuesta);
+        String acceso = valorDe(respuesta);
+        String refresco = campo(respuesta, "tokenDeRefresco");
         String guardado = jdbc.queryForObject(
                 "SELECT token_hash FROM identidad.sesion", String.class);
 
         assertAll(
-                () -> assertTrue(valor.matches("[A-Za-z0-9_-]{43}"),
-                        "32 bytes en base64url sin relleno son 43 caracteres"),
-                () -> assertNotEquals(valor, guardado, "el token no puede quedar en claro"),
-                () -> assertEquals(huella(valor), guardado, "en la base va su SHA-256"),
+                () -> assertEquals(3, acceso.split("\\.").length,
+                        "el acceso es un JWT: cabecera, cuerpo y firma"),
+                () -> assertTrue(acceso.startsWith("eyJ"),
+                        "la cabecera va en base64url JSON: empieza por eyJ"),
+                () -> assertTrue(refresco.matches("[A-Za-z0-9_-]{43}"),
+                        "el refresco son 32 bytes en base64url sin relleno"),
+                () -> assertNotEquals(refresco, guardado, "el refresco no puede quedar en claro"),
+                () -> assertEquals(huella(refresco), guardado, "en la base va su SHA-256"),
                 () -> assertEquals(64, guardado.length(), "SHA-256 en hexadecimal son 64"),
                 () -> assertEquals(0, jdbc.queryForObject(
                         "SELECT count(*) FROM identidad.sesion WHERE token_hash = ?",
-                        Integer.class, valor), "el token en claro no está en la base"),
+                        Integer.class, refresco), "el refresco en claro no está en la base"),
+                () -> assertEquals(0, jdbc.queryForObject(
+                        "SELECT count(*) FROM identidad.sesion WHERE token_hash = ?",
+                        Integer.class, acceso), "el JWT de acceso no se guarda en ninguna tabla"),
                 () -> assertEquals(1, jdbc.queryForObject(
                         "SELECT count(*) FROM identidad.sesion", Integer.class)));
     }
@@ -254,7 +302,7 @@ class SesionYPerfilApiTest {
     }
 
     @Test
-    @DisplayName("recordarme: 30 días con él y 12 horas sin él, en la respuesta y en la base")
+    @DisplayName("recordarme: 30 días de refresco con él y 12 horas sin él; el acceso siempre 15 min")
     void recordarmeAlargaLaSesion() throws Exception {
         registrarYActivar();
 
@@ -271,12 +319,23 @@ class SesionYPerfilApiTest {
         Instant ahora = Instant.now();
         assertAll(
                 () -> assertEquals(List.of(DOCE_HORAS, TREINTA_DIAS), vigencias,
-                        "la base tiene que guardar 12 h y 30 días exactos"),
-                () -> assertTrue(entre(expiraDe(normal), ahora.plusSeconds(DOCE_HORAS - 300),
+                        "la base tiene que guardar 12 h y 30 días exactos de refresco"),
+                () -> assertTrue(entre(expiraDe(normal, "expiraRefresco"),
+                        ahora.plusSeconds(DOCE_HORAS - 300),
                         ahora.plusSeconds(DOCE_HORAS + 300)),
-                        "expiraEn normal debe caer a 12 h de ahora"),
-                () -> assertTrue(expiraDe(recordada).isAfter(ahora.plusSeconds(TREINTA_DIAS - 300)),
-                        "expiraEn con recordarme debe caer a 30 días de ahora"),
+                        "expiraRefresco normal debe caer a 12 h de ahora"),
+                () -> assertTrue(expiraDe(recordada, "expiraRefresco")
+                        .isAfter(ahora.plusSeconds(TREINTA_DIAS - 300)),
+                        "expiraRefresco con recordarme debe caer a 30 días de ahora"),
+                () -> assertTrue(entre(expiraDe(normal, "expiraEn"),
+                        ahora.plusSeconds(QUINCE_MINUTOS - 120),
+                        ahora.plusSeconds(QUINCE_MINUTOS + 120)),
+                        "el acceso vence en 15 min: es lo que se pidió para producción"),
+                () -> assertEquals(vigenciaDelAcceso.toSeconds(), QUINCE_MINUTOS,
+                        "el perfil por defecto no puede alargar el acceso"),
+                () -> assertTrue(Duration.between(expiraDe(normal, "expiraEn"),
+                        expiraDe(recordada, "expiraEn")).abs().toSeconds() <= 5,
+                        "recordarme no alarga el token de acceso"),
                 () -> assertNotEquals(valorDe(normal), valorDe(recordada),
                         "cada entrada abre su propia sesión"));
     }
@@ -327,7 +386,7 @@ class SesionYPerfilApiTest {
     }
 
     @Test
-    @DisplayName("perfil sin token, inventado, vencido o revocado: los cuatro son 401; el preflight sigue pasando")
+    @DisplayName("perfil sin token, con basura, vencido o con la firma cambiada: los cuatro son 401; el preflight pasa")
     void perfilSinSesionValidaEs401() throws Exception {
         registrarYActivar();
 
@@ -341,28 +400,30 @@ class SesionYPerfilApiTest {
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.codigo").value("SESION_INVALIDA"));
 
-        String vencido = entrar();
-        jdbc.update("""
-                UPDATE identidad.sesion
-                SET creado_en = now() - interval '12 hours',
-                    expira_en = now() - interval '1 hour'
-                WHERE token_hash = ?
-                """, huella(vencido));
+        // Vencido de verdad: se firma con el mismo emisor, pero con exp en el pasado.
         mvc.perform(get("/v1/usuarios/yo")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + vencido))
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + jwtVencido()))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.codigo").value("SESION_INVALIDA"));
 
-        String revocado = entrar();
+        // Firma manipulada: un carácter cambiado en el tercer tramo.
+        mvc.perform(get("/v1/usuarios/yo")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + conLaFirmaCambiada(entrar())))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.codigo").value("SESION_INVALIDA"));
+
+        // Cerrar la sesión revoca el refresco; el ACCESO sigue valiendo hasta que vence, y eso es
+        // lo que el dueño aceptó en docs/70 §1 y §9 (≤15 min). Que el cierre mata el refresco se
+        // verifica en cerrarSesionRevocaElRefresco.
+        String accesoTrasCerrar = entrar();
         mvc.perform(delete("/v1/sesiones/actual")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + revocado))
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + accesoTrasCerrar))
                 .andExpect(status().isNoContent());
-        mvc.perform(get("/v1/usuarios/yo")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + revocado))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.codigo").value("SESION_INVALIDA"));
+        assertEquals(1, jdbc.queryForObject(
+                "SELECT count(*) FROM identidad.sesion WHERE revocada_en IS NOT NULL",
+                Integer.class), "el cierre tiene que dejar la sesión revocada");
 
-        // El filtro no puede romper el OPTIONS del preflight (docs/59 §3.6 bis).
+        // El resource server no puede romper el OPTIONS del preflight (docs/70 §4, CORS dentro).
         mvc.perform(options("/v1/usuarios/yo")
                         .header(HttpHeaders.ORIGIN, ORIGEN_PERMITIDO)
                         .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "GET"))
@@ -376,24 +437,43 @@ class SesionYPerfilApiTest {
     // ------------------------------------------------------------------
 
     @Test
-    @DisplayName("cerrar sesión: 204, revocada_en en la base y el token deja de servir (401)")
-    void cerrarSesionDejaElTokenInservible() throws Exception {
+    @DisplayName("cerrar sesión: 204, revoca el refresco y el acceso sigue hasta que vence (docs/70 §1)")
+    void cerrarSesionRevocaElRefresco() throws Exception {
         registrarYActivar();
-        String valor = entrar();
+        MvcResult respuesta = iniciar(CORREO, CONTRASENA, false)
+                .andExpect(status().isOk()).andReturn();
+        String acceso = campo(respuesta, "token");
+        String refresco = campo(respuesta, "tokenDeRefresco");
 
         mvc.perform(delete("/v1/sesiones/actual")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + valor))
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + acceso))
                 .andExpect(status().isNoContent());
 
         assertNotNull(jdbc.queryForObject(
                 "SELECT revocada_en FROM identidad.sesion WHERE token_hash = ?",
-                java.sql.Timestamp.class, huella(valor)),
-                "el cierre tiene que dejar fecha de revocación");
+                java.sql.Timestamp.class, huella(refresco)),
+                "el cierre tiene que dejar fecha de revocación en la fila del refresco");
 
+        // El refresco ya no sirve: la fila queda revocada (no borrada), así que no puede renovar el
+        // acceso. La rotación con 401 y la detección de reuso llegan en 7b-2; lo que 7b-1 garantiza
+        // es que el refresco entregado deja de estar vigente en el acto.
+        assertAll(
+                () -> assertEquals(1, jdbc.queryForObject("""
+                        SELECT count(*) FROM identidad.sesion
+                        WHERE token_hash = ? AND revocada_en IS NOT NULL
+                        """, Integer.class, huella(refresco)),
+                        "la fila del refresco queda revocada, no borrada"),
+                () -> assertEquals(0, jdbc.queryForObject("""
+                        SELECT count(*) FROM identidad.sesion
+                        WHERE token_hash = ? AND revocada_en IS NULL
+                        """, Integer.class, huella(refresco)),
+                        "el refresco no puede seguir vigente"));
+
+        // Y el acceso, por ser un JWT autocontenido, sigue siendo válido dentro de sus 15 minutos.
         mvc.perform(get("/v1/usuarios/yo")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + valor))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.codigo").value("SESION_INVALIDA"));
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + acceso))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.correo").value(CORREO));
     }
 
     @Test
@@ -443,13 +523,10 @@ class SesionYPerfilApiTest {
     // ------------------------------------------------------------------
 
     @Test
-    @DisplayName("un token revocado en la cabecera no impide volver a entrar")
-    void tokenViejoNoImpideEntrar() throws Exception {
+    @DisplayName("un JWT vencido en la cabecera no impide volver a entrar")
+    void tokenVencidoNoImpideEntrar() throws Exception {
         registrarYActivar();
-        String viejo = entrar();
-        mvc.perform(delete("/v1/sesiones/actual")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + viejo))
-                .andExpect(status().isNoContent());
+        String vencido = jwtVencido();
 
         // El cliente que guardó el token y lo manda en todas las llamadas debe poder re-entrar.
         Map<String, Object> cuerpo = new LinkedHashMap<>();
@@ -458,7 +535,7 @@ class SesionYPerfilApiTest {
         cuerpo.put("recordarme", false);
         cuerpo.put("dispositivo", DISPOSITIVO);
         mvc.perform(post("/v1/sesiones")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + viejo)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + vencido)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(cuerpo)))
                 .andExpect(status().isOk())
@@ -466,32 +543,24 @@ class SesionYPerfilApiTest {
     }
 
     @Test
-    @DisplayName("un token revocado no impide pedir un código (ruta pública)")
-    void tokenViejoNoImpidePedirCodigo() throws Exception {
+    @DisplayName("un JWT vencido no impide pedir un código (ruta pública)")
+    void tokenVencidoNoImpidePedirCodigo() throws Exception {
         registrarYActivar();
-        String viejo = entrar();
-        mvc.perform(delete("/v1/sesiones/actual")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + viejo))
-                .andExpect(status().isNoContent());
 
         mvc.perform(post("/v1/codigos")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + viejo)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + jwtVencido())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"identificador\":\"" + CORREO + "\",\"tipo\":\"VERIFICAR_CORREO\"}"))
                 .andExpect(status().isAccepted());
     }
 
     @Test
-    @DisplayName("la ruta que exige sesión sigue rechazando el token revocado")
-    void rutaProtegidaSigueRechazandoElTokenViejo() throws Exception {
+    @DisplayName("la ruta que exige sesión sigue rechazando el JWT vencido")
+    void rutaProtegidaSigueRechazandoElTokenVencido() throws Exception {
         registrarYActivar();
-        String viejo = entrar();
-        mvc.perform(delete("/v1/sesiones/actual")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + viejo))
-                .andExpect(status().isNoContent());
 
         mvc.perform(get("/v1/usuarios/yo")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + viejo))
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + jwtVencido()))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.codigo").value("SESION_INVALIDA"));
     }
@@ -504,7 +573,11 @@ class SesionYPerfilApiTest {
     @DisplayName("toString del login y del perfil: sin token y con los datos personales enmascarados")
     void toStringNoLlevaElTokenNiLosDatosCompletos() {
         String credencial = "token-de-prueba-que-no-debe-salir";
-        SesionRespuesta sesion = new SesionRespuesta(credencial, Instant.parse("2026-12-06T10:15:00Z"),
+        String refresco = "refresco-de-prueba-que-no-debe-salir";
+        SesionRespuesta sesion = new SesionRespuesta(credencial,
+                Instant.parse("2026-12-06T10:15:00Z"),
+                refresco,
+                Instant.parse("2026-12-06T22:00:00Z"),
                 EstadoUsuario.ACTIVO, true, false, null);
         PerfilRespuesta perfil = new PerfilRespuesta(
                 "6f1c2a9e-0000-0000-0000-000000000000", "Ana", "López Ramírez",
@@ -516,7 +589,9 @@ class SesionYPerfilApiTest {
         assertAll(
                 () -> assertFalse(sesion.toString().contains(credencial),
                         "un log con el token es una sesión regalada"),
-                () -> assertTrue(sesion.toString().contains("token oculto")),
+                () -> assertFalse(sesion.toString().contains(refresco),
+                        "el refresco tampoco se imprime"),
+                () -> assertTrue(sesion.toString().contains("tokens ocultos")),
                 () -> assertFalse(perfil.toString().contains(CORREO),
                         "el correo completo es un dato personal"),
                 () -> assertFalse(perfil.toString().contains(TELEFONO_COMPLETO),
@@ -578,9 +653,49 @@ class SesionYPerfilApiTest {
         return campo(respuesta, "token");
     }
 
-    private Instant expiraDe(MvcResult respuesta) throws Exception {
+    private Instant expiraDe(MvcResult respuesta, String nombreDelCampo) throws Exception {
         JsonNode cuerpo = json.readTree(respuesta.getResponse().getContentAsByteArray());
-        return Instant.parse(cuerpo.get("expiraEn").asText());
+        return Instant.parse(cuerpo.get(nombreDelCampo).asText());
+    }
+
+    /**
+     * Un JWT firmado por nosotros con {@code exp} en el pasado.
+     *
+     * <p>Se fabrica en la prueba porque el token de acceso ya no se puede «vencer» tocando la base:
+     * no está en la base. Lo que se vence es el claim {@code exp}, y lo comprueba el resource server
+     * con su tolerancia de reloj de 60 s, así que se retrocede diez minutos.</p>
+     */
+    private String jwtVencido() {
+        Instant caducado = Instant.now().minus(Duration.ofMinutes(10));
+        JwtClaimsSet claims = JwtClaimsSet.builder()
+                .issuer(emisor)
+                .subject(UsuarioId.generar().valor().toString())
+                .claim("sid", SesionId.generar().valor().toString())
+                .claim("est", "ACTIVO")
+                .claim("rol", List.of())
+                .issuedAt(caducado.minus(vigenciaDelAcceso))
+                .expiresAt(caducado)
+                .build();
+        return codificador
+                .encode(JwtEncoderParameters.from(
+                        JwsHeader.with(MacAlgorithm.HS256).type("JWT").build(), claims))
+                .getTokenValue();
+    }
+
+    /**
+     * El mismo token con un carácter cambiado <strong>en medio</strong> de la firma.
+     *
+     * <p>No vale tocar el último carácter: en base64url el último tramo de una firma de 32 bytes solo
+     * lleva 2 bits útiles, así que cambiar la letra final puede decodificar a los mismos bytes y la
+     * firma seguiría siendo válida. Se cambia un carácter del centro, donde los 6 bits cuentan.</p>
+     */
+    private static String conLaFirmaCambiada(String token) {
+        String[] partes = token.split("\\.");
+        String firma = partes[2];
+        int posicion = firma.length() / 2;
+        char cambiado = firma.charAt(posicion) == 'A' ? 'B' : 'A';
+        partes[2] = firma.substring(0, posicion) + cambiado + firma.substring(posicion + 1);
+        return String.join(".", partes);
     }
 
     private String campo(MvcResult respuesta, String nombre) throws Exception {

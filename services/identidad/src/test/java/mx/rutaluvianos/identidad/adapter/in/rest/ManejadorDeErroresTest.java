@@ -17,6 +17,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -39,8 +40,13 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
  * <p>Cubre las 27 excepciones de {@code domain/error} más los 500 inesperados. Comprueba estado,
  * {@code codigo} estable, {@code type}, {@code detail} mostrable y que el 500 no filtra el
  * mensaje técnico.</p>
+ *
+ * <p><strong>Sin seguridad a propósito:</strong> la rebanada no carga la cadena de seguridad; con
+ * Security en el classpath, su cadena por defecto devolvería 401 y el manejador nunca se
+ * ejecutaría. El 401/403 de la cadena se prueba en {@code JwtApiTest} (docs/70 §4).</p>
  */
-@WebMvcTest(controllers = ControladorDePrueba.class)
+@WebMvcTest(controllers = ControladorDePrueba.class,
+        excludeAutoConfiguration = SecurityAutoConfiguration.class)
 @AutoConfigureMockMvc
 class ManejadorDeErroresTest {
 

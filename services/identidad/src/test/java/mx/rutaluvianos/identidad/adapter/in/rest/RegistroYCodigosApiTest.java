@@ -26,6 +26,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
@@ -83,6 +84,7 @@ class RegistroYCodigosApiTest {
         registro.add("spring.flyway.default-schema", () -> "identidad");
         registro.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
         registro.add("spring.jpa.open-in-view", () -> "false");
+        registro.add("rutaluvianos.jwt.secreto", () -> SecretoDeJwtDePrueba.VALOR);
     }
 
     @Autowired
@@ -288,7 +290,11 @@ class RegistroYCodigosApiTest {
     @Test
     @DisplayName("parámetro de tipo inválido en una ruta de prueba: 400 PETICION_INVALIDA")
     void parametroDeTipoInvalidoEs400() throws Exception {
-        mvc.perform(get("/prueba/numero").param("valor", "no-es-un-numero"))
+        // La ruta de prueba no es pública (docs/70 §4: solo el registro, los códigos, las
+        // verificaciones y las sesiones lo son), así que se pide con un principal ya autenticado:
+        // aquí lo que se prueba es el 400 del framework, no la puerta.
+        mvc.perform(get("/prueba/numero").param("valor", "no-es-un-numero")
+                        .with(SecurityMockMvcRequestPostProcessors.jwt()))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.codigo").value("PETICION_INVALIDA"))
                 .andExpect(jsonPath("$.traza").value(matchesPattern("[0-9a-f]{8}")));

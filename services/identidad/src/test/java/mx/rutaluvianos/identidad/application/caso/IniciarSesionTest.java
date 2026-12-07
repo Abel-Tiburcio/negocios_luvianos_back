@@ -16,6 +16,7 @@ import java.util.HexFormat;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import mx.rutaluvianos.identidad.application.dobles.EmisorDeTokensFijo;
 import mx.rutaluvianos.identidad.application.dto.SesionIniciada;
 import mx.rutaluvianos.identidad.application.dto.SolicitudInicio;
 import mx.rutaluvianos.identidad.application.dto.UsuarioCreado;
@@ -31,7 +32,7 @@ class IniciarSesionTest {
     private final ContextoDePrueba contexto = new ContextoDePrueba();
 
     @Test
-    @DisplayName("Entrada correcta: devuelve el token una vez y en la base queda solo su hash")
+    @DisplayName("Entrada correcta: dos tokens (acceso JWT y refresco) y en la base solo el hash del refresco")
     void entradaCorrectaGuardaSoloElHash() {
         UsuarioCreado creado = contexto.registrar();
         contexto.activar(creado.id());
@@ -40,15 +41,26 @@ class IniciarSesionTest {
         Sesion guardada = contexto.sesiones.buscarPorId(resultado.sesionId()).orElseThrow();
 
         assertAll(
-                () -> assertEquals("token-1", resultado.token()),
+                () -> assertEquals("jwt-1", resultado.token(),
+                        "el acceso lo emite el puerto, no el caso de uso"),
+                () -> assertEquals("refresco-1", resultado.tokenDeRefresco()),
+                () -> assertEquals(contexto.reloj.ahora().plus(EmisorDeTokensFijo.VIGENCIA),
+                        resultado.expiraEn(), "el acceso vence con el TTL configurado"),
+                () -> assertEquals(contexto.reloj.ahora().plus(Duration.ofHours(12)),
+                        resultado.expiraRefresco(), "el refresco vence con su propia vigencia"),
                 () -> assertEquals(creado.id(), guardada.usuarioId()),
                 () -> assertEquals(contexto.reloj.ahora(), guardada.creadoEn()),
                 () -> assertEquals(ContextoDePrueba.DISPOSITIVO, guardada.dispositivo()),
                 () -> assertEquals(ContextoDePrueba.IP, guardada.ip()),
                 () -> assertTrue(guardada.revocadaEn().isEmpty()),
-                () -> assertNotEquals(resultado.token(), guardada.tokenHash()),
-                () -> assertEquals(huella(resultado.token()), guardada.tokenHash()),
+                () -> assertNotEquals(resultado.tokenDeRefresco(), guardada.tokenHash()),
+                () -> assertEquals(huella(resultado.tokenDeRefresco()), guardada.tokenHash(),
+                        "en la base va el SHA-256 del refresco, nunca el del acceso"),
+                () -> assertEquals(resultado.sesionId(), contexto.emisorDeTokens.ultimaSesion(),
+                        "el claim sid tiene que ser la sesión que se guarda"),
+                () -> assertEquals(creado.id(), contexto.emisorDeTokens.ultimoUsuario()),
                 () -> assertEquals(EstadoUsuario.ACTIVO, resultado.estado()),
+                () -> assertEquals(EstadoUsuario.ACTIVO, contexto.emisorDeTokens.ultimoEstado()),
                 () -> assertTrue(resultado.puedeComprar()),
                 () -> assertFalse(resultado.puedeVender()),
                 () -> assertTrue(resultado.motivoSuspension().isEmpty()),
@@ -172,7 +184,8 @@ class IniciarSesionTest {
                 () -> assertEquals(EstadoUsuario.PENDIENTE, resultado.estado()),
                 () -> assertFalse(resultado.puedeComprar()),
                 () -> assertFalse(resultado.puedeVender()),
-                () -> assertTrue(resultado.token().startsWith("token-")),
+                () -> assertTrue(resultado.token().startsWith("jwt-"),
+                        "el acceso es un JWT emitido por el puerto"),
                 () -> assertEquals(1, contexto.sesiones.cuantas()));
     }
 
@@ -195,7 +208,7 @@ class IniciarSesionTest {
     }
 
     @Test
-    @DisplayName("recordarme da 30 días; sin él, 12 horas (docs/55 §2.2)")
+    @DisplayName("recordarme alarga el REFRESCO: 30 días con él y 12 horas sin él (docs/55 §2.2)")
     void recordarmeAlargaLaSesion() {
         UsuarioCreado creado = contexto.registrar();
         contexto.activar(creado.id());
@@ -207,9 +220,12 @@ class IniciarSesionTest {
 
         assertAll(
                 () -> assertEquals(contexto.reloj.ahora().plus(Duration.ofHours(12)),
-                        normal.expiraEn()),
+                        normal.expiraRefresco()),
                 () -> assertEquals(contexto.reloj.ahora().plus(Duration.ofDays(30)),
-                        recordada.expiraEn()),
+                        recordada.expiraRefresco()),
+                // El ACCESO no cambia con «recordarme»: es el JWT y dura lo que diga acceso-ttl.
+                () -> assertEquals(normal.expiraEn(), recordada.expiraEn(),
+                        "recordarme no alarga el token de acceso"),
                 () -> assertNotEquals(normal.token(), recordada.token()),
                 () -> assertEquals(2, contexto.sesiones.cuantas()));
     }
@@ -273,7 +289,7 @@ class IniciarSesionTest {
     }
 
     @Test
-    @DisplayName("H-01: la sesión iniciada no imprime el token en claro")
+    @DisplayName("H-01: la sesión iniciada no imprime ninguno de los dos tokens")
     void toStringNoLlevaElToken() {
         contexto.registrar();
         SesionIniciada resultado = contexto.iniciarSesion().ejecutar(contexto.solicitudInicio());
@@ -282,7 +298,9 @@ class IniciarSesionTest {
         assertAll(
                 () -> assertFalse(texto.contains(resultado.token()),
                         "un log con el token es una sesión regalada"),
-                () -> assertTrue(texto.contains("token=oculto")),
+                () -> assertFalse(texto.contains(resultado.tokenDeRefresco()),
+                        "el refresco tampoco se imprime"),
+                () -> assertTrue(texto.contains("tokens ocultos")),
                 () -> assertTrue(texto.contains(resultado.sesionId().toString())));
     }
 

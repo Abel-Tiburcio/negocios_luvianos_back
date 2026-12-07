@@ -26,6 +26,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.HttpHeaders;
@@ -47,8 +48,13 @@ import mx.rutaluvianos.identidad.domain.error.ErrorDominio;
  * JSON mal formado y los convertía en 500 con alerta. Estas pruebas fijan el HTTP correcto, el
  * cuerpo RFC 7807 con traza, la cabecera {@code Allow} del 405 y que un 404 no se registre como
  * ERROR.</p>
+ *
+ * <p><strong>Sin seguridad a propósito:</strong> la rebanada no carga la cadena de seguridad; con
+ * Security en el classpath, su cadena por defecto devolvería 401 y ningún error del framework
+ * llegaría al manejador. El 401 de la cadena tiene su propia prueba en {@code JwtApiTest}.</p>
  */
-@WebMvcTest(controllers = ControladorDePrueba.class)
+@WebMvcTest(controllers = ControladorDePrueba.class,
+        excludeAutoConfiguration = SecurityAutoConfiguration.class)
 @AutoConfigureMockMvc
 class ErroresDelFrameworkTest {
 

@@ -6,8 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import mx.rutaluvianos.identidad.application.dobles.GeneradorTokenFijo;
 import mx.rutaluvianos.identidad.application.dobles.RelojFijo;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 
@@ -36,7 +36,10 @@ import mx.rutaluvianos.identidad.adapter.out.transaccion.TransaccionSpring;
 import mx.rutaluvianos.identidad.application.caso.IniciarSesion;
 import mx.rutaluvianos.identidad.application.dto.SesionIniciada;
 import mx.rutaluvianos.identidad.application.dto.SolicitudInicio;
-import mx.rutaluvianos.identidad.application.port.salida.GeneradorToken;
+import mx.rutaluvianos.identidad.application.dto.TokenDeAcceso;
+import mx.rutaluvianos.identidad.application.dto.VigenciasDelRefresco;
+import mx.rutaluvianos.identidad.application.port.salida.EmisorDeTokens;
+import mx.rutaluvianos.identidad.application.port.salida.GeneradorDeRefresco;
 import mx.rutaluvianos.identidad.application.port.salida.Reloj;
 import mx.rutaluvianos.identidad.application.port.salida.RepositorioSesiones;
 import mx.rutaluvianos.identidad.application.port.salida.ServicioHash;
@@ -110,8 +113,13 @@ class SesionAtomicaTest {
         }
 
         @Bean
-        GeneradorTokenFijo generadorToken() {
-            return new GeneradorTokenFijo(TOKEN_DE_PRUEBA);
+        GeneradorRefrescoFijo generadorDeRefresco() {
+            return new GeneradorRefrescoFijo(TOKEN_DE_PRUEBA);
+        }
+
+        @Bean
+        EmisorDeTokensFijo emisorDeTokens() {
+            return new EmisorDeTokensFijo();
         }
     }
 
@@ -134,7 +142,10 @@ class SesionAtomicaTest {
     private Reloj reloj;
 
     @Autowired
-    private GeneradorToken generadorToken;
+    private GeneradorDeRefresco generadorDeRefresco;
+
+    @Autowired
+    private EmisorDeTokens emisorDeTokens;
 
     @Autowired
     private JdbcTemplate jdbc;
@@ -179,7 +190,8 @@ class SesionAtomicaTest {
 
         assertAll(
                 () -> assertEquals(EstadoUsuario.ACTIVO, resultado.estado()),
-                () -> assertEquals(TOKEN_DE_PRUEBA, resultado.token()),
+                () -> assertEquals(TOKEN_DE_PRUEBA, resultado.tokenDeRefresco(),
+                        "el refresco es el que se guarda hasheado"),
                 () -> assertEquals(1, sesionesGuardadas()),
                 () -> assertEquals(1, intentosRegistrados()),
                 () -> assertEquals(Boolean.TRUE, jdbc.queryForObject(
@@ -187,7 +199,7 @@ class SesionAtomicaTest {
                 () -> assertFalse(jdbc.queryForObject(
                         "SELECT token_hash FROM identidad.sesion", String.class)
                         .contains(TOKEN_DE_PRUEBA),
-                        "el token en claro no se guarda"),
+                        "el refresco en claro no se guarda"),
                 () -> assertTrue(sesiones.buscarPorId(resultado.sesionId()).orElseThrow()
                         .usuarioId().equals(usuarioId)));
     }
@@ -198,7 +210,9 @@ class SesionAtomicaTest {
 
     private IniciarSesion iniciarSesionCon(RepositorioSesiones repositorioDeSesiones) {
         return new IniciarSesion(usuarios, repositorioDeSesiones, intentos, servicioHash,
-                generadorToken, reloj, transaccion);
+                generadorDeRefresco, emisorDeTokens,
+                new VigenciasDelRefresco(Duration.ofHours(12), Duration.ofDays(30)),
+                reloj, transaccion);
     }
 
     private UsuarioId usuarioActivoGuardado() {
@@ -304,17 +318,27 @@ class SesionAtomicaTest {
         }
     }
 
-    static final class GeneradorTokenFijo implements GeneradorToken {
+    static final class GeneradorRefrescoFijo implements GeneradorDeRefresco {
 
         private final String valor;
 
-        GeneradorTokenFijo(String valor) {
+        GeneradorRefrescoFijo(String valor) {
             this.valor = valor;
         }
 
         @Override
         public String generar() {
             return valor;
+        }
+    }
+
+    /** Acceso predecible: la firma de verdad la prueba el adaptador, aquí solo hace falta el valor. */
+    static final class EmisorDeTokensFijo implements EmisorDeTokens {
+
+        @Override
+        public TokenDeAcceso emitir(SesionId sesionId, UsuarioId usuarioId, EstadoUsuario estado,
+                Instant emitidoEn) {
+            return new TokenDeAcceso("jwt-de-prueba", emitidoEn.plus(Duration.ofMinutes(15)));
         }
     }
 }
