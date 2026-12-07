@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Arquitectura · Ruta Luvianos · identidad</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 24px 56px;
+    background: #020617; color: #e2e8f0;
+    font-family: Inter, system-ui, -apple-system, sans-serif;
+    background-image: radial-gradient(circle at 15% -10%, rgba(52,211,153,.06), transparent 45%),
+                      radial-gradient(circle at 85% 0%, rgba(139,92,246,.07), transparent 45%);
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  header { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 8px; }
+  .pulse { width: 10px; height: 10px; border-radius: 50%; background: #34d399; margin-top: 8px;
+            box-shadow: 0 0 0 0 rgba(52,211,153,.7); animation: pulse 2.4s infinite; }
+  @keyframes pulse { 70% { box-shadow: 0 0 0 12px rgba(52,211,153,0); } 100% { box-shadow: 0 0 0 0 rgba(52,211,153,0); } }
+  h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -.02em; }
+  .sub { color: #94a3b8; font-size: 12px; margin: 0; font-family: JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .panel { margin-top: 26px; border: 1px solid #1e293b; border-radius: 12px; background: rgba(15,23,42,.55);
+            overflow: hidden; }
+  .panel-head { display: flex; gap: 12px; padding: 16px 18px 6px; align-items: flex-start; }
+  .pnum { font-family: JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: #020617; background: #34d399; border-radius: 4px;
+           padding: 2px 7px; font-weight: 700; }
+  .panel-head h2 { font-size: 15px; margin: 0 0 2px; }
+  .panel-head p { margin: 0; color: #94a3b8; font-size: 11px; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 26px; }
+  .card { border: 1px solid #1e293b; border-radius: 10px; padding: 14px 16px; background: rgba(15,23,42,.6); }
+  .card-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .card h3 { font-size: 12px; margin: 0; letter-spacing: .02em; text-transform: uppercase; color: #94a3b8; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; }
+  .dot.cyan { background: #22d3ee; } .dot.rose { background: #fb7185; } .dot.emerald { background: #34d399; }
+  .card ul { margin: 0; padding-left: 14px; }
+  .card li { font-size: 11.5px; line-height: 1.75; font-family: JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace; color: #e2e8f0; }
+  footer { margin-top: 28px; display: flex; justify-content: space-between; color: #64748b;
+            font-size: 10px; font-family: JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace; border-top: 1px solid #1e293b; padding-top: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="pulse"></span>
+    <div>
+      <h1>Arquitectura de Ruta Luvianos · microservicio <code>identidad</code></h1>
+      <p class="sub">Hexagonal (Cockburn 2005) + regla de dependencia (Martin 2012) · revisión de 179 archivos · 405 pruebas</p>
+    </div>
+  </header>
+
+  
+  <section class="panel">
+    <div class="panel-head">
+      <span class="pnum">1</span>
+      <div>
+        <h2>Las tres formas de lo mismo (y la que está mal)</h2>
+        <p>Capas apila; hexagonal y Clean solo cambian el dibujo de una misma regla: la dependencia va hacia adentro.</p>
+      </div>
+    </div>
+    <svg viewBox="0 0 1180 340" width="100%" height="340" role="img" aria-label="Las tres formas de lo mismo (y la que está mal)">
+      <defs>
+        <pattern id="grid1" width="40" height="40" patternUnits="userSpaceOnUse">
+          <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width="0.5"/>
+        </pattern>
+        <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"/>
+        </marker>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#fb7185"/>
+        </marker>
+        <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#34d399"/>
+        </marker>
+      </defs>
+      <rect width="1180" height="340" fill="url(#grid1)"/>
+      <text x="20" y="30" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#fb7185" text-anchor="start" font-weight="bold">CAPAS (N-tier)  ·  el modelo que NO usamos</text>
+<text x="20" y="48" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#94a3b8" text-anchor="start" font-weight="normal">la dependencia apunta hacia la base</text>
+<rect x="20" y="66" width="250" height="44" rx="6" fill="#0f172a" opacity="1.0"/><rect x="20" y="66" width="250" height="44" rx="6" fill="rgba(30, 41, 59, 0.60)" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="34" y="85" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#e2e8f0" text-anchor="start" font-weight="bold">UI</text>
+<text x="34" y="99" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#94a3b8" text-anchor="start" font-weight="normal">controladores</text>
+<line x1="145" y1="110" x2="145" y2="118" stroke="#fb7185" stroke-width="1.5" marker-end="url(#ar)"/>
+<rect x="20" y="118" width="250" height="44" rx="6" fill="#0f172a" opacity="1.0"/><rect x="20" y="118" width="250" height="44" rx="6" fill="rgba(30, 41, 59, 0.60)" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="34" y="137" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#e2e8f0" text-anchor="start" font-weight="bold">Negocio</text>
+<text x="34" y="151" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#94a3b8" text-anchor="start" font-weight="normal">lógica + base mezcladas</text>
+<line x1="145" y1="162" x2="145" y2="170" stroke="#fb7185" stroke-width="1.5" marker-end="url(#ar)"/>
+<rect x="20" y="170" width="250" height="44" rx="6" fill="#0f172a" opacity="1.0"/><rect x="20" y="170" width="250" height="44" rx="6" fill="rgba(30, 41, 59, 0.60)" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="34" y="189" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#e2e8f0" text-anchor="start" font-weight="bold">Datos</text>
+<text x="34" y="203" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#94a3b8" text-anchor="start" font-weight="normal">repositorios con reglas</text>
+<line x1="145" y1="214" x2="145" y2="222" stroke="#fb7185" stroke-width="1.5" marker-end="url(#ar)"/>
+<rect x="20" y="222" width="250" height="44" rx="6" fill="#0f172a" opacity="1.0"/><rect x="20" y="222" width="250" height="44" rx="6" fill="rgba(30, 41, 59, 0.60)" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="34" y="241" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#e2e8f0" text-anchor="start" font-weight="bold">BD</text>
+<text x="34" y="255" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#94a3b8" text-anchor="start" font-weight="normal">PostgreSQL</text>
+<text x="20" y="300" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#fb7185" text-anchor="start" font-weight="normal">✗ Probar la lógica exige la base. Cambiar la BD toca el negocio.</text>
+<text x="330" y="30" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#34d399" text-anchor="start" font-weight="bold">HEXAGONAL · puertos y adaptadores (Cockburn, 2005)</text>
+<text x="330" y="48" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#94a3b8" text-anchor="start" font-weight="normal">el núcleo funciona sin UI y sin base</text>
+<polygon points="623.9,115.0 623.9,235.0 520.0,295.0 416.1,235.0 416.1,115.0 520.0,55.0" fill="rgba(6, 78, 59, 0.40)" stroke="#34d399" stroke-width="2"/>
+<text x="520" y="150" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" fill="#34d399" text-anchor="middle" font-weight="bold">NÚCLEO</text>
+<text x="520" y="170" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#e2e8f0" text-anchor="middle" font-weight="normal">domain + application</text>
+<text x="520" y="186" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#94a3b8" text-anchor="middle" font-weight="normal">reglas del negocio</text>
+<rect x="372" y="111" width="56" height="18" rx="4" fill="#0f172a" opacity="1.0"/><rect x="372" y="111" width="56" height="18" rx="4" fill="rgba(8, 51, 68, 0.45)" stroke="#22d3ee" stroke-width="1.5"/>
+<text x="400" y="123" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#22d3ee" text-anchor="middle" font-weight="normal">puerto</text>
+<rect x="372" y="221" width="56" height="18" rx="4" fill="#0f172a" opacity="1.0"/><rect x="372" y="221" width="56" height="18" rx="4" fill="rgba(8, 51, 68, 0.45)" stroke="#22d3ee" stroke-width="1.5"/>
+<text x="400" y="233" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#22d3ee" text-anchor="middle" font-weight="normal">puerto</text>
+<rect x="612" y="111" width="56" height="18" rx="4" fill="#0f172a" opacity="1.0"/><rect x="612" y="111" width="56" height="18" rx="4" fill="rgba(8, 51, 68, 0.45)" stroke="#22d3ee" stroke-width="1.5"/>
+<text x="640" y="123" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#22d3ee" text-anchor="middle" font-weight="normal">puerto</text>
+<rect x="612" y="221" width="56" height="18" rx="4" fill="#0f172a" opacity="1.0"/><rect x="612" y="221" width="56" height="18" rx="4" fill="rgba(8, 51, 68, 0.45)" stroke="#22d3ee" stroke-width="1.5"/>
+<text x="640" y="233" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#22d3ee" text-anchor="middle" font-weight="normal">puerto</text>
+<rect x="320" y="55" width="96" height="34" rx="6" fill="#0f172a" opacity="1.0"/><rect x="320" y="55" width="96" height="34" rx="6" fill="rgba(8, 51, 68, 0.35)" stroke="#38bdf8" stroke-width="1.5"/>
+<text x="368" y="70" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#38bdf8" text-anchor="middle" font-weight="normal">REST</text>
+<text x="368" y="82" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#94a3b8" text-anchor="middle" font-weight="normal">entrada</text>
+<rect x="320" y="262" width="96" height="34" rx="6" fill="#0f172a" opacity="1.0"/><rect x="320" y="262" width="96" height="34" rx="6" fill="rgba(8, 51, 68, 0.35)" stroke="#38bdf8" stroke-width="1.5"/>
+<text x="368" y="277" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#38bdf8" text-anchor="middle" font-weight="normal">bot / CLI</text>
+<text x="368" y="289" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#94a3b8" text-anchor="middle" font-weight="normal">entrada</text>
+<rect x="624" y="55" width="96" height="34" rx="6" fill="#0f172a" opacity="1.0"/><rect x="624" y="55" width="96" height="34" rx="6" fill="rgba(76, 29, 149, 0.35)" stroke="#a78bfa" stroke-width="1.5"/>
+<text x="672" y="70" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#a78bfa" text-anchor="middle" font-weight="normal">PostgreSQL</text>
+<text x="672" y="82" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#94a3b8" text-anchor="middle" font-weight="normal">salida</text>
+<rect x="624" y="262" width="96" height="34" rx="6" fill="#0f172a" opacity="1.0"/><rect x="624" y="262" width="96" height="34" rx="6" fill="rgba(76, 29, 149, 0.35)" stroke="#a78bfa" stroke-width="1.5"/>
+<text x="672" y="277" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#a78bfa" text-anchor="middle" font-weight="normal">correo / SMS</text>
+<text x="672" y="289" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#94a3b8" text-anchor="middle" font-weight="normal">salida</text>
+<line x1="416" y1="78" x2="448" y2="118" stroke="#34d399" stroke-width="1.5" marker-end="url(#ag)"/>
+<line x1="416" y1="262" x2="448" y2="232" stroke="#34d399" stroke-width="1.5" marker-end="url(#ag)"/>
+<line x1="624" y1="78" x2="592" y2="118" stroke="#34d399" stroke-width="1.5" marker-end="url(#ag)"/>
+<line x1="624" y1="262" x2="592" y2="232" stroke="#34d399" stroke-width="1.5" marker-end="url(#ag)"/>
+<text x="330" y="320" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#34d399" text-anchor="start" font-weight="normal">✓ El núcleo no sabe qué hay al otro lado del puerto.</text>
+<text x="760" y="30" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#22d3ee" text-anchor="start" font-weight="bold">CLEAN / ONION · la regla de dependencia (Martin, 2012)</text>
+<text x="760" y="48" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#94a3b8" text-anchor="start" font-weight="normal">misma idea, dibujada como círculos: solo hacia adentro</text>
+<circle cx="900" cy="175" r="128" fill="rgba(30, 41, 59, 0.60)" stroke="#94a3b8" stroke-width="1.5"/>
+<circle cx="900" cy="175" r="100" fill="rgba(76, 29, 149, 0.35)" stroke="#a78bfa" stroke-width="1.5"/>
+<circle cx="900" cy="175" r="72" fill="rgba(8, 51, 68, 0.45)" stroke="#22d3ee" stroke-width="1.5"/>
+<circle cx="900" cy="175" r="44" fill="rgba(6, 95, 70, 0.55)" stroke="#10b981" stroke-width="1.5"/>
+<text x="900" y="180" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#fff" text-anchor="middle" font-weight="bold">domain</text>
+<text x="900" y="191" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#94a3b8" text-anchor="middle" font-weight="normal">reglas</text>
+<text x="900" y="117" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#fff" text-anchor="middle" font-weight="normal">casos de uso</text>
+<text x="900" y="89" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7.5" fill="#fff" text-anchor="middle" font-weight="normal">adaptadores</text>
+<text x="900" y="61" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7.5" fill="#94a3b8" text-anchor="middle" font-weight="normal">frameworks</text>
+<line x1="1010" y1="175" x2="960" y2="175" stroke="#22d3ee" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="960" y1="200" x2="1010" y2="200" stroke="#fb7185" stroke-width="1.5" marker-end="url(#ar)"/>
+<text x="1020" y="178" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#22d3ee" text-anchor="start" font-weight="normal">✓ permitido</text>
+<text x="1020" y="203" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#fb7185" text-anchor="start" font-weight="normal">✗ prohibido</text>
+<text x="760" y="320" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#22d3ee" text-anchor="start" font-weight="normal">✓ Hexagonal y Clean son la MISMA regla con distinto dibujo.</text>
+    </svg>
+  </section>
+  
+  <section class="panel">
+    <div class="panel-head">
+      <span class="pnum">2</span>
+      <div>
+        <h2>Estado actual: la arquitectura es correcta, el empaquetado no</h2>
+        <p>El hexágono está bien dibujado en las dependencias. El desorden está dentro de un solo adaptador y en dos fugas del dominio.</p>
+      </div>
+    </div>
+    <svg viewBox="0 0 1180 850" width="100%" height="850" role="img" aria-label="Estado actual: la arquitectura es correcta, el empaquetado no">
+      <defs>
+        <pattern id="grid2" width="40" height="40" patternUnits="userSpaceOnUse">
+          <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width="0.5"/>
+        </pattern>
+        <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"/>
+        </marker>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#fb7185"/>
+        </marker>
+        <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#34d399"/>
+        </marker>
+      </defs>
+      <rect width="1180" height="850" fill="url(#grid2)"/>
+      <text x="20" y="28" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#e2e8f0" text-anchor="start" font-weight="bold">ESTADO ACTUAL de services/identidad  ·  179 archivos · 17,801 líneas</text>
+<text x="20" y="46" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#94a3b8" text-anchor="start" font-weight="normal">lo verde/cian es el núcleo; lo azul entra; lo violeta sale. En rojo, lo que hay que arreglar.</text>
+<rect x="20" y="90" width="200" height="150" rx="6" fill="#0f172a" opacity="1.0"/><rect x="20" y="90" width="200" height="150" rx="6" fill="rgba(8, 51, 68, 0.35)" stroke="#38bdf8" stroke-width="1.5"/>
+<text x="34" y="110" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#38bdf8" text-anchor="start" font-weight="bold">adapter/in/rest</text>
+<text x="34" y="126" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#94a3b8" text-anchor="start" font-weight="normal">11 archivos · 858 líneas</text>
+<text x="34" y="146" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">· UsuarioControlador</text>
+<text x="34" y="159" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">· SesionControlador</text>
+<text x="34" y="172" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">· PerfilControlador</text>
+<text x="34" y="185" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">· VerificacionControlador</text>
+<text x="34" y="198" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">· CodigoControlador</text>
+<text x="34" y="211" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">· FiltroDeToken</text>
+<text x="34" y="224" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">· dto/ · seguridad/</text>
+<text x="34" y="237" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">· ManejadorDeErrores</text>
+<polygon points="789.2,185.0 789.2,415.0 590.0,530.0 390.8,415.0 390.8,185.0 590.0,70.0" fill="rgba(6, 78, 59, 0.40)" stroke="#34d399" stroke-width="2"/>
+<text x="590" y="120" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#34d399" text-anchor="middle" font-weight="bold">NÚCLEO</text>
+<rect x="430" y="140" width="320" height="96" rx="6" fill="#0f172a" opacity="1.0"/><rect x="430" y="140" width="320" height="96" rx="6" fill="rgba(6, 95, 70, 0.55)" stroke="#10b981" stroke-width="1.5"/>
+<text x="446" y="160" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#10b981" text-anchor="start" font-weight="bold">domain/   18 archivos · 2,122 líneas</text>
+<text x="446" y="176" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">Usuario · Sesion · CodigoAcceso</text>
+<text x="446" y="189" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">Correo · Telefono · Dinero · Contrasena</text>
+<text x="446" y="202" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">EstadoUsuario · LimiteDeEnvios · UmbralNivel</text>
+<text x="446" y="215" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">error/ (16) · evento/ (6)</text>
+<rect x="430" y="242" width="220" height="15" rx="4" fill="rgba(136, 19, 55, 0.40)" stroke="#fb7185" stroke-width="1"/><text x="436" y="250.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#fb7185" text-anchor="start" font-weight="normal">⚠ DatosPersistidosUsuario habla de base de datos</text>
+<rect x="430" y="258" width="320" height="150" rx="6" fill="#0f172a" opacity="1.0"/><rect x="430" y="258" width="320" height="150" rx="6" fill="rgba(8, 51, 68, 0.45)" stroke="#22d3ee" stroke-width="1.5"/>
+<text x="446" y="278" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#22d3ee" text-anchor="start" font-weight="bold">application/   33 archivos · 1,527 líneas</text>
+<text x="446" y="294" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">port/   13 puertos (interfaces de salida)</text>
+<text x="446" y="307" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">caso/    9 casos de uso</text>
+<text x="446" y="320" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">dto/    11 records (SesionIniciada, Perfil…)</text>
+<text x="446" y="333" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#94a3b8" text-anchor="start" font-weight="normal">RegistrarUsuario · IniciarSesion · VerificarCorreo</text>
+<text x="446" y="346" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#94a3b8" text-anchor="start" font-weight="normal">ServicioConsultarPerfil implements ConsultarPerfil</text>
+<rect x="430" y="414" width="251" height="15" rx="4" fill="rgba(120, 53, 15, 0.35)" stroke="#fbbf24" stroke-width="1"/><text x="436" y="422.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#fbbf24" text-anchor="start" font-weight="normal">⚠ Enmascarador y HuellaDeToken viven aquí por costumbre</text>
+<text x="430" y="440" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#34d399" text-anchor="start" font-weight="normal">✓ 0 imports de adapter/ en todo el núcleo</text>
+<rect x="880" y="90" width="280" height="270" rx="6" fill="#0f172a" opacity="1.0"/><rect x="880" y="90" width="280" height="270" rx="6" fill="rgba(76, 29, 149, 0.35)" stroke="#a78bfa" stroke-width="1.5"/>
+<text x="894" y="110" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#a78bfa" text-anchor="start" font-weight="bold">adapter/out/</text>
+<text x="894" y="126" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#94a3b8" text-anchor="start" font-weight="normal">8 subpaquetes · 1,801 líneas en persistencia</text>
+<rect x="894" y="138" width="252" height="23" rx="4" fill="#0f172a" opacity="1.0"/><rect x="894" y="138" width="252" height="23" rx="4" fill="rgba(120, 53, 15, 0.35)" stroke="#fbbf24" stroke-width="1.5"/>
+<text x="902" y="148" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="bold">persistencia/</text>
+<text x="902" y="157.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#94a3b8" text-anchor="start" font-weight="normal">13 archivos · 1,801 líneas</text>
+<rect x="894" y="165" width="252" height="23" rx="4" fill="#0f172a" opacity="1.0"/><rect x="894" y="165" width="252" height="23" rx="4" fill="rgba(76, 29, 149, 0.35)" stroke="#a78bfa" stroke-width="1.5"/>
+<text x="902" y="175" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="bold">seguridad/</text>
+<text x="902" y="184.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#94a3b8" text-anchor="start" font-weight="normal">Argon2id · tokens</text>
+<rect x="894" y="192" width="252" height="23" rx="4" fill="#0f172a" opacity="1.0"/><rect x="894" y="192" width="252" height="23" rx="4" fill="rgba(76, 29, 149, 0.35)" stroke="#a78bfa" stroke-width="1.5"/>
+<text x="902" y="202" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="bold">codigos/</text>
+<text x="902" y="211.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#94a3b8" text-anchor="start" font-weight="normal">generar y enviar códigos</text>
+<rect x="894" y="219" width="252" height="23" rx="4" fill="#0f172a" opacity="1.0"/><rect x="894" y="219" width="252" height="23" rx="4" fill="rgba(76, 29, 149, 0.35)" stroke="#a78bfa" stroke-width="1.5"/>
+<text x="902" y="229" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="bold">notificacion/</text>
+<text x="902" y="238.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#94a3b8" text-anchor="start" font-weight="normal">correo / SMS</text>
+<rect x="894" y="246" width="252" height="23" rx="4" fill="#0f172a" opacity="1.0"/><rect x="894" y="246" width="252" height="23" rx="4" fill="rgba(76, 29, 149, 0.35)" stroke="#a78bfa" stroke-width="1.5"/>
+<text x="902" y="256" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="bold">eventos/</text>
+<text x="902" y="265.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#94a3b8" text-anchor="start" font-weight="normal">publicar eventos</text>
+<rect x="894" y="273" width="252" height="23" rx="4" fill="#0f172a" opacity="1.0"/><rect x="894" y="273" width="252" height="23" rx="4" fill="rgba(76, 29, 149, 0.35)" stroke="#a78bfa" stroke-width="1.5"/>
+<text x="902" y="283" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="bold">identificadores/</text>
+<text x="902" y="292.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#94a3b8" text-anchor="start" font-weight="normal">UUID</text>
+<rect x="894" y="300" width="252" height="23" rx="4" fill="#0f172a" opacity="1.0"/><rect x="894" y="300" width="252" height="23" rx="4" fill="rgba(76, 29, 149, 0.35)" stroke="#a78bfa" stroke-width="1.5"/>
+<text x="902" y="310" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="bold">tiempo/</text>
+<text x="902" y="319.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#94a3b8" text-anchor="start" font-weight="normal">reloj</text>
+<rect x="894" y="327" width="252" height="23" rx="4" fill="#0f172a" opacity="1.0"/><rect x="894" y="327" width="252" height="23" rx="4" fill="rgba(76, 29, 149, 0.35)" stroke="#a78bfa" stroke-width="1.5"/>
+<text x="902" y="337" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="bold">transaccion/</text>
+<text x="902" y="346.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#94a3b8" text-anchor="start" font-weight="normal">transacciones</text>
+<line x1="220" y1="165" x2="424" y2="190" stroke="#38bdf8" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="756" y1="320" x2="892" y2="300" stroke="#a78bfa" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="240" y="205" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#94a3b8" text-anchor="start" font-weight="normal">entra</text>
+<text x="800" y="330" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#94a3b8" text-anchor="start" font-weight="normal">sale</text>
+<text x="20" y="578" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#fb7185" text-anchor="start" font-weight="bold">ZOOM a adapter/out/persistencia · el problema que viste</text>
+<text x="20" y="596" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#94a3b8" text-anchor="start" font-weight="normal">cuatro responsabilidades distintas, en una carpeta plana, con el sufijo «Jpa» usado para dos cosas opuestas.</text>
+<rect x="20" y="610" width="280" height="150" rx="6" fill="#0f172a" opacity="1.0"/><rect x="20" y="610" width="280" height="150" rx="6" fill="rgba(120, 53, 15, 0.35)" stroke="#fbbf24" stroke-width="1.5"/>
+<text x="32" y="630" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#fbbf24" text-anchor="start" font-weight="bold">ENTIDAD JPA (la fila)</text>
+<text x="32" y="648" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">UsuarioJpa · SesionJpa</text>
+<text x="32" y="660" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">CodigoAccesoJpa · IntentoLoginJpa</text>
+<text x="32" y="744" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#94a3b8" text-anchor="start" font-weight="normal">@Entity · @Column · @Version</text>
+<rect x="312" y="610" width="280" height="150" rx="6" fill="#0f172a" opacity="1.0"/><rect x="312" y="610" width="280" height="150" rx="6" fill="rgba(8, 51, 68, 0.45)" stroke="#22d3ee" stroke-width="1.5"/>
+<text x="324" y="630" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#22d3ee" text-anchor="start" font-weight="bold">MAPEADOR</text>
+<text x="324" y="648" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">MapeadorUsuario</text>
+<text x="324" y="660" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">MapeadorSesion · MapeadorCodigoAcceso</text>
+<text x="324" y="672" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">MapeadorIntentoLogin</text>
+<text x="324" y="744" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#94a3b8" text-anchor="start" font-weight="normal">dominio ⇄ fila, a mano</text>
+<rect x="604" y="610" width="280" height="150" rx="6" fill="#0f172a" opacity="1.0"/><rect x="604" y="610" width="280" height="150" rx="6" fill="rgba(76, 29, 149, 0.35)" stroke="#a78bfa" stroke-width="1.5"/>
+<text x="616" y="630" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#a78bfa" text-anchor="start" font-weight="bold">REPOSITORIO (adaptador)</text>
+<text x="616" y="648" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">RepositorioUsuariosJpa</text>
+<text x="616" y="660" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">RepositorioSesionesJpa</text>
+<text x="616" y="672" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">RepositorioCodigosJpa</text>
+<text x="616" y="684" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">RepositorioIntentosLoginJpa</text>
+<text x="616" y="744" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#94a3b8" text-anchor="start" font-weight="normal">implementa el puerto · @Transactional</text>
+<rect x="896" y="610" width="280" height="150" rx="6" fill="#0f172a" opacity="1.0"/><rect x="896" y="610" width="280" height="150" rx="6" fill="rgba(30, 41, 59, 0.60)" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="908" y="630" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#94a3b8" text-anchor="start" font-weight="bold">UTILIDAD</text>
+<text x="908" y="648" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">VersionesOptimistas</text>
+<text x="908" y="744" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7" fill="#94a3b8" text-anchor="start" font-weight="normal">apoyo al bloqueo</text>
+<rect x="20" y="774" width="513" height="16" rx="4" fill="rgba(136, 19, 55, 0.40)" stroke="#fb7185" stroke-width="1"/><text x="26" y="783.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#fb7185" text-anchor="start" font-weight="normal">UsuarioJpa = fila      vs      RepositorioUsuariosJpa = repositorio   →  mismo sufijo, roles opuestos</text>
+<rect x="20" y="800" width="354" height="16" rx="4" fill="rgba(136, 19, 55, 0.40)" stroke="#fb7185" stroke-width="1"/><text x="26" y="809.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#fb7185" text-anchor="start" font-weight="normal">1,801 líneas: el paquete más grande del servicio y el más heterogéneo</text>
+    </svg>
+  </section>
+  
+  <section class="panel">
+    <div class="panel-head">
+      <span class="pnum">3</span>
+      <div>
+        <h2>Objetivo: lo mismo, con los nombres y los límites a la vista</h2>
+        <p>Seis pasos mecánicos. En cada uno: 405 pruebas verdes y el comportamiento HTTP idéntico.</p>
+      </div>
+    </div>
+    <svg viewBox="0 0 1180 580" width="100%" height="580" role="img" aria-label="Objetivo: lo mismo, con los nombres y los límites a la vista">
+      <defs>
+        <pattern id="grid3" width="40" height="40" patternUnits="userSpaceOnUse">
+          <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width="0.5"/>
+        </pattern>
+        <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"/>
+        </marker>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#fb7185"/>
+        </marker>
+        <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#34d399"/>
+        </marker>
+      </defs>
+      <rect width="1180" height="580" fill="url(#grid3)"/>
+      <text x="20" y="28" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#e2e8f0" text-anchor="start" font-weight="bold">ESTRUCTURA OBJETIVO</text>
+<text x="20" y="46" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#94a3b8" text-anchor="start" font-weight="normal">misma arquitectura · paquetes que dicen qué es cada cosa · reglas vigiladas</text>
+<text x="20" y="70" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#34d399" text-anchor="start" font-weight="bold">mx.rutaluvianos.identidad</text>
+<text x="38" y="89" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#94a3b8" text-anchor="start" font-weight="bold">├── bootstrap/</text>
+<text x="56" y="108" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   ├── AplicacionIdentidad.java</text>
+<text x="56" y="127" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   └── ConfiguracionDeCasosDeUso.java</text>
+<text x="38" y="146" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#10b981" text-anchor="start" font-weight="bold">├── domain/  ← Java puro, cero frameworks</text>
+<text x="56" y="165" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   ├── modelo/       Usuario, Sesion, CodigoAcceso</text>
+<text x="56" y="184" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   ├── valor/        Correo, Telefono, Dinero, NombrePersona…</text>
+<text x="56" y="203" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   ├── estado/       EstadoUsuario, NivelConfianza, TipoCodigo</text>
+<text x="56" y="222" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   ├── politica/     LimiteDeEnvios, LimiteDeIntentos, UmbralNivel</text>
+<text x="56" y="241" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   ├── instantanea/  EstadoDelUsuario  ← antes «DatosPersistidosUsuario»</text>
+<text x="56" y="260" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   ├── error/        16 excepciones de negocio</text>
+<text x="56" y="279" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   └── evento/       UsuarioRegistrado, CorreoVerificado…</text>
+<text x="38" y="298" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#22d3ee" text-anchor="start" font-weight="bold">├── application/  ← casos de uso, orquesta</text>
+<text x="56" y="317" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   ├── port/salida/  RepositorioUsuarios, Reloj, ServicioHash…</text>
+<text x="56" y="336" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   ├── port/entrada/ (cuando llegue el bot)</text>
+<text x="56" y="355" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   ├── caso/         RegistrarUsuario, IniciarSesion…</text>
+<text x="56" y="374" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   ├── dto/          lo que cruza el puerto</text>
+<text x="56" y="393" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   └── soporte/      HuellaDeToken, Enmascarador</text>
+<text x="38" y="412" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#a78bfa" text-anchor="start" font-weight="bold">└── adapter/  ← tecnología, se puede cambiar</text>
+<text x="56" y="431" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">    ├── in/rest/      controladores · dto · seguridad</text>
+<text x="56" y="450" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">    └── out/</text>
+<text x="74" y="469" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">        ├── persistencia/entidad/      UsuarioFila  ← antes «UsuarioJpa»</text>
+<text x="74" y="488" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">        ├── persistencia/mapeo/        MapeadorUsuario</text>
+<text x="74" y="507" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">        ├── persistencia/repositorio/  RepositorioUsuariosJpa</text>
+<text x="74" y="526" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">        └── seguridad/ · codigos/ · eventos/ · tiempo/ …</text>
+<rect x="700" y="70" width="460" height="250" rx="6" fill="#0f172a" opacity="1.0"/><rect x="700" y="70" width="460" height="250" rx="6" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+<text x="716" y="92" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#e2e8f0" text-anchor="start" font-weight="bold">REGLA DE DEPENDENCIA (la única que importa)</text>
+<text x="716" y="114" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#94a3b8" text-anchor="start" font-weight="normal">desde</text>
+<text x="830" y="114" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#94a3b8" text-anchor="start" font-weight="normal">puede usar</text>
+<text x="1010" y="114" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#94a3b8" text-anchor="start" font-weight="normal">nunca</text>
+<text x="716" y="130" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#10b981" text-anchor="start" font-weight="bold">domain</text>
+<text x="830" y="130" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">solo JDK</text>
+<text x="1010" y="130" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#fb7185" text-anchor="start" font-weight="normal">nada más</text>
+<text x="716" y="156" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#22d3ee" text-anchor="start" font-weight="bold">application</text>
+<text x="830" y="156" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">domain</text>
+<text x="1010" y="156" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#fb7185" text-anchor="start" font-weight="normal">adapter · Spring · JPA</text>
+<text x="716" y="182" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#a78bfa" text-anchor="start" font-weight="bold">adapter</text>
+<text x="830" y="182" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">application · domain</text>
+<text x="1010" y="182" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#fb7185" text-anchor="start" font-weight="normal">otro adaptador ajeno</text>
+<text x="716" y="208" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#94a3b8" text-anchor="start" font-weight="bold">bootstrap</text>
+<text x="830" y="208" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">todo</text>
+<text x="1010" y="208" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#94a3b8" text-anchor="start" font-weight="normal">—</text>
+<text x="716" y="250" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#e2e8f0" text-anchor="start" font-weight="bold">Y una regla de NOMBRES (la que faltaba):</text>
+<text x="716" y="268" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#10b981" text-anchor="start" font-weight="normal">agregado / valor</text>
+<text x="870" y="268" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">→ Usuario · Correo</text>
+<text x="716" y="282" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#fbbf24" text-anchor="start" font-weight="normal">entidad JPA</text>
+<text x="870" y="282" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">→ UsuarioFila</text>
+<text x="716" y="296" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#22d3ee" text-anchor="start" font-weight="normal">mapeador</text>
+<text x="870" y="296" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">→ MapeadorUsuario</text>
+<text x="716" y="310" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#a78bfa" text-anchor="start" font-weight="normal">adaptador de puerto</text>
+<text x="870" y="310" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">→ RepositorioUsuariosJpa</text>
+<text x="716" y="350" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#94a3b8" text-anchor="start" font-weight="normal">VERIFICACIÓN: check-arquitectura.sh (6 reglas) + reglas de nombres +</text>
+<text x="716" y="364" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#94a3b8" text-anchor="start" font-weight="normal">405 pruebas verdes sin tocarlas en cada paso de la migración.</text>
+    </svg>
+  </section>
+
+  <div class="cards">
+    <div class="card">
+      <div class="card-head"><span class="dot cyan"></span><h3>Los 5 niveles de decisión</h3></div>
+      <ul><li>1 · Sistema: microservicios (dec. 96)</li><li>2 · Servicio: hexagonal</li><li>3 · Dependencia: regla de Clean</li><li>4 · Modelo: DDD táctico ligero</li><li>5 · Empaquetado: por capa (un contexto)</li></ul>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="dot rose"></span><h3>Los 3 defectos reales</h3></div>
+      <ul><li>1 · persistencia mezcla 4 roles</li><li>2 · «Jpa» = entidad y repositorio</li><li>3 · DatosPersistidosUsuario (fuga)</li><li>… y 2 menores: Enmascarador,</li><li>AplicacionIdentidad fuera de sitio</li></ul>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="dot emerald"></span><h3>Lo que ya está bien</h3></div>
+      <ul><li>0 imports de adapter en el núcleo</li><li>Entidad ≠ agregado (dec. 97)</li><li>Puertos de 6 métodos (dec. 180)</li><li>Mapeo explícito, sin reflexión</li><li>@Transactional solo en el borde</li></ul>
+    </div></div>
+
+  <footer>
+    <span>docs/67-arquitectura-revision-y-mapa-objetivo.md</span>
+    <span>generado 06-12-2026 · sin dependencias externas</span>
+  </footer>
+</div>
+</body>
+</html>
