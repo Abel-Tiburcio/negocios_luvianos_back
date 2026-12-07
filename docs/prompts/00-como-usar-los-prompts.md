@@ -2,6 +2,7 @@
 
 | Archivo | Para qué | A quién se le da |
 |---|---|---|
+| **`PARA-PASAR-A-OTRO-PROYECTO.md`** | **TODO en uno** (prompt + referencia de arquitectura + Flutter + checklist). Es el que se copia y se pega | Al agente del otro proyecto, tal cual |
 | `01-prompt-arquitectura-servicio-java.txt` | Dejar un **servicio backend** (Java/Spring) con la misma arquitectura y carpetas | Al agente que trabajará en el otro proyecto (o a mí, en una sesión de ese proyecto) |
 | `02-prompt-arquitectura-app-flutter.txt` | Aplicar la misma idea a la **app Flutter** (dominio sin Flutter, datos, ui) | Al agente de la app |
 
