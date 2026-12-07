@@ -1,5 +1,12 @@
 # 69 — Roles y permisos: dónde viven y cómo se implementan (entrega 7a)
 
+> ## ⚠️ Decisión pendiente que condiciona esta entrega (192)
+>
+> Los documentos viejos (00, 01, 03, 04, 10, 12, 13, 24, 27, 37, 43 §7) dicen **JWT + Spring Security**, con los
+> **roles dentro del token**. El código actual usa **token opaco** y lee los roles de la base.
+> **Con JWT los roles viajan en el claim**: revocar un rol no surte efecto hasta que el token vence, y el test
+> `elTokenNoLlevaLosRoles` de §8 sería al revés. **No se implementa 7a hasta cerrar la 192.**
+>
 > **Respuesta corta a «¿es aquí en este micro?»: sí, en `identidad`.**
 > Y la razón no es comodidad: es que la autorización se decide **en cada petición**, y la petición ya pasa por
 > `identidad` para resolver el token.
