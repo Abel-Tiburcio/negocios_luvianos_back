@@ -99,6 +99,19 @@ Un **hook** (`~/.hermes/agent-hooks/candado-commit.py`, evento `pre_tool_call` s
 - Si aparece "variante" en un documento antiguo, se corrige al tocarlo y se anota en
   `docs/99-registro-de-revisiones.md`.
 
+## Anotaciones de Spring: sí en el borde, cero en el núcleo (decisión 191)
+
+| Anotación | Dónde | Para qué |
+|---|---|---|
+| `@RestController` / `@RestControllerAdvice` | `adapter/in/rest` | registrar endpoints y el traductor de errores |
+| `@Repository` | `adapter/out/persistencia/repositorio` | registrar el bean **y** traducir excepciones de base a `DataAccessException` |
+| `@Component` | los demás adaptadores de salida | registrar el bean, sin más |
+| `@Configuration` + `@Bean` | `bootstrap/` y configuraciones del borde | declarar objetos que se construyen a mano (los casos de uso) |
+
+- **En `domain/` y `application/`: cero anotaciones de framework.** Lo verifica la regla 3 del verificador.
+- **`@Service` no se usa**: es un alias de `@Component` sin comportamiento propio. Los casos de uso no pueden
+  llevarlo (están en el núcleo) y los adaptadores usan `@Component`.
+
 ## Java 21 obligatorio (decisión 181)
 
 El proyecto usa **Java 21**: se prohíbe escribir Java 8 cuando el lenguaje ya tiene una forma mejor.
