@@ -4,10 +4,10 @@ import java.util.Objects;
 import java.util.Optional;
 
 import mx.rutaluvianos.identidad.application.dto.Perfil;
-import mx.rutaluvianos.identidad.application.port.ConsultarPerfil;
-import mx.rutaluvianos.identidad.application.port.RepositorioUsuarios;
-import mx.rutaluvianos.identidad.domain.Usuario;
-import mx.rutaluvianos.identidad.domain.UsuarioId;
+import mx.rutaluvianos.identidad.application.port.salida.ConsultarPerfil;
+import mx.rutaluvianos.identidad.application.port.salida.RepositorioUsuarios;
+import mx.rutaluvianos.identidad.domain.modelo.Usuario;
+import mx.rutaluvianos.identidad.domain.valor.UsuarioId;
 import mx.rutaluvianos.identidad.domain.error.SesionInvalida;
 
 /**

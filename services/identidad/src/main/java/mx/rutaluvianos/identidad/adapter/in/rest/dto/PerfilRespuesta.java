@@ -3,7 +3,7 @@ package mx.rutaluvianos.identidad.adapter.in.rest.dto;
 import java.time.Instant;
 import java.time.LocalDate;
 
-import mx.rutaluvianos.identidad.application.dto.Enmascarador;
+import mx.rutaluvianos.identidad.application.soporte.Enmascarador;
 
 /**
  * Respuesta de {@code GET /v1/usuarios/yo} con 200 (docs/59 seccion 3.7).

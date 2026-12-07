@@ -5,7 +5,7 @@ import java.util.Locale;
 
 import org.springframework.stereotype.Component;
 
-import mx.rutaluvianos.identidad.application.port.GeneradorCodigo;
+import mx.rutaluvianos.identidad.application.port.salida.GeneradorCodigo;
 
 /**
  * Código de 6 dígitos con {@link SecureRandom} (docs/54 §6.6 bis).

@@ -6,7 +6,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-import mx.rutaluvianos.identidad.application.dto.Enmascarador;
+import mx.rutaluvianos.identidad.application.soporte.Enmascarador;
 
 /**
  * Cuerpo de {@code POST /v1/usuarios/correo/verificacion} y de

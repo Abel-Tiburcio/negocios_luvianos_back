@@ -38,12 +38,12 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
-import mx.rutaluvianos.identidad.adapter.out.persistencia.CodigoAccesoJpa;
-import mx.rutaluvianos.identidad.adapter.out.persistencia.RepositorioCodigosJpa;
-import mx.rutaluvianos.identidad.domain.CodigoAcceso;
-import mx.rutaluvianos.identidad.domain.CodigoId;
-import mx.rutaluvianos.identidad.domain.TipoCodigo;
-import mx.rutaluvianos.identidad.domain.UsuarioId;
+import mx.rutaluvianos.identidad.adapter.out.persistencia.entidad.CodigoAccesoFila;
+import mx.rutaluvianos.identidad.adapter.out.persistencia.repositorio.RepositorioCodigosJpa;
+import mx.rutaluvianos.identidad.domain.modelo.CodigoAcceso;
+import mx.rutaluvianos.identidad.domain.valor.CodigoId;
+import mx.rutaluvianos.identidad.domain.estado.TipoCodigo;
+import mx.rutaluvianos.identidad.domain.valor.UsuarioId;
 import mx.rutaluvianos.identidad.domain.error.ConcurrenciaEnConflicto;
 
 /**
@@ -86,7 +86,7 @@ class CodigoRepositorioTest {
 
     @SpringBootConfiguration
     @EnableAutoConfiguration
-    @EntityScan(basePackageClasses = CodigoAccesoJpa.class)
+    @EntityScan(basePackageClasses = CodigoAccesoFila.class)
     @Import(RepositorioCodigosJpa.class)
     static class ConfiguracionDePrueba {
     }

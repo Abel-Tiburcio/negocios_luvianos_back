@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import mx.rutaluvianos.identidad.application.dobles.GeneradorCodigoFijo;
+import mx.rutaluvianos.identidad.application.dobles.RelojFijo;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -28,29 +30,29 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
-import mx.rutaluvianos.identidad.adapter.out.persistencia.RepositorioCodigosJpa;
-import mx.rutaluvianos.identidad.adapter.out.persistencia.RepositorioUsuariosJpa;
-import mx.rutaluvianos.identidad.adapter.out.persistencia.UsuarioJpa;
+import mx.rutaluvianos.identidad.adapter.out.persistencia.repositorio.RepositorioCodigosJpa;
+import mx.rutaluvianos.identidad.adapter.out.persistencia.repositorio.RepositorioUsuariosJpa;
+import mx.rutaluvianos.identidad.adapter.out.persistencia.entidad.UsuarioFila;
 import mx.rutaluvianos.identidad.adapter.out.transaccion.TransaccionSpring;
 import mx.rutaluvianos.identidad.application.caso.SolicitarCodigo;
 import mx.rutaluvianos.identidad.application.dto.CodigoEnviado;
 import mx.rutaluvianos.identidad.application.dto.SolicitudCodigo;
-import mx.rutaluvianos.identidad.application.port.EnviadorCodigo;
-import mx.rutaluvianos.identidad.application.port.GeneradorCodigo;
-import mx.rutaluvianos.identidad.application.port.Reloj;
-import mx.rutaluvianos.identidad.application.port.RepositorioCodigos;
-import mx.rutaluvianos.identidad.application.port.RepositorioUsuarios;
-import mx.rutaluvianos.identidad.application.port.ServicioHash;
-import mx.rutaluvianos.identidad.application.port.Transaccion;
-import mx.rutaluvianos.identidad.domain.CodigoAcceso;
-import mx.rutaluvianos.identidad.domain.CodigoId;
-import mx.rutaluvianos.identidad.domain.Contrasena;
-import mx.rutaluvianos.identidad.domain.Correo;
-import mx.rutaluvianos.identidad.domain.NombrePersona;
-import mx.rutaluvianos.identidad.domain.Telefono;
-import mx.rutaluvianos.identidad.domain.TipoCodigo;
-import mx.rutaluvianos.identidad.domain.Usuario;
-import mx.rutaluvianos.identidad.domain.UsuarioId;
+import mx.rutaluvianos.identidad.application.port.salida.EnviadorCodigo;
+import mx.rutaluvianos.identidad.application.port.salida.GeneradorCodigo;
+import mx.rutaluvianos.identidad.application.port.salida.Reloj;
+import mx.rutaluvianos.identidad.application.port.salida.RepositorioCodigos;
+import mx.rutaluvianos.identidad.application.port.salida.RepositorioUsuarios;
+import mx.rutaluvianos.identidad.application.port.salida.ServicioHash;
+import mx.rutaluvianos.identidad.application.port.salida.Transaccion;
+import mx.rutaluvianos.identidad.domain.modelo.CodigoAcceso;
+import mx.rutaluvianos.identidad.domain.valor.CodigoId;
+import mx.rutaluvianos.identidad.domain.valor.Contrasena;
+import mx.rutaluvianos.identidad.domain.valor.Correo;
+import mx.rutaluvianos.identidad.domain.valor.NombrePersona;
+import mx.rutaluvianos.identidad.domain.valor.Telefono;
+import mx.rutaluvianos.identidad.domain.estado.TipoCodigo;
+import mx.rutaluvianos.identidad.domain.modelo.Usuario;
+import mx.rutaluvianos.identidad.domain.valor.UsuarioId;
 
 /**
  * Pedir un codigo es <strong>todo o nada</strong> (decision 167, docs/56 seccion 11).
@@ -95,7 +97,7 @@ class SolicitudDeCodigoAtomicaTest {
 
     @SpringBootConfiguration
     @EnableAutoConfiguration
-    @EntityScan(basePackageClasses = UsuarioJpa.class)
+    @EntityScan(basePackageClasses = UsuarioFila.class)
     @Import({RepositorioUsuariosJpa.class, RepositorioCodigosJpa.class, TransaccionSpring.class})
     static class ConfiguracionDePrueba {
 

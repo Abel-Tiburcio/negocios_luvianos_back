@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import mx.rutaluvianos.identidad.application.caso.CerrarSesion;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -19,7 +20,6 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.HexFormat;
-import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -38,11 +38,11 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
-import mx.rutaluvianos.identidad.adapter.out.persistencia.RepositorioSesionesJpa;
-import mx.rutaluvianos.identidad.adapter.out.persistencia.SesionJpa;
-import mx.rutaluvianos.identidad.domain.Sesion;
-import mx.rutaluvianos.identidad.domain.SesionId;
-import mx.rutaluvianos.identidad.domain.UsuarioId;
+import mx.rutaluvianos.identidad.adapter.out.persistencia.repositorio.RepositorioSesionesJpa;
+import mx.rutaluvianos.identidad.adapter.out.persistencia.entidad.SesionFila;
+import mx.rutaluvianos.identidad.domain.modelo.Sesion;
+import mx.rutaluvianos.identidad.domain.valor.SesionId;
+import mx.rutaluvianos.identidad.domain.valor.UsuarioId;
 import mx.rutaluvianos.identidad.domain.error.ConcurrenciaEnConflicto;
 
 /**
@@ -86,7 +86,7 @@ class SesionRepositorioTest {
 
     @SpringBootConfiguration
     @EnableAutoConfiguration
-    @EntityScan(basePackageClasses = SesionJpa.class)
+    @EntityScan(basePackageClasses = SesionFila.class)
     @Import(RepositorioSesionesJpa.class)
     static class ConfiguracionDePrueba {
     }

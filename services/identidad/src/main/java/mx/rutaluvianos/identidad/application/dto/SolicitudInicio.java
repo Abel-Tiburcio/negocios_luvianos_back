@@ -1,5 +1,7 @@
 package mx.rutaluvianos.identidad.application.dto;
 
+import mx.rutaluvianos.identidad.application.soporte.Enmascarador;
+
 /**
  * Lo que llega cuando la persona quiere entrar (docs/55 seccion 5, CU-04).
  *

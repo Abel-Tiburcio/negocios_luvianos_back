@@ -1,26 +1,26 @@
 package mx.rutaluvianos.identidad.application.caso;
 
+import mx.rutaluvianos.identidad.application.soporte.HuellaDeToken;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.Optional;
 
 import mx.rutaluvianos.identidad.application.dto.SesionIniciada;
 import mx.rutaluvianos.identidad.application.dto.SolicitudInicio;
-import mx.rutaluvianos.identidad.application.port.GeneradorToken;
-import mx.rutaluvianos.identidad.application.port.Reloj;
-import mx.rutaluvianos.identidad.application.port.RepositorioIntentosLogin;
-import mx.rutaluvianos.identidad.application.port.RepositorioSesiones;
-import mx.rutaluvianos.identidad.application.port.RepositorioUsuarios;
-import mx.rutaluvianos.identidad.application.port.ServicioHash;
-import mx.rutaluvianos.identidad.application.port.Transaccion;
-import mx.rutaluvianos.identidad.domain.Correo;
-import mx.rutaluvianos.identidad.domain.LimiteDeIntentos;
-import mx.rutaluvianos.identidad.domain.Sesion;
-import mx.rutaluvianos.identidad.domain.SesionId;
-import mx.rutaluvianos.identidad.domain.Usuario;
+import mx.rutaluvianos.identidad.application.port.salida.GeneradorToken;
+import mx.rutaluvianos.identidad.application.port.salida.Reloj;
+import mx.rutaluvianos.identidad.application.port.salida.RepositorioIntentosLogin;
+import mx.rutaluvianos.identidad.application.port.salida.RepositorioSesiones;
+import mx.rutaluvianos.identidad.application.port.salida.RepositorioUsuarios;
+import mx.rutaluvianos.identidad.application.port.salida.ServicioHash;
+import mx.rutaluvianos.identidad.application.port.salida.Transaccion;
+import mx.rutaluvianos.identidad.domain.valor.Correo;
+import mx.rutaluvianos.identidad.domain.politica.LimiteDeIntentos;
+import mx.rutaluvianos.identidad.domain.modelo.Sesion;
+import mx.rutaluvianos.identidad.domain.valor.SesionId;
+import mx.rutaluvianos.identidad.domain.modelo.Usuario;
 import mx.rutaluvianos.identidad.domain.error.CorreoInvalido;
 import mx.rutaluvianos.identidad.domain.error.CredencialesInvalidas;
-import mx.rutaluvianos.identidad.domain.error.CuentaBloqueada;
 
 /**
  * CU-04: entrar con correo y contrasena y abrir una sesion (docs/55 seccion 5).

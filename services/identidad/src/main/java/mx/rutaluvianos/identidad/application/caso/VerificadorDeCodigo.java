@@ -3,13 +3,13 @@ package mx.rutaluvianos.identidad.application.caso;
 import java.time.Instant;
 import java.util.Objects;
 
-import mx.rutaluvianos.identidad.application.port.RepositorioCodigos;
-import mx.rutaluvianos.identidad.application.port.ServicioHash;
-import mx.rutaluvianos.identidad.application.port.Transaccion;
-import mx.rutaluvianos.identidad.domain.CodigoAcceso;
-import mx.rutaluvianos.identidad.domain.TipoCodigo;
-import mx.rutaluvianos.identidad.domain.Usuario;
-import mx.rutaluvianos.identidad.domain.UsuarioId;
+import mx.rutaluvianos.identidad.application.port.salida.RepositorioCodigos;
+import mx.rutaluvianos.identidad.application.port.salida.ServicioHash;
+import mx.rutaluvianos.identidad.application.port.salida.Transaccion;
+import mx.rutaluvianos.identidad.domain.modelo.CodigoAcceso;
+import mx.rutaluvianos.identidad.domain.estado.TipoCodigo;
+import mx.rutaluvianos.identidad.domain.modelo.Usuario;
+import mx.rutaluvianos.identidad.domain.valor.UsuarioId;
 import mx.rutaluvianos.identidad.domain.error.CodigoInvalido;
 
 /**

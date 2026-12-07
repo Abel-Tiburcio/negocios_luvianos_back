@@ -5,7 +5,7 @@
 >
 > Una ✅ sin la salida del comando no cuenta. Una ❌ sin plan concreto no se acepta.
 
-**Fecha:** 06-12-2026 · **Commit:** `8242e27` · **Quien audita:** el coordinador (no el agente que escribió el código)
+**Fecha:** 06-12-2026 (tras la migración) · **Commit:** pendiente de sello · **Quien audita:** el coordinador
 
 ---
 
@@ -13,29 +13,34 @@
 
 | # | Regla | Comando | Salida real (resumen) | ✅/❌ | Si ❌: qué falta y en qué paso |
 |---|---|---|---|---|---|
-| 1 | Árbol real | `find . -type d \| sort` | `adapter{in/rest{dto,seguridad}, out{codigos,eventos,identificadores,notificacion,persistencia,seguridad,tiempo,transaccion}}, application{caso,dto,port}, domain{error,evento}` | ⚠️ | Falta `bootstrap/`, `domain/{modelo,valor,estado,politica,instantanea}`, `application/{port/salida,soporte}`, `persistencia/{entidad,mapeo,repositorio,soporte}` → **pasos 1, 4 y 5** |
-| 2 | Tamaño por paquete | `find … \| wc -l` + `cat … \| wc -l` | `domain`: 51 archivos / 2,675 líneas · `application`: 33 / 1,527 · `adapter/in/rest`: 23 / 1,384 · `adapter/out/persistencia`: 13 / 1,801 | ✅ | — (el más heterogéneo es `persistencia`: 13 archivos, 4 roles) |
+| 1 | Árbol real | `find . -type d \| sort` | `bootstrap/` · `domain/{modelo,valor,estado,politica,instantanea,error,evento}` · `application/{port/salida,caso,dto,soporte}` · `adapter/in/rest{dto,seguridad}` · `adapter/out/persistencia/{entidad,mapeo,repositorio,soporte}` + 7 adaptadores | ✅ | — |
+| 2 | Tamaño por paquete | `find … \| wc -l` + `cat … \| wc -l` | `domain`: 51 / 2,702 · `application`: 33 / 1,537 · `persistencia`: 13 / 1,815 repartidos en 4 carpetas de **4+4+4+1** | ✅ | — |
 | 3 | Cero imports del borde en el núcleo | `grep -rl "adapter\." domain/ application/` | **vacío** | ✅ | — |
 | 4 | Cero frameworks en el núcleo | `grep -rn "@Entity\|org.springframework\|jakarta.persistence\|java.sql\|@Autowired" domain/ application/` | **vacío** | ✅ | — |
 | 5 | Transacciones solo en el borde | `grep -rn "@Transactional" application/ domain/` | **vacío** | ✅ | — |
-| 6 | Entidades con nombre de fila | `grep -rl "@Entity" adapter/out/persistencia/` | `SesionJpa` · `IntentoLoginJpa` · `CodigoAccesoJpa` · `UsuarioJpa` — **ninguna termina en `Fila`** | ❌ | Las 4 se renombran a `…Fila` → **paso 2** (decisión 187) |
-| 7 | Vocabulario limpio en el dominio | `grep -rni "tabla\|columna\|persistid\|\bRow\b" domain/` | 7 aciertos: `DatosPersistidosUsuario` (el archivo y 3 usos) y `Usuario.exigirPersistido(...)` | ❌ | `DatosPersistidosUsuario` → `EstadoDelUsuario` en `domain/instantanea/`; `exigirPersistido` → `exigirEstadoValido` → **paso 3** (decisión 188) |
+| 6 | Entidades con nombre de fila | `grep -rl "@Entity" adapter/out/persistencia/entidad/` | `CodigoAccesoFila` · `IntentoLoginFila` · `SesionFila` · `UsuarioFila` | ✅ | — |
+| 7 | Vocabulario limpio en el dominio | `grep -rni "tabla\|columna\|persistid\|\bRow\b" domain/` | **vacío** | ✅ | — |
 | 8 | Java 21 | `./scripts/check-java21.sh` | **exit 0** · 0 violaciones · 0 avisos | ✅ | — |
-| 9 | Arquitectura | `./scripts/check-arquitectura.sh` | **exit 0** · 6/6 reglas | ✅ | — |
+| 9 | Arquitectura | `./scripts/check-arquitectura.sh --estricto` | **exit 0** · **9/9 reglas** (incluye nombres y vocabulario) | ✅ | — |
 | 10 | Pruebas | `./scripts/test-todo.sh` | **exit 0** · 238 núcleo + 72 persistencia + 95 API = **405**, 0 saltadas | ✅ | — |
 
 ---
 
 ## Lectura honesta del resultado
 
-**7 de 10 en verde.** Las tres que fallan no son de arquitectura, son de **empaquetado y nombres**, y son
-exactamente las que el plan de migración ya tenía previstas:
+**10 de 10 en verde tras la migración** (antes: 7 de 10). Las tres que fallaban eran de **empaquetado y nombres**,
+no de arquitectura, y se arreglaron en los pasos 1–5:
 
-| Falla | Se arregla en | Riesgo |
+| Fallaba | Se arregló en | Riesgo real que hubo |
 |---|---|---|
-| #1 árbol | pasos 1, 4 y 5 | bajo: mover carpetas |
-| #6 entidades `*Jpa` | paso 2 | bajo: renombrar (lo vigila el gate) |
-| #7 vocabulario | paso 3 | medio: el record es contrato de `Usuario.reconstruir` |
+| #1 árbol | pasos 1, 4 y 5 | bajo (mover carpetas) |
+| #6 entidades `*Jpa` | paso 2 | bajo (renombrar; lo vigila el gate) |
+| #7 vocabulario | paso 3 | **medio**: el record es contrato de `Usuario.reconstruir` |
+
+**Lección que se pagó en la migración:** `AplicacionIdentidad` **no** puede vivir en `bootstrap/`. Spring Boot
+busca la configuración y arranca el *component scan* en el paquete de esa clase; al moverla a un subpaquete deja
+de ver los adaptadores y las pruebas `@WebMvcTest` fallan con *"Unable to find a @SpringBootConfiguration"*.
+**La clase de arranque se queda en la raíz del paquete**; a `bootstrap/` solo va el cableado.
 
 **Lo que esta tabla demuestra y ninguna afirmación puede sustituir:** las reglas de dependencia
 (#3, #4, #5) están **limpias de verdad**, no "limpias de palabra". Un núcleo sin frameworks no es una

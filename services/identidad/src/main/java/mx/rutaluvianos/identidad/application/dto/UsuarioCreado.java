@@ -1,10 +1,11 @@
 package mx.rutaluvianos.identidad.application.dto;
 
-import mx.rutaluvianos.identidad.domain.Correo;
-import mx.rutaluvianos.identidad.domain.EstadoUsuario;
-import mx.rutaluvianos.identidad.domain.NombrePersona;
-import mx.rutaluvianos.identidad.domain.Telefono;
-import mx.rutaluvianos.identidad.domain.UsuarioId;
+import mx.rutaluvianos.identidad.application.soporte.Enmascarador;
+import mx.rutaluvianos.identidad.domain.valor.Correo;
+import mx.rutaluvianos.identidad.domain.estado.EstadoUsuario;
+import mx.rutaluvianos.identidad.domain.valor.NombrePersona;
+import mx.rutaluvianos.identidad.domain.valor.Telefono;
+import mx.rutaluvianos.identidad.domain.valor.UsuarioId;
 
 /**
  * <p>Lo que devuelve {@code RegistrarUsuario}: los datos publicos de la cuenta recien creada

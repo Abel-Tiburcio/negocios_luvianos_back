@@ -21,7 +21,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
-import mx.rutaluvianos.identidad.adapter.AplicacionIdentidad;
+import mx.rutaluvianos.identidad.AplicacionIdentidad;
 
 /**
  * {@code GET /actuador/salud} contra un PostgreSQL 16 real (docs/59 §7).

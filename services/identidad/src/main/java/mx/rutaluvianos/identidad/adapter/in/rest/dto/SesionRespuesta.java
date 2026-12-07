@@ -2,7 +2,7 @@ package mx.rutaluvianos.identidad.adapter.in.rest.dto;
 
 import java.time.Instant;
 
-import mx.rutaluvianos.identidad.domain.EstadoUsuario;
+import mx.rutaluvianos.identidad.domain.estado.EstadoUsuario;
 
 /**
  * Respuesta de {@code POST /v1/sesiones} con 200 (docs/59 seccion 3.5).

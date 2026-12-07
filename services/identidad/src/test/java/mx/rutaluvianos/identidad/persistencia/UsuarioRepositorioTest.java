@@ -42,17 +42,17 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
-import mx.rutaluvianos.identidad.adapter.out.persistencia.RepositorioUsuariosJpa;
-import mx.rutaluvianos.identidad.adapter.out.persistencia.UsuarioJpa;
-import mx.rutaluvianos.identidad.domain.Correo;
-import mx.rutaluvianos.identidad.domain.DatosPersistidosUsuario;
-import mx.rutaluvianos.identidad.domain.Dinero;
-import mx.rutaluvianos.identidad.domain.EstadoUsuario;
-import mx.rutaluvianos.identidad.domain.NivelConfianza;
-import mx.rutaluvianos.identidad.domain.NombrePersona;
-import mx.rutaluvianos.identidad.domain.Telefono;
-import mx.rutaluvianos.identidad.domain.Usuario;
-import mx.rutaluvianos.identidad.domain.UsuarioId;
+import mx.rutaluvianos.identidad.adapter.out.persistencia.repositorio.RepositorioUsuariosJpa;
+import mx.rutaluvianos.identidad.adapter.out.persistencia.entidad.UsuarioFila;
+import mx.rutaluvianos.identidad.domain.valor.Correo;
+import mx.rutaluvianos.identidad.domain.instantanea.EstadoDelUsuario;
+import mx.rutaluvianos.identidad.domain.valor.Dinero;
+import mx.rutaluvianos.identidad.domain.estado.EstadoUsuario;
+import mx.rutaluvianos.identidad.domain.estado.NivelConfianza;
+import mx.rutaluvianos.identidad.domain.valor.NombrePersona;
+import mx.rutaluvianos.identidad.domain.valor.Telefono;
+import mx.rutaluvianos.identidad.domain.modelo.Usuario;
+import mx.rutaluvianos.identidad.domain.valor.UsuarioId;
 import mx.rutaluvianos.identidad.domain.error.ConcurrenciaEnConflicto;
 import mx.rutaluvianos.identidad.domain.error.CorreoYaRegistrado;
 import mx.rutaluvianos.identidad.domain.error.TelefonoYaRegistrado;
@@ -105,7 +105,7 @@ class UsuarioRepositorioTest {
     /** Contexto minimo: datasource + JPA + Flyway, sin levantar media aplicacion. */
     @SpringBootConfiguration
     @EnableAutoConfiguration
-    @EntityScan(basePackageClasses = UsuarioJpa.class)
+    @EntityScan(basePackageClasses = UsuarioFila.class)
     @Import(RepositorioUsuariosJpa.class)
     static class ConfiguracionDePrueba {
     }
@@ -136,7 +136,7 @@ class UsuarioRepositorioTest {
     void guardaYLeeTodosLosCampos() {
         // SUSPENDIDO es el unico estado que puede traer suspensionEn/Motivo (decision 138);
         // una BAJA no puede convivir con esos datos, asi que la baja se prueba aparte.
-        DatosPersistidosUsuario datos = new DatosPersistidosUsuario(
+        EstadoDelUsuario datos = new EstadoDelUsuario(
                 UsuarioId.generar(),
                 new NombrePersona("María Fernanda", "López Ramírez"),
                 new Correo("maria.lopez@correo.com"),
@@ -201,7 +201,7 @@ class UsuarioRepositorioTest {
     @DisplayName("un PENDIENTE mínimo (sin fechas ni hash de contraseña) vuelve igual")
     void guardaYLeeUnPendienteMinimo() {
         UsuarioId id = UsuarioId.generar();
-        DatosPersistidosUsuario datos = new DatosPersistidosUsuario(
+        EstadoDelUsuario datos = new EstadoDelUsuario(
                 id,
                 new NombrePersona("Ana", "Pérez"),
                 new Correo("ana@correo.com"),
@@ -251,7 +251,7 @@ class UsuarioRepositorioTest {
     @DisplayName("un BLOQUEADO conserva fecha y motivo del bloqueo")
     void guardaYLeeUnBloqueado() {
         UsuarioId id = UsuarioId.generar();
-        Usuario usuario = Usuario.reconstruir(new DatosPersistidosUsuario(
+        Usuario usuario = Usuario.reconstruir(new EstadoDelUsuario(
                 id,
                 new NombrePersona("Beto", "Ruiz"),
                 new Correo("beto@correo.com"),
@@ -312,7 +312,7 @@ class UsuarioRepositorioTest {
     @DisplayName("el índice parcial deja convivir una BAJA y un ACTIVO con el mismo teléfono")
     void telefonoCompartidoEntreBajaYActivo() {
         UsuarioId idBaja = UsuarioId.generar();
-        Usuario baja = Usuario.reconstruir(new DatosPersistidosUsuario(
+        Usuario baja = Usuario.reconstruir(new EstadoDelUsuario(
                 idBaja,
                 new NombrePersona("Baja", "Anterior"),
                 new Correo("baja@correo.com"),
@@ -345,7 +345,7 @@ class UsuarioRepositorioTest {
                 () -> assertTrue(repositorio.buscarPorTelefono(new Telefono(TELEFONO)).isEmpty()),
                 () -> assertFalse(repositorio.existeTelefono(new Telefono(TELEFONO))));
 
-        Usuario activo = Usuario.reconstruir(new DatosPersistidosUsuario(
+        Usuario activo = Usuario.reconstruir(new EstadoDelUsuario(
                 UsuarioId.generar(),
                 new NombrePersona("Nueva", "Persona"),
                 new Correo("nueva@correo.com"),
@@ -391,7 +391,7 @@ class UsuarioRepositorioTest {
     @DisplayName("guardar dos veces la misma cuenta actualiza y no duplica")
     void guardarDosVecesActualiza() {
         UsuarioId id = UsuarioId.generar();
-        Usuario primera = Usuario.reconstruir(new DatosPersistidosUsuario(
+        Usuario primera = Usuario.reconstruir(new EstadoDelUsuario(
                 id,
                 new NombrePersona("Ana", "Pérez"),
                 new Correo("ana@correo.com"),
@@ -419,7 +419,7 @@ class UsuarioRepositorioTest {
                 null));
         repositorio.guardar(primera);
 
-        Usuario segunda = Usuario.reconstruir(new DatosPersistidosUsuario(
+        Usuario segunda = Usuario.reconstruir(new EstadoDelUsuario(
                 id,
                 new NombrePersona("Ana María", "Pérez López"),
                 new Correo("ana@correo.com"),
@@ -468,7 +468,7 @@ class UsuarioRepositorioTest {
     void laContrasenaSeGuardaComoHash() throws SQLException {
         String enClaro = "ClaveSecretaQueNadieDebeVer123";
         UsuarioId id = UsuarioId.generar();
-        repositorio.guardar(Usuario.reconstruir(new DatosPersistidosUsuario(
+        repositorio.guardar(Usuario.reconstruir(new EstadoDelUsuario(
                 id,
                 new NombrePersona("Ana", "Pérez"),
                 new Correo("ana@correo.com"),
@@ -508,7 +508,7 @@ class UsuarioRepositorioTest {
     @DisplayName("el estado viaja por nombre: en la fila aparece 'ACTIVO', no un número")
     void elEstadoViajaPorNombre() throws SQLException {
         UsuarioId id = UsuarioId.generar();
-        repositorio.guardar(Usuario.reconstruir(new DatosPersistidosUsuario(
+        repositorio.guardar(Usuario.reconstruir(new EstadoDelUsuario(
                 id,
                 new NombrePersona("Ana", "Pérez"),
                 new Correo("ana@correo.com"),
@@ -553,7 +553,7 @@ class UsuarioRepositorioTest {
     void elInstantConservaLosMicrosegundos() {
         Instant conMicrosegundos = Instant.parse("2026-12-31T23:59:59.654321Z");
         UsuarioId id = UsuarioId.generar();
-        repositorio.guardar(Usuario.reconstruir(new DatosPersistidosUsuario(
+        repositorio.guardar(Usuario.reconstruir(new EstadoDelUsuario(
                 id,
                 new NombrePersona("Ana", "Pérez"),
                 new Correo("ana@correo.com"),
@@ -596,7 +596,7 @@ class UsuarioRepositorioTest {
         Instant conNanosegundos = Instant.parse("2026-12-31T23:59:59.654321789Z");
         Instant esperado = Instant.parse("2026-12-31T23:59:59.654321Z");
         UsuarioId id = UsuarioId.generar();
-        repositorio.guardar(Usuario.reconstruir(new DatosPersistidosUsuario(
+        repositorio.guardar(Usuario.reconstruir(new EstadoDelUsuario(
                 id,
                 new NombrePersona("Ana", "Pérez"),
                 new Correo("ana@correo.com"),
@@ -703,7 +703,7 @@ class UsuarioRepositorioTest {
     void reactivarLimpiaLaSuspension() {
         // La suspensión es el único cierre reversible del dominio: por eso NO se conserva.
         UsuarioId id = UsuarioId.generar();
-        Usuario suspendido = Usuario.reconstruir(new DatosPersistidosUsuario(
+        Usuario suspendido = Usuario.reconstruir(new EstadoDelUsuario(
                 id,
                 new NombrePersona("Carla", "Soto"),
                 new Correo("carla@correo.com"),
@@ -883,7 +883,7 @@ class UsuarioRepositorioTest {
         // escribe la fila directamente: es exactamente el caso en que la base es la red de
         // seguridad (docs/56 §7). El fallo sale como PersistenceException de Hibernate al hacer
         // flush, con la PSQLException de PostgreSQL (SQLSTATE 23514) como causa raíz.
-        UsuarioJpa fila = new UsuarioJpa();
+        UsuarioFila fila = new UsuarioFila();
         fila.setId(UUID.randomUUID());
         fila.setCorreo("activo.sin.verificar@correo.com");
         fila.setTelefono(OTRO_TELEFONO);
@@ -959,7 +959,7 @@ class UsuarioRepositorioTest {
 
     /** Un PENDIENTE mínimo con id nuevo: sirve para las pruebas de unicidad. */
     private static Usuario usuarioPendiente(String correo, String telefono) {
-        return Usuario.reconstruir(new DatosPersistidosUsuario(
+        return Usuario.reconstruir(new EstadoDelUsuario(
                 UsuarioId.generar(),
                 new NombrePersona("Prueba", "De Persistencia"),
                 new Correo(correo),
@@ -989,7 +989,7 @@ class UsuarioRepositorioTest {
 
     /** Un ACTIVO mínimo y coherente (exige correo y teléfono verificados) con hash y monto. */
     private static Usuario usuarioActivo(String correo, String hash, String monto) {
-        return Usuario.reconstruir(new DatosPersistidosUsuario(
+        return Usuario.reconstruir(new EstadoDelUsuario(
                 UsuarioId.generar(),
                 new NombrePersona("Ana", "Pérez"),
                 new Correo(correo),

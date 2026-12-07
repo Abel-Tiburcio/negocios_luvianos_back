@@ -4,7 +4,7 @@ import java.util.List;
 
 import org.springframework.stereotype.Component;
 
-import mx.rutaluvianos.identidad.application.port.PublicadorEventos;
+import mx.rutaluvianos.identidad.application.port.salida.PublicadorEventos;
 
 /**
  * Publicador pendiente del outbox (decisión 145).

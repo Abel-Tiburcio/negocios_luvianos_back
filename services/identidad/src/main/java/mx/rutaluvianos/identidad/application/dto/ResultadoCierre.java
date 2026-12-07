@@ -1,5 +1,6 @@
 package mx.rutaluvianos.identidad.application.dto;
 
+
 /**
  * Lo que devuelve {@code CerrarSesion} (docs/55 seccion 6, CU-05).
  *

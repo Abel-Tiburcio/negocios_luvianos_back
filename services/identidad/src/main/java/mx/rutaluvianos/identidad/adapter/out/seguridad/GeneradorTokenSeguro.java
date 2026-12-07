@@ -5,7 +5,7 @@ import java.util.Base64;
 
 import org.springframework.stereotype.Component;
 
-import mx.rutaluvianos.identidad.application.port.GeneradorToken;
+import mx.rutaluvianos.identidad.application.port.salida.GeneradorToken;
 
 /**
  * Token de sesion con {@link SecureRandom}: 32 bytes aleatorios en base64url (docs/55 seccion 4).

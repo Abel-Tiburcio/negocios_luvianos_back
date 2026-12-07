@@ -8,7 +8,7 @@ import org.bouncycastle.crypto.generators.Argon2BytesGenerator;
 import org.bouncycastle.crypto.params.Argon2Parameters;
 import org.springframework.stereotype.Component;
 
-import mx.rutaluvianos.identidad.application.port.ServicioHash;
+import mx.rutaluvianos.identidad.application.port.salida.ServicioHash;
 
 /**
  * Implementación de {@link ServicioHash} con <strong>Argon2id</strong> (docs/10 §1 bis,

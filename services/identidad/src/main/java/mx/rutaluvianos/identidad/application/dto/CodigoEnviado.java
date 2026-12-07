@@ -1,5 +1,6 @@
 package mx.rutaluvianos.identidad.application.dto;
 
+
 /**
  * Lo que devuelve {@code SolicitarCodigo} (docs/54 seccion 6.9.2 y 6.9.8).
  *

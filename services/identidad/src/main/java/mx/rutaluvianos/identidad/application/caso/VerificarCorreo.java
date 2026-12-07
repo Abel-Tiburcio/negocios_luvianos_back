@@ -4,17 +4,17 @@ import java.time.Instant;
 import java.util.Objects;
 
 import mx.rutaluvianos.identidad.application.dto.ResultadoVerificacion;
-import mx.rutaluvianos.identidad.application.port.PublicadorEventos;
-import mx.rutaluvianos.identidad.application.port.Reloj;
-import mx.rutaluvianos.identidad.application.port.RepositorioCodigos;
-import mx.rutaluvianos.identidad.application.port.RepositorioUsuarios;
-import mx.rutaluvianos.identidad.application.port.ServicioHash;
-import mx.rutaluvianos.identidad.application.port.Transaccion;
-import mx.rutaluvianos.identidad.domain.CodigoAcceso;
-import mx.rutaluvianos.identidad.domain.Correo;
-import mx.rutaluvianos.identidad.domain.EstadoUsuario;
-import mx.rutaluvianos.identidad.domain.TipoCodigo;
-import mx.rutaluvianos.identidad.domain.Usuario;
+import mx.rutaluvianos.identidad.application.port.salida.PublicadorEventos;
+import mx.rutaluvianos.identidad.application.port.salida.Reloj;
+import mx.rutaluvianos.identidad.application.port.salida.RepositorioCodigos;
+import mx.rutaluvianos.identidad.application.port.salida.RepositorioUsuarios;
+import mx.rutaluvianos.identidad.application.port.salida.ServicioHash;
+import mx.rutaluvianos.identidad.application.port.salida.Transaccion;
+import mx.rutaluvianos.identidad.domain.modelo.CodigoAcceso;
+import mx.rutaluvianos.identidad.domain.valor.Correo;
+import mx.rutaluvianos.identidad.domain.estado.EstadoUsuario;
+import mx.rutaluvianos.identidad.domain.estado.TipoCodigo;
+import mx.rutaluvianos.identidad.domain.modelo.Usuario;
 import mx.rutaluvianos.identidad.domain.error.CodigoInvalido;
 
 /**

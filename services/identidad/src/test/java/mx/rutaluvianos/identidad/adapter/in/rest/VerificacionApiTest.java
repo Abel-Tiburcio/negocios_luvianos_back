@@ -43,11 +43,11 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-import mx.rutaluvianos.identidad.adapter.AplicacionIdentidad;
+import mx.rutaluvianos.identidad.AplicacionIdentidad;
 import mx.rutaluvianos.identidad.application.dto.CanalEnvio;
-import mx.rutaluvianos.identidad.application.port.EnviadorCodigo;
-import mx.rutaluvianos.identidad.domain.Correo;
-import mx.rutaluvianos.identidad.domain.Telefono;
+import mx.rutaluvianos.identidad.application.port.salida.EnviadorCodigo;
+import mx.rutaluvianos.identidad.domain.valor.Correo;
+import mx.rutaluvianos.identidad.domain.valor.Telefono;
 import mx.rutaluvianos.identidad.domain.error.CodigoInvalido;
 
 /**

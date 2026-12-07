@@ -22,10 +22,10 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import mx.rutaluvianos.identidad.adapter.in.rest.FiltroDeTraza;
 import mx.rutaluvianos.identidad.adapter.in.rest.Problema;
-import mx.rutaluvianos.identidad.application.caso.HuellaDeToken;
-import mx.rutaluvianos.identidad.application.port.Reloj;
-import mx.rutaluvianos.identidad.application.port.RepositorioSesiones;
-import mx.rutaluvianos.identidad.domain.Sesion;
+import mx.rutaluvianos.identidad.application.soporte.HuellaDeToken;
+import mx.rutaluvianos.identidad.application.port.salida.Reloj;
+import mx.rutaluvianos.identidad.application.port.salida.RepositorioSesiones;
+import mx.rutaluvianos.identidad.domain.modelo.Sesion;
 import mx.rutaluvianos.identidad.domain.error.SesionInvalida;
 
 /**

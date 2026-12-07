@@ -4,7 +4,7 @@ import java.time.Instant;
 
 import org.springframework.stereotype.Component;
 
-import mx.rutaluvianos.identidad.application.port.Reloj;
+import mx.rutaluvianos.identidad.application.port.salida.Reloj;
 
 /**
  * Reloj real del servicio (docs/50 §5).

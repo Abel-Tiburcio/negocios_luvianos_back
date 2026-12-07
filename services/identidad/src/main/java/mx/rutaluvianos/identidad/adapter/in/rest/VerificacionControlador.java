@@ -12,8 +12,8 @@ import mx.rutaluvianos.identidad.adapter.in.rest.dto.SolicitudDeVerificacion;
 import mx.rutaluvianos.identidad.application.caso.ConfirmarTelefono;
 import mx.rutaluvianos.identidad.application.caso.VerificarCorreo;
 import mx.rutaluvianos.identidad.application.dto.ResultadoVerificacion;
-import mx.rutaluvianos.identidad.domain.Correo;
-import mx.rutaluvianos.identidad.domain.Telefono;
+import mx.rutaluvianos.identidad.domain.valor.Correo;
+import mx.rutaluvianos.identidad.domain.valor.Telefono;
 
 /**
  * Verificar el correo y confirmar el teléfono (entrega 6c, docs/59 §3.3 y §3.4, CU-02 y CU-03 de

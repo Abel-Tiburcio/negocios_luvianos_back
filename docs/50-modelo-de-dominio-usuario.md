@@ -56,7 +56,7 @@ correo verificado, **no lo acepta**: eso es un dato corrupto y se avisa como err
 domain/
 ├── Usuario.java · UsuarioId · NombrePersona · Correo · Telefono · Contrasena · Dinero
 ├── NivelConfianza · UmbralNivel · EstadoUsuario          ← reglas y valores
-├── error/      ← las 16 excepciones de negocio (ErrorDominio + 15)
+├── error/      ← las 26 excepciones de negocio (ErrorDominio + 25)
 └── evento/     ← los 6 eventos (UsuarioRegistrado, UsuarioBloqueado…)
 
 application/port/   ← las 6 promesas (RepositorioUsuarios, Reloj, ServicioHash…)

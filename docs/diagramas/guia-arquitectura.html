@@ -263,11 +263,11 @@ hr { border: 0; border-top: 1px solid #e2e8f0; margin: 18px 0; }
     <div class="panel-head">
       <span class="pnum">2</span>
       <div>
-        <h2>Estado actual: la arquitectura es correcta, el empaquetado no</h2>
+        <h2>Estado ANTES de la migración (ya corregido): la arquitectura era correcta, el empaquetado no</h2>
         <p>El hexágono está bien dibujado en las dependencias. El desorden está dentro de un solo adaptador y en dos fugas del dominio.</p>
       </div>
     </div>
-    <svg viewBox="0 0 1180 850" width="100%" height="850" role="img" aria-label="Estado actual: la arquitectura es correcta, el empaquetado no">
+    <svg viewBox="0 0 1180 850" width="100%" height="850" role="img" aria-label="Estado ANTES de la migración (ya corregido): la arquitectura era correcta, el empaquetado no">
       <defs>
         <pattern id="grid2" width="40" height="40" patternUnits="userSpaceOnUse">
           <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width="0.5"/>
@@ -284,7 +284,7 @@ hr { border: 0; border-top: 1px solid #e2e8f0; margin: 18px 0; }
       </defs>
       <rect width="1180" height="850" fill="url(#grid2)"/>
       <text x="20" y="28" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#e2e8f0" text-anchor="start" font-weight="bold">ESTADO ACTUAL de services/identidad  ·  179 archivos · 17,801 líneas</text>
-<text x="20" y="46" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#94a3b8" text-anchor="start" font-weight="normal">lo verde/cian es el núcleo; lo azul entra; lo violeta sale. En rojo, lo que hay que arreglar.</text>
+<text x="20" y="46" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#94a3b8" text-anchor="start" font-weight="normal">lo verde/cian es el núcleo; lo azul entra; lo violeta sale. En rojo, lo que se arregló el 06-12-2026 (ver panel 3).</text>
 <rect x="20" y="90" width="200" height="150" rx="6" fill="#0f172a" opacity="1.0"/><rect x="20" y="90" width="200" height="150" rx="6" fill="rgba(8, 51, 68, 0.35)" stroke="#38bdf8" stroke-width="1.5"/>
 <text x="34" y="110" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#38bdf8" text-anchor="start" font-weight="bold">adapter/in/rest</text>
 <text x="34" y="126" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#94a3b8" text-anchor="start" font-weight="normal">11 archivos · 858 líneas</text>
@@ -373,7 +373,7 @@ hr { border: 0; border-top: 1px solid #e2e8f0; margin: 18px 0; }
 <rect x="20" y="800" width="354" height="16" rx="4" fill="rgba(136, 19, 55, 0.40)" stroke="#fb7185" stroke-width="1"/><text x="26" y="809.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#fb7185" text-anchor="start" font-weight="normal">1,801 líneas: el paquete más grande del servicio y el más heterogéneo</text>
     </svg>
   </section><h2 id="11-los-cinco-niveles-con-veredicto" class="h2">11. Los cinco niveles, con veredicto</h2>
-<table><thead><tr><th>Nivel</th><th>Decisión tomada</th><th>Veredicto</th></tr></thead><tbody><tr><td><strong>1 · Sistema</strong></td><td>Microservicios desde el día 1: gateway, identidad, catálogo, pedidos, envíos, pagos, notificaciones, admin</td><td>✅ correcto para el objetivo (decisión 96)</td></tr><tr><td><strong>2 · Servicio</strong></td><td>Hexagonal: núcleo (<code>domain</code> + <code>application</code>) y adaptadores alrededor</td><td>✅ correcto</td></tr><tr><td><strong>3 · Dependencia</strong></td><td>Solo hacia adentro; 6 reglas verificadas por script</td><td>✅ <strong>verificado, no supuesto</strong></td></tr><tr><td><strong>4 · Modelo</strong></td><td>DDD táctico ligero: <code>Usuario</code> como agregado, objetos de valor, eventos</td><td>✅ correcto</td></tr><tr><td><strong>5 · Empaquetado</strong></td><td>Por capa… pero <code>persistencia</code> mezcla cuatro roles y hay dos fugas</td><td>❌ <strong>aquí está el problema</strong></td></tr></tbody></table>
+<table><thead><tr><th>Nivel</th><th>Decisión tomada</th><th>Veredicto</th></tr></thead><tbody><tr><td><strong>1 · Sistema</strong></td><td>Microservicios desde el día 1: gateway, identidad, catálogo, pedidos, envíos, pagos, notificaciones, admin</td><td>✅ correcto para el objetivo (decisión 96)</td></tr><tr><td><strong>2 · Servicio</strong></td><td>Hexagonal: núcleo (<code>domain</code> + <code>application</code>) y adaptadores alrededor</td><td>✅ correcto</td></tr><tr><td><strong>3 · Dependencia</strong></td><td>Solo hacia adentro; <strong>9 reglas</strong> verificadas por script (modo <code>--estricto</code>)</td><td>✅ <strong>verificado, no supuesto</strong></td></tr><tr><td><strong>4 · Modelo</strong></td><td>DDD táctico ligero: <code>Usuario</code> como agregado, objetos de valor, eventos</td><td>✅ correcto</td></tr><tr><td><strong>5 · Empaquetado</strong></td><td>Por capa… pero <code>persistencia</code> mezcla cuatro roles y hay dos fugas</td><td>❌ <strong>aquí está el problema</strong></td></tr></tbody></table>
 <p><strong>Ese es el veredicto completo, y es el que hay que entender:</strong> la arquitectura está bien elegida y bien</p>
 <p>respetada en las dependencias. Lo que está mal es <strong>cómo se agrupan y se nombran los archivos</strong> dentro de un</p>
 <p>adaptador, y dos cosas que llevan vocabulario de base de datos al dominio.</p>
@@ -435,8 +435,8 @@ RepositorioUsuariosJpa  // ← es un REPOSITORIO (@Repository)</code></pre>
       <text x="20" y="28" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#e2e8f0" text-anchor="start" font-weight="bold">ESTRUCTURA OBJETIVO</text>
 <text x="20" y="46" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#94a3b8" text-anchor="start" font-weight="normal">misma arquitectura · paquetes que dicen qué es cada cosa · reglas vigiladas</text>
 <text x="20" y="70" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#34d399" text-anchor="start" font-weight="bold">mx.rutaluvianos.identidad</text>
-<text x="38" y="89" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#94a3b8" text-anchor="start" font-weight="bold">├── bootstrap/</text>
-<text x="56" y="108" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   ├── AplicacionIdentidad.java</text>
+<text x="38" y="89" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#94a3b8" text-anchor="start" font-weight="bold">├── AplicacionIdentidad.java   ← arranque en la RAÍZ (Spring escanea desde aquí)</text>
+<text x="38" y="108" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#94a3b8" text-anchor="start" font-weight="bold">├── bootstrap/                ← cableado</text>
 <text x="56" y="127" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   └── ConfiguracionDeCasosDeUso.java</text>
 <text x="38" y="146" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#10b981" text-anchor="start" font-weight="bold">├── domain/  ← Java puro, cero frameworks</text>
 <text x="56" y="165" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   ├── modelo/       Usuario, Sesion, CodigoAcceso</text>
@@ -444,7 +444,7 @@ RepositorioUsuariosJpa  // ← es un REPOSITORIO (@Repository)</code></pre>
 <text x="56" y="203" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   ├── estado/       EstadoUsuario, NivelConfianza, TipoCodigo</text>
 <text x="56" y="222" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   ├── politica/     LimiteDeEnvios, LimiteDeIntentos, UmbralNivel</text>
 <text x="56" y="241" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   ├── instantanea/  EstadoDelUsuario  ← antes «DatosPersistidosUsuario»</text>
-<text x="56" y="260" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   ├── error/        16 excepciones de negocio</text>
+<text x="56" y="260" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   ├── error/        26 excepciones de negocio</text>
 <text x="56" y="279" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   └── evento/       UsuarioRegistrado, CorreoVerificado…</text>
 <text x="38" y="298" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#22d3ee" text-anchor="start" font-weight="bold">├── application/  ← casos de uso, orquesta</text>
 <text x="56" y="317" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   ├── port/salida/  RepositorioUsuarios, Reloj, ServicioHash…</text>
@@ -485,13 +485,13 @@ RepositorioUsuariosJpa  // ← es un REPOSITORIO (@Repository)</code></pre>
 <text x="870" y="296" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">→ MapeadorUsuario</text>
 <text x="716" y="310" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#a78bfa" text-anchor="start" font-weight="normal">adaptador de puerto</text>
 <text x="870" y="310" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">→ RepositorioUsuariosJpa</text>
-<text x="716" y="350" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#94a3b8" text-anchor="start" font-weight="normal">VERIFICACIÓN: check-arquitectura.sh (6 reglas) + reglas de nombres +</text>
-<text x="716" y="364" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#94a3b8" text-anchor="start" font-weight="normal">405 pruebas verdes sin tocarlas en cada paso de la migración.</text>
+<text x="716" y="350" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#94a3b8" text-anchor="start" font-weight="normal">VERIFICACIÓN: check-arquitectura.sh --estricto → 9 reglas + 405 pruebas</text>
+<text x="716" y="364" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#94a3b8" text-anchor="start" font-weight="normal">Migración hecha el 06-12-2026: 405 pruebas intactas, 0 saltadas.</text>
     </svg>
   </section><h2 id="15-estructura-objetivo" class="h2">15. Estructura objetivo</h2>
 <pre class="code"><code>mx.rutaluvianos.identidad
-├── bootstrap/                        ← arranque y cableado (NO es un adaptador)
-│   ├── AplicacionIdentidad.java
+├── AplicacionIdentidad.java          ← ARRANQUE (@SpringBootApplication): va en la RAÍZ
+├── bootstrap/                        ← cableado (NO es un adaptador)
 │   └── ConfiguracionDeCasosDeUso.java
 ├── domain/                           ← Java puro. Cero frameworks
 │   ├── modelo/                       Usuario · Sesion · CodigoAcceso        (agregados)
@@ -499,7 +499,7 @@ RepositorioUsuariosJpa  // ← es un REPOSITORIO (@Repository)</code></pre>
 │   ├── estado/                       EstadoUsuario · NivelConfianza · TipoCodigo
 │   ├── politica/                     LimiteDeEnvios · LimiteDeIntentos · UmbralNivel
 │   ├── instantanea/                  EstadoDelUsuario   ← antes «DatosPersistidosUsuario»
-│   ├── error/                        16 excepciones de negocio
+│   ├── error/                        26 excepciones de negocio
 │   └── evento/                       UsuarioRegistrado · CorreoVerificado …
 ├── application/                      ← casos de uso: orquestan, no deciden reglas
 │   ├── port/salida/                  RepositorioUsuarios · Reloj · ServicioHash · Transaccion …
@@ -525,6 +525,7 @@ RepositorioUsuariosJpa  // ← es un REPOSITORIO (@Repository)</code></pre>
 <h2 id="16-las-reglas-que-se-vigilan" class="h2">16. Las reglas que se vigilan</h2>
 <h3 id="16-1-dependencia" class="h3">16.1 Dependencia</h3>
 <table><thead><tr><th>Desde</th><th>Puede usar</th><th>Nunca</th></tr></thead><tbody><tr><td><code>domain</code></td><td>solo el JDK</td><td><code>application</code>, <code>adapter</code>, Spring, JPA, HTTP, SQL</td></tr><tr><td><code>application</code></td><td><code>domain</code></td><td><code>adapter</code>, Spring, JPA</td></tr><tr><td><code>adapter</code></td><td><code>application</code>, <code>domain</code></td><td>otro adaptador ajeno</td></tr><tr><td><code>bootstrap</code></td><td>todo</td><td>—</td></tr></tbody></table>
+<blockquote><code>AplicacionIdentidad</code> se queda en la <strong>raíz del paquete</strong> (no en <code>bootstrap/</code>): Spring Boot arranca el<br><em>component scan</em> desde su paquete y, si se mueve a un subpaquete, deja de ver los adaptadores (decisión 190).</blockquote>
 <h3 id="16-2-nombres-la-que-faltaba" class="h3">16.2 Nombres (la que faltaba)</h3>
 <table><thead><tr><th>Tipo</th><th>Nombre</th><th>Ejemplo</th></tr></thead><tbody><tr><td>Agregado / objeto de valor</td><td>nombre del negocio, sin sufijo</td><td><code>Usuario</code>, <code>Correo</code></td></tr><tr><td><strong>Entidad JPA (la fila)</strong></td><td><strong><code>…Fila</code></strong></td><td><code>UsuarioFila</code></td></tr><tr><td>Mapeador</td><td><code>Mapeador…</code></td><td><code>MapeadorUsuario</code></td></tr><tr><td>Adaptador de un puerto</td><td><code>…Jpa</code>, <code>…Argon2id</code>, <code>…Resend</code></td><td><code>RepositorioUsuariosJpa</code></td></tr><tr><td>Caso de uso</td><td>verbo</td><td><code>RegistrarUsuario</code></td></tr><tr><td>Puerto</td><td>sustantivo</td><td><code>RepositorioUsuarios</code></td></tr></tbody></table>
 <p><strong>Regla dura:</strong> nunca dos roles con el mismo sufijo, y nunca el nombre de una tabla o columna dentro de <code>domain/</code>.</p>
@@ -724,7 +725,7 @@ grep -rl &quot;adapter\.&quot; domain/ application/
 grep -rn &quot;@Entity\|org.springframework\|jakarta.persistence&quot; domain/ application/
 
 # 4) Los verificadores del proyecto
-./scripts/check-arquitectura.sh      # 6 reglas
+./scripts/check-arquitectura.sh --estricto   # 9 reglas
 ./scripts/check-java21.sh            # 5 reglas
 ./scripts/test-todo.sh               # 405 pruebas</code></pre>
 <h2 id="23-referencias-verificadas-no-de-memoria" class="h2">23. Referencias (verificadas, no de memoria)</h2>

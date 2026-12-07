@@ -12,7 +12,7 @@ import jakarta.validation.Valid;
 import mx.rutaluvianos.identidad.adapter.in.rest.dto.RegistroAceptado;
 import mx.rutaluvianos.identidad.adapter.in.rest.dto.SolicitudDeRegistro;
 import mx.rutaluvianos.identidad.application.caso.RegistrarUsuario;
-import mx.rutaluvianos.identidad.application.dto.Enmascarador;
+import mx.rutaluvianos.identidad.application.soporte.Enmascarador;
 import mx.rutaluvianos.identidad.application.dto.SolicitudRegistro;
 import mx.rutaluvianos.identidad.application.dto.UsuarioCreado;
 

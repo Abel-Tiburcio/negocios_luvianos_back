@@ -4,8 +4,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
-import mx.rutaluvianos.identidad.application.dto.Enmascarador;
-import mx.rutaluvianos.identidad.domain.TipoCodigo;
+import mx.rutaluvianos.identidad.application.soporte.Enmascarador;
+import mx.rutaluvianos.identidad.domain.estado.TipoCodigo;
 
 /**
  * Cuerpo de {@code POST /v1/codigos} (docs/59 §3.2).

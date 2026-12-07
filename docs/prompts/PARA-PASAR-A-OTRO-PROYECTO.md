@@ -35,8 +35,8 @@ DECISIONES QUE YA ESTÁN TOMADAS (no las reabras, solo documéntalas si el proye
 
 ESTRUCTURA DE CARPETAS EXACTA (adáptala solo en el nombre del servicio)
 mx.rutaluvianos.identidad
-├── bootstrap/                        ← arranque y cableado (NO es un adaptador)
-│   ├── AplicacionIdentidad.java
+├── AplicacionIdentidad.java          ← ARRANQUE (@SpringBootApplication): va en la RAÍZ
+├── bootstrap/                        ← cableado (NO es un adaptador)
 │   └── ConfiguracionDeCasosDeUso.java
 ├── domain/                           ← Java puro. Cero frameworks
 │   ├── modelo/                       Usuario · Sesion · CodigoAcceso        (agregados)
@@ -44,7 +44,7 @@ mx.rutaluvianos.identidad
 │   ├── estado/                       EstadoUsuario · NivelConfianza · TipoCodigo
 │   ├── politica/                     LimiteDeEnvios · LimiteDeIntentos · UmbralNivel
 │   ├── instantanea/                  EstadoDelUsuario   ← antes «DatosPersistidosUsuario»
-│   ├── error/                        16 excepciones de negocio
+│   ├── error/                        26 excepciones de negocio
 │   └── evento/                       UsuarioRegistrado · CorreoVerificado …
 ├── application/                      ← casos de uso: orquestan, no deciden reglas
 │   ├── port/salida/                  RepositorioUsuarios · Reloj · ServicioHash · Transaccion …

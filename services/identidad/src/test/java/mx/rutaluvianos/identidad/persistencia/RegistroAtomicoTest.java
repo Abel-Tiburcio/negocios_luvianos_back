@@ -5,6 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import mx.rutaluvianos.identidad.application.dobles.GeneradorCodigoFijo;
+import mx.rutaluvianos.identidad.application.dobles.GeneradorIdFijo;
+import mx.rutaluvianos.identidad.application.dobles.RelojFijo;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -28,27 +31,27 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
-import mx.rutaluvianos.identidad.adapter.out.persistencia.RepositorioCodigosJpa;
-import mx.rutaluvianos.identidad.adapter.out.persistencia.RepositorioUsuariosJpa;
-import mx.rutaluvianos.identidad.adapter.out.persistencia.UsuarioJpa;
+import mx.rutaluvianos.identidad.adapter.out.persistencia.repositorio.RepositorioCodigosJpa;
+import mx.rutaluvianos.identidad.adapter.out.persistencia.repositorio.RepositorioUsuariosJpa;
+import mx.rutaluvianos.identidad.adapter.out.persistencia.entidad.UsuarioFila;
 import mx.rutaluvianos.identidad.adapter.out.transaccion.TransaccionSpring;
 import mx.rutaluvianos.identidad.application.caso.RegistrarUsuario;
 import mx.rutaluvianos.identidad.application.dto.SolicitudRegistro;
 import mx.rutaluvianos.identidad.application.dto.UsuarioCreado;
-import mx.rutaluvianos.identidad.application.port.EnviadorCodigo;
-import mx.rutaluvianos.identidad.application.port.GeneradorCodigo;
-import mx.rutaluvianos.identidad.application.port.GeneradorId;
-import mx.rutaluvianos.identidad.application.port.PublicadorEventos;
-import mx.rutaluvianos.identidad.application.port.Reloj;
-import mx.rutaluvianos.identidad.application.port.RepositorioCodigos;
-import mx.rutaluvianos.identidad.application.port.ServicioHash;
-import mx.rutaluvianos.identidad.application.port.Transaccion;
-import mx.rutaluvianos.identidad.domain.CodigoAcceso;
-import mx.rutaluvianos.identidad.domain.Correo;
-import mx.rutaluvianos.identidad.domain.EstadoUsuario;
-import mx.rutaluvianos.identidad.domain.Telefono;
-import mx.rutaluvianos.identidad.domain.TipoCodigo;
-import mx.rutaluvianos.identidad.domain.UsuarioId;
+import mx.rutaluvianos.identidad.application.port.salida.EnviadorCodigo;
+import mx.rutaluvianos.identidad.application.port.salida.GeneradorCodigo;
+import mx.rutaluvianos.identidad.application.port.salida.GeneradorId;
+import mx.rutaluvianos.identidad.application.port.salida.PublicadorEventos;
+import mx.rutaluvianos.identidad.application.port.salida.Reloj;
+import mx.rutaluvianos.identidad.application.port.salida.RepositorioCodigos;
+import mx.rutaluvianos.identidad.application.port.salida.ServicioHash;
+import mx.rutaluvianos.identidad.application.port.salida.Transaccion;
+import mx.rutaluvianos.identidad.domain.modelo.CodigoAcceso;
+import mx.rutaluvianos.identidad.domain.valor.Correo;
+import mx.rutaluvianos.identidad.domain.estado.EstadoUsuario;
+import mx.rutaluvianos.identidad.domain.valor.Telefono;
+import mx.rutaluvianos.identidad.domain.estado.TipoCodigo;
+import mx.rutaluvianos.identidad.domain.valor.UsuarioId;
 
 /**
  * La prueba central de la decision 167: registrar es <strong>todo o nada</strong>.
@@ -100,7 +103,7 @@ class RegistroAtomicoTest {
      */
     @SpringBootConfiguration
     @EnableAutoConfiguration
-    @EntityScan(basePackageClasses = UsuarioJpa.class)
+    @EntityScan(basePackageClasses = UsuarioFila.class)
     @Import({RepositorioUsuariosJpa.class, RepositorioCodigosJpa.class, TransaccionSpring.class})
     static class ConfiguracionDePrueba {
 

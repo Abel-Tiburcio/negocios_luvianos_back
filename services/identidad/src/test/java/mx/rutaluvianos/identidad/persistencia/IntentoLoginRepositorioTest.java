@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import mx.rutaluvianos.identidad.domain.valor.Correo;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.ResultSet;
@@ -26,8 +27,8 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
-import mx.rutaluvianos.identidad.adapter.out.persistencia.IntentoLoginJpa;
-import mx.rutaluvianos.identidad.adapter.out.persistencia.RepositorioIntentosLoginJpa;
+import mx.rutaluvianos.identidad.adapter.out.persistencia.entidad.IntentoLoginFila;
+import mx.rutaluvianos.identidad.adapter.out.persistencia.repositorio.RepositorioIntentosLoginJpa;
 
 /**
  * Pruebas del adaptador de intentos de entrada contra un PostgreSQL 16 real (docs/56 sección 6,
@@ -66,7 +67,7 @@ class IntentoLoginRepositorioTest {
 
     @SpringBootConfiguration
     @EnableAutoConfiguration
-    @EntityScan(basePackageClasses = IntentoLoginJpa.class)
+    @EntityScan(basePackageClasses = IntentoLoginFila.class)
     @Import(RepositorioIntentosLoginJpa.class)
     static class ConfiguracionDePrueba {
     }

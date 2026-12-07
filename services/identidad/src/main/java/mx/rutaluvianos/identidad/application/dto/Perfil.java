@@ -1,14 +1,15 @@
 package mx.rutaluvianos.identidad.application.dto;
 
+import mx.rutaluvianos.identidad.application.soporte.Enmascarador;
 import java.time.Instant;
 import java.time.LocalDate;
 
-import mx.rutaluvianos.identidad.domain.Correo;
-import mx.rutaluvianos.identidad.domain.EstadoUsuario;
-import mx.rutaluvianos.identidad.domain.NivelConfianza;
-import mx.rutaluvianos.identidad.domain.NombrePersona;
-import mx.rutaluvianos.identidad.domain.Telefono;
-import mx.rutaluvianos.identidad.domain.UsuarioId;
+import mx.rutaluvianos.identidad.domain.valor.Correo;
+import mx.rutaluvianos.identidad.domain.estado.EstadoUsuario;
+import mx.rutaluvianos.identidad.domain.estado.NivelConfianza;
+import mx.rutaluvianos.identidad.domain.valor.NombrePersona;
+import mx.rutaluvianos.identidad.domain.valor.Telefono;
+import mx.rutaluvianos.identidad.domain.valor.UsuarioId;
 
 /**
  * Perfil propio que devuelve {@code ConsultarPerfil} (docs/59 seccion 3.7).

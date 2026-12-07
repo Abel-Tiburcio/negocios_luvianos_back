@@ -1,5 +1,6 @@
 package mx.rutaluvianos.identidad.application.dto;
 
+import mx.rutaluvianos.identidad.application.soporte.Enmascarador;
 import java.time.LocalDate;
 
 /**

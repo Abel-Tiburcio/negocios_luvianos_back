@@ -1,5 +1,6 @@
 package mx.rutaluvianos.identidad.domain.error;
 
+
 /**
  * La sesion ya se habia cerrado (docs/55 seccion 2.3).
  *

@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import mx.rutaluvianos.identidad.application.dobles.GeneradorTokenFijo;
+import mx.rutaluvianos.identidad.application.dobles.RelojFijo;
 import java.time.Instant;
 import java.util.Optional;
 
@@ -26,29 +28,28 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
-import mx.rutaluvianos.identidad.adapter.out.persistencia.RepositorioIntentosLoginJpa;
-import mx.rutaluvianos.identidad.adapter.out.persistencia.RepositorioSesionesJpa;
-import mx.rutaluvianos.identidad.adapter.out.persistencia.RepositorioUsuariosJpa;
-import mx.rutaluvianos.identidad.adapter.out.persistencia.UsuarioJpa;
+import mx.rutaluvianos.identidad.adapter.out.persistencia.repositorio.RepositorioIntentosLoginJpa;
+import mx.rutaluvianos.identidad.adapter.out.persistencia.repositorio.RepositorioSesionesJpa;
+import mx.rutaluvianos.identidad.adapter.out.persistencia.repositorio.RepositorioUsuariosJpa;
+import mx.rutaluvianos.identidad.adapter.out.persistencia.entidad.UsuarioFila;
 import mx.rutaluvianos.identidad.adapter.out.transaccion.TransaccionSpring;
 import mx.rutaluvianos.identidad.application.caso.IniciarSesion;
 import mx.rutaluvianos.identidad.application.dto.SesionIniciada;
 import mx.rutaluvianos.identidad.application.dto.SolicitudInicio;
-import mx.rutaluvianos.identidad.application.port.GeneradorToken;
-import mx.rutaluvianos.identidad.application.port.Reloj;
-import mx.rutaluvianos.identidad.application.port.RepositorioIntentosLogin;
-import mx.rutaluvianos.identidad.application.port.RepositorioSesiones;
-import mx.rutaluvianos.identidad.application.port.ServicioHash;
-import mx.rutaluvianos.identidad.application.port.Transaccion;
-import mx.rutaluvianos.identidad.domain.Contrasena;
-import mx.rutaluvianos.identidad.domain.Correo;
-import mx.rutaluvianos.identidad.domain.EstadoUsuario;
-import mx.rutaluvianos.identidad.domain.NombrePersona;
-import mx.rutaluvianos.identidad.domain.Sesion;
-import mx.rutaluvianos.identidad.domain.SesionId;
-import mx.rutaluvianos.identidad.domain.Telefono;
-import mx.rutaluvianos.identidad.domain.Usuario;
-import mx.rutaluvianos.identidad.domain.UsuarioId;
+import mx.rutaluvianos.identidad.application.port.salida.GeneradorToken;
+import mx.rutaluvianos.identidad.application.port.salida.Reloj;
+import mx.rutaluvianos.identidad.application.port.salida.RepositorioSesiones;
+import mx.rutaluvianos.identidad.application.port.salida.ServicioHash;
+import mx.rutaluvianos.identidad.application.port.salida.Transaccion;
+import mx.rutaluvianos.identidad.domain.valor.Contrasena;
+import mx.rutaluvianos.identidad.domain.valor.Correo;
+import mx.rutaluvianos.identidad.domain.estado.EstadoUsuario;
+import mx.rutaluvianos.identidad.domain.valor.NombrePersona;
+import mx.rutaluvianos.identidad.domain.modelo.Sesion;
+import mx.rutaluvianos.identidad.domain.valor.SesionId;
+import mx.rutaluvianos.identidad.domain.valor.Telefono;
+import mx.rutaluvianos.identidad.domain.modelo.Usuario;
+import mx.rutaluvianos.identidad.domain.valor.UsuarioId;
 
 /**
  * Decisión 170 para la entrada: anotar el intento exitoso y guardar la sesión es
@@ -93,7 +94,7 @@ class SesionAtomicaTest {
 
     @SpringBootConfiguration
     @EnableAutoConfiguration
-    @EntityScan(basePackageClasses = UsuarioJpa.class)
+    @EntityScan(basePackageClasses = UsuarioFila.class)
     @Import({RepositorioUsuariosJpa.class, RepositorioSesionesJpa.class,
             RepositorioIntentosLoginJpa.class, TransaccionSpring.class})
     static class ConfiguracionDePrueba {

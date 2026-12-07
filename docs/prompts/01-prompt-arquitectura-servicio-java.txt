@@ -4,7 +4,7 @@ la MISMA estructura de carpetas que el proyecto de referencia, sin inventar conc
 
 PROYECTO DE REFERENCIA (léelo antes de escribir nada)
 - Repositorio: ⟨ruta o URL del proyecto de referencia⟩
-- Documentos obligatorios: docs/67 (revisión de arquitectura), docs/68 (este documento),
+- Documentos obligatorios: docs/67 (revisión de arquitectura: 9 reglas de dependencia y nombres), docs/68 (este documento),
   AGENTS.md (reglas), scripts/check-arquitectura.sh y scripts/check-java21.sh (verificadores).
 - Estructura de referencia: services/⟨identidad⟩.
 
@@ -18,8 +18,8 @@ DECISIONES QUE YA ESTÁN TOMADAS (no las reabras, solo documéntalas si el proye
 
 ESTRUCTURA DE CARPETAS EXACTA (adáptala solo en el nombre del servicio)
 mx.rutaluvianos.identidad
-├── bootstrap/                        ← arranque y cableado (NO es un adaptador)
-│   ├── AplicacionIdentidad.java
+├── AplicacionIdentidad.java          ← ARRANQUE (@SpringBootApplication): va en la RAÍZ
+├── bootstrap/                        ← cableado (NO es un adaptador)
 │   └── ConfiguracionDeCasosDeUso.java
 ├── domain/                           ← Java puro. Cero frameworks
 │   ├── modelo/                       Usuario · Sesion · CodigoAcceso        (agregados)
@@ -27,7 +27,7 @@ mx.rutaluvianos.identidad
 │   ├── estado/                       EstadoUsuario · NivelConfianza · TipoCodigo
 │   ├── politica/                     LimiteDeEnvios · LimiteDeIntentos · UmbralNivel
 │   ├── instantanea/                  EstadoDelUsuario   ← antes «DatosPersistidosUsuario»
-│   ├── error/                        16 excepciones de negocio
+│   ├── error/                        26 excepciones de negocio
 │   └── evento/                       UsuarioRegistrado · CorreoVerificado …
 ├── application/                      ← casos de uso: orquestan, no deciden reglas
 │   ├── port/salida/                  RepositorioUsuarios · Reloj · ServicioHash · Transaccion …
@@ -52,6 +52,9 @@ mx.rutaluvianos.identidad
         └── transaccion/              transacciones
 
 REGLAS DURAS (si una se incumple, la revisión se rechaza)
+- La clase de arranque (@SpringBootApplication) va en la RAÍZ del paquete, NUNCA en bootstrap/: Spring Boot
+  busca la configuración y arranca el component scan en su paquete; en un subpaquete deja de ver los
+  adaptadores y las pruebas @WebMvcTest fallan con «Unable to find a @SpringBootConfiguration» (decisión 190).
 - domain/ es Java puro: PROHIBIDO Spring, JPA, HTTP, SQL, @Autowired, @Entity, lombok.
 - application/ no conoce adapters ni frameworks. Depende solo de domain.
 - Los adaptadores implementan puertos (interfaces) que viven en application/port/salida/.

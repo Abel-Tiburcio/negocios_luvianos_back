@@ -3,8 +3,8 @@ package mx.rutaluvianos.identidad.application.dto;
 import java.time.Instant;
 import java.util.Optional;
 
-import mx.rutaluvianos.identidad.domain.EstadoUsuario;
-import mx.rutaluvianos.identidad.domain.SesionId;
+import mx.rutaluvianos.identidad.domain.estado.EstadoUsuario;
+import mx.rutaluvianos.identidad.domain.valor.SesionId;
 
 /**
  * Lo que devuelve {@code IniciarSesion} (docs/55 seccion 5, CU-04).

@@ -3,7 +3,7 @@ package mx.rutaluvianos.identidad.domain.evento;
 import java.time.Instant;
 import java.util.Objects;
 
-import mx.rutaluvianos.identidad.domain.UsuarioId;
+import mx.rutaluvianos.identidad.domain.valor.UsuarioId;
 
 /**
  * Se emitio al bloquear la cuenta: conserva motivo y fecha para auditoria y admin-bff lo

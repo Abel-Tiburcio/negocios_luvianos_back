@@ -46,7 +46,7 @@ Esto es lo que hay que tener claro: **no hay "una" arquitectura**, hay decisione
 |---|---|---|
 | **1. Sistema** | **Microservicios desde el día 1** (gateway, identidad, catálogo, pedidos…) | decisión 96 |
 | **2. Servicio** | **Hexagonal**: núcleo (`domain` + `application`) y adaptadores alrededor | decisión 97, `docs/40` |
-| **3. Dependencia** | **Regla de Clean**: solo hacia adentro; nada de Spring/JPA/HTTP en el núcleo | `scripts/check-arquitectura.sh` (6 reglas) |
+| **3. Dependencia** | **Regla de Clean**: solo hacia adentro; nada de Spring/JPA/HTTP en el núcleo | `scripts/check-arquitectura.sh` (**9 reglas**, modo `--estricto`) |
 | **4. Modelo** | **DDD táctico ligero**: agregado (`Usuario`) + objetos de valor (`Correo`, `Telefono`, `Dinero`) + eventos de dominio | `docs/50` |
 | **5. Empaquetado** | **Por capa dentro de un contexto delimitado** (un solo `identidad`) | este documento |
 
@@ -151,12 +151,12 @@ En una revisión honesta esto también se dice:
 | Bien | Evidencia |
 |---|---|
 | **Cero fugas reales de dependencia** | `grep` de `adapter.` en `domain/` y `application/`: **0 resultados** |
-| **Dominio sin frameworks** | 0 `@Entity`, 0 Spring, 0 JPA en `domain/` y `application/`; lo vigila `check-arquitectura.sh` (6 reglas) |
+| **Dominio sin frameworks** | 0 `@Entity`, 0 Spring, 0 JPA en `domain/` y `application/`; lo vigila `check-arquitectura.sh` (9 reglas) |
 | **Entidad separada del agregado** | `Usuario` (reglas) ≠ `UsuarioJpa` (columnas) — decisión 97, la correcta |
 | **Puertos estrechos** | 6 métodos en `RepositorioUsuarios`, no 30 (decisión 180) |
 | **Mapeo explícito** | `aFila`/`aDominio` a mano, no reflexión: el revisor ve cada campo |
 | **Transacciones en el borde** | `@Transactional` solo en el adaptador; el núcleo usa el puerto `Transaccion` |
-| **Errores de negocio en el dominio** | `domain/error/` con 16 excepciones; la traducción a HTTP vive en el borde |
+| **Errores de negocio en el dominio** | `domain/error/` con 26 excepciones; la traducción a HTTP vive en el borde |
 
 **La arquitectura está bien. El desorden está en cómo se agrupan los archivos dentro de un adaptador.**
 
@@ -167,8 +167,8 @@ En una revisión honesta esto también se dice:
 ```
 mx.rutaluvianos.identidad
 │
-├── bootstrap/                       ← arranque y cableado (no es un adaptador)
-│   ├── AplicacionIdentidad.java
+├── AplicacionIdentidad.java         ← ARRANQUE (@SpringBootApplication): va en la RAÍZ
+├── bootstrap/                       ← cableado (no es un adaptador)
 │   └── ConfiguracionDeCasosDeUso.java
 │
 ├── domain/                          ← NÚCLEO · reglas del negocio · Java puro
@@ -178,7 +178,7 @@ mx.rutaluvianos.identidad
 │   ├── estado/                      EstadoUsuario, NivelConfianza, TipoCodigo
 │   ├── politica/                    LimiteDeEnvios, LimiteDeIntentos, UmbralNivel
 │   ├── instantanea/                 EstadoDelUsuario   (antes DatosPersistidosUsuario)
-│   ├── error/                       16 excepciones de negocio
+│   ├── error/                       26 excepciones de negocio
 │   └── evento/                      UsuarioRegistrado, CorreoVerificado, …
 │
 ├── application/                     ← NÚCLEO · casos de uso · orquesta, no decide reglas
@@ -218,6 +218,10 @@ mx.rutaluvianos.identidad
 | `application` | `domain` | `adapter`, Spring, JPA |
 | `adapter` | `application`, `domain` | otro adaptador que no sea de su mismo tipo |
 | `bootstrap` | todo | – |
+
+> **Ojo (decisión 190):** `AplicacionIdentidad` **no** va en `bootstrap/`. Spring Boot busca la configuración y
+> arranca el *component scan* en el paquete de la clase `@SpringBootApplication`; si se mueve a un subpaquete deja
+> de ver los adaptadores y las pruebas `@WebMvcTest` fallan. La clase de arranque se queda en la **raíz**.
 
 Y una regla de nombres, que es la que faltaba:
 
@@ -271,4 +275,4 @@ sonda `curl` que en 6d). Un refactor que cambia una prueba para que pase **no es
 | Martin, *The Clean Architecture*, 2012 — `blog.cleancoder.com` | **Regla de dependencia**; unifica hexagonal + onion + DCI + BCE |
 | Drotbohm, *Architecturally evident code with jMolecules*, 2021 | Que la arquitectura se **vea** en el código, no solo en la cabeza del equipo |
 | Spring Modulith, *Fundamentals* | Verificación estructural de módulos en Spring Boot |
-| `AGENTS.md` + `scripts/check-arquitectura.sh` de este repo | Las 6 reglas que hoy se verifican en cada ejecución |
+| `AGENTS.md` + `scripts/check-arquitectura.sh` de este repo | Las **9** reglas que hoy se verifican en cada ejecución |

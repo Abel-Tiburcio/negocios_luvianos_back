@@ -1,13 +1,14 @@
 package mx.rutaluvianos.identidad.application.caso;
 
+import mx.rutaluvianos.identidad.application.soporte.HuellaDeToken;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.Optional;
 
 import mx.rutaluvianos.identidad.application.dto.ResultadoCierre;
-import mx.rutaluvianos.identidad.application.port.Reloj;
-import mx.rutaluvianos.identidad.application.port.RepositorioSesiones;
-import mx.rutaluvianos.identidad.domain.Sesion;
+import mx.rutaluvianos.identidad.application.port.salida.Reloj;
+import mx.rutaluvianos.identidad.application.port.salida.RepositorioSesiones;
+import mx.rutaluvianos.identidad.domain.modelo.Sesion;
 import mx.rutaluvianos.identidad.domain.error.SesionRevocada;
 
 /**
@@ -17,7 +18,7 @@ import mx.rutaluvianos.identidad.domain.error.SesionRevocada;
  * salida es la misma que un cierre real. Asi la pantalla no sirve para averiguar si un token era
  * valido. Un token <strong>vencido</strong> si se avisa ({@code SesionVencida}): la sesion existe y
  * la persona debe volver a entrar. No cierra las demas sesiones de la persona: eso es
- * {@link mx.rutaluvianos.identidad.application.port.RepositorioSesiones#revocarTodasDe} y lo usara
+ * {@link mx.rutaluvianos.identidad.application.port.salida.RepositorioSesiones#revocarTodasDe} y lo usara
  * el cambio de contrasena.</p>
  */
 public final class CerrarSesion {

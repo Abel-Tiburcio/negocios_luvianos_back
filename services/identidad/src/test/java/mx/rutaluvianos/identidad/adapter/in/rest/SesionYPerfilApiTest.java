@@ -49,11 +49,11 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-import mx.rutaluvianos.identidad.adapter.AplicacionIdentidad;
+import mx.rutaluvianos.identidad.AplicacionIdentidad;
 import mx.rutaluvianos.identidad.adapter.in.rest.dto.PerfilRespuesta;
 import mx.rutaluvianos.identidad.adapter.in.rest.dto.SesionRespuesta;
 import mx.rutaluvianos.identidad.adapter.in.rest.dto.SolicitudDeInicio;
-import mx.rutaluvianos.identidad.domain.EstadoUsuario;
+import mx.rutaluvianos.identidad.domain.estado.EstadoUsuario;
 import mx.rutaluvianos.identidad.domain.error.CredencialesInvalidas;
 
 /**

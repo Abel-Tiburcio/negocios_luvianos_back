@@ -7,7 +7,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import mx.rutaluvianos.identidad.application.port.Transaccion;
+import mx.rutaluvianos.identidad.application.port.salida.Transaccion;
 
 /**
  * Implementacion del puerto {@link Transaccion} con Spring (decision 167, docs/56 seccion 11).

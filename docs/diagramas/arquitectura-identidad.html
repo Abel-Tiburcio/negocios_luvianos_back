@@ -147,11 +147,11 @@
     <div class="panel-head">
       <span class="pnum">2</span>
       <div>
-        <h2>Estado actual: la arquitectura es correcta, el empaquetado no</h2>
+        <h2>Estado ANTES de la migración (ya corregido): la arquitectura era correcta, el empaquetado no</h2>
         <p>El hexágono está bien dibujado en las dependencias. El desorden está dentro de un solo adaptador y en dos fugas del dominio.</p>
       </div>
     </div>
-    <svg viewBox="0 0 1180 850" width="100%" height="850" role="img" aria-label="Estado actual: la arquitectura es correcta, el empaquetado no">
+    <svg viewBox="0 0 1180 850" width="100%" height="850" role="img" aria-label="Estado ANTES de la migración (ya corregido): la arquitectura era correcta, el empaquetado no">
       <defs>
         <pattern id="grid2" width="40" height="40" patternUnits="userSpaceOnUse">
           <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width="0.5"/>
@@ -168,7 +168,7 @@
       </defs>
       <rect width="1180" height="850" fill="url(#grid2)"/>
       <text x="20" y="28" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#e2e8f0" text-anchor="start" font-weight="bold">ESTADO ACTUAL de services/identidad  ·  179 archivos · 17,801 líneas</text>
-<text x="20" y="46" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#94a3b8" text-anchor="start" font-weight="normal">lo verde/cian es el núcleo; lo azul entra; lo violeta sale. En rojo, lo que hay que arreglar.</text>
+<text x="20" y="46" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#94a3b8" text-anchor="start" font-weight="normal">lo verde/cian es el núcleo; lo azul entra; lo violeta sale. En rojo, lo que se arregló el 06-12-2026 (ver panel 3).</text>
 <rect x="20" y="90" width="200" height="150" rx="6" fill="#0f172a" opacity="1.0"/><rect x="20" y="90" width="200" height="150" rx="6" fill="rgba(8, 51, 68, 0.35)" stroke="#38bdf8" stroke-width="1.5"/>
 <text x="34" y="110" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#38bdf8" text-anchor="start" font-weight="bold">adapter/in/rest</text>
 <text x="34" y="126" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#94a3b8" text-anchor="start" font-weight="normal">11 archivos · 858 líneas</text>
@@ -285,8 +285,8 @@
       <text x="20" y="28" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#e2e8f0" text-anchor="start" font-weight="bold">ESTRUCTURA OBJETIVO</text>
 <text x="20" y="46" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#94a3b8" text-anchor="start" font-weight="normal">misma arquitectura · paquetes que dicen qué es cada cosa · reglas vigiladas</text>
 <text x="20" y="70" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#34d399" text-anchor="start" font-weight="bold">mx.rutaluvianos.identidad</text>
-<text x="38" y="89" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#94a3b8" text-anchor="start" font-weight="bold">├── bootstrap/</text>
-<text x="56" y="108" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   ├── AplicacionIdentidad.java</text>
+<text x="38" y="89" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#94a3b8" text-anchor="start" font-weight="bold">├── AplicacionIdentidad.java   ← arranque en la RAÍZ (Spring escanea desde aquí)</text>
+<text x="38" y="108" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#94a3b8" text-anchor="start" font-weight="bold">├── bootstrap/                ← cableado</text>
 <text x="56" y="127" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   └── ConfiguracionDeCasosDeUso.java</text>
 <text x="38" y="146" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#10b981" text-anchor="start" font-weight="bold">├── domain/  ← Java puro, cero frameworks</text>
 <text x="56" y="165" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   ├── modelo/       Usuario, Sesion, CodigoAcceso</text>
@@ -294,7 +294,7 @@
 <text x="56" y="203" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   ├── estado/       EstadoUsuario, NivelConfianza, TipoCodigo</text>
 <text x="56" y="222" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   ├── politica/     LimiteDeEnvios, LimiteDeIntentos, UmbralNivel</text>
 <text x="56" y="241" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   ├── instantanea/  EstadoDelUsuario  ← antes «DatosPersistidosUsuario»</text>
-<text x="56" y="260" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   ├── error/        16 excepciones de negocio</text>
+<text x="56" y="260" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   ├── error/        26 excepciones de negocio</text>
 <text x="56" y="279" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   └── evento/       UsuarioRegistrado, CorreoVerificado…</text>
 <text x="38" y="298" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#22d3ee" text-anchor="start" font-weight="bold">├── application/  ← casos de uso, orquesta</text>
 <text x="56" y="317" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#e2e8f0" text-anchor="start" font-weight="normal">│   ├── port/salida/  RepositorioUsuarios, Reloj, ServicioHash…</text>
@@ -335,8 +335,8 @@
 <text x="870" y="296" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">→ MapeadorUsuario</text>
 <text x="716" y="310" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#a78bfa" text-anchor="start" font-weight="normal">adaptador de puerto</text>
 <text x="870" y="310" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#e2e8f0" text-anchor="start" font-weight="normal">→ RepositorioUsuariosJpa</text>
-<text x="716" y="350" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#94a3b8" text-anchor="start" font-weight="normal">VERIFICACIÓN: check-arquitectura.sh (6 reglas) + reglas de nombres +</text>
-<text x="716" y="364" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#94a3b8" text-anchor="start" font-weight="normal">405 pruebas verdes sin tocarlas en cada paso de la migración.</text>
+<text x="716" y="350" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#94a3b8" text-anchor="start" font-weight="normal">VERIFICACIÓN: check-arquitectura.sh --estricto → 9 reglas + 405 pruebas</text>
+<text x="716" y="364" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#94a3b8" text-anchor="start" font-weight="normal">Migración hecha el 06-12-2026: 405 pruebas intactas, 0 saltadas.</text>
     </svg>
   </section>
 

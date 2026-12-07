@@ -4,7 +4,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-import mx.rutaluvianos.identidad.application.dto.Enmascarador;
+import mx.rutaluvianos.identidad.application.soporte.Enmascarador;
 
 /**
  * Cuerpo de {@code POST /v1/sesiones} (docs/59 seccion 3.5).

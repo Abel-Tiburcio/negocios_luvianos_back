@@ -236,7 +236,7 @@ desincronizados. Está en la lista de deudas (decisión 145).
 |---|---|---|
 | **1 · Sistema** | Microservicios desde el día 1: gateway, identidad, catálogo, pedidos, envíos, pagos, notificaciones, admin | ✅ correcto para el objetivo (decisión 96) |
 | **2 · Servicio** | Hexagonal: núcleo (`domain` + `application`) y adaptadores alrededor | ✅ correcto |
-| **3 · Dependencia** | Solo hacia adentro; 6 reglas verificadas por script | ✅ **verificado, no supuesto** |
+| **3 · Dependencia** | Solo hacia adentro; **9 reglas** verificadas por script (modo `--estricto`) | ✅ **verificado, no supuesto** |
 | **4 · Modelo** | DDD táctico ligero: `Usuario` como agregado, objetos de valor, eventos | ✅ correcto |
 | **5 · Empaquetado** | Por capa… pero `persistencia` mezcla cuatro roles y hay dos fugas | ❌ **aquí está el problema** |
 
@@ -329,8 +329,8 @@ existen en la cabeza del que lo escribió, no en el código.
 
 ```
 mx.rutaluvianos.identidad
-├── bootstrap/                        ← arranque y cableado (NO es un adaptador)
-│   ├── AplicacionIdentidad.java
+├── AplicacionIdentidad.java          ← ARRANQUE (@SpringBootApplication): va en la RAÍZ
+├── bootstrap/                        ← cableado (NO es un adaptador)
 │   └── ConfiguracionDeCasosDeUso.java
 ├── domain/                           ← Java puro. Cero frameworks
 │   ├── modelo/                       Usuario · Sesion · CodigoAcceso        (agregados)
@@ -338,7 +338,7 @@ mx.rutaluvianos.identidad
 │   ├── estado/                       EstadoUsuario · NivelConfianza · TipoCodigo
 │   ├── politica/                     LimiteDeEnvios · LimiteDeIntentos · UmbralNivel
 │   ├── instantanea/                  EstadoDelUsuario   ← antes «DatosPersistidosUsuario»
-│   ├── error/                        16 excepciones de negocio
+│   ├── error/                        26 excepciones de negocio
 │   └── evento/                       UsuarioRegistrado · CorreoVerificado …
 ├── application/                      ← casos de uso: orquestan, no deciden reglas
 │   ├── port/salida/                  RepositorioUsuarios · Reloj · ServicioHash · Transaccion …
@@ -373,6 +373,9 @@ mx.rutaluvianos.identidad
 | `application` | `domain` | `adapter`, Spring, JPA |
 | `adapter` | `application`, `domain` | otro adaptador ajeno |
 | `bootstrap` | todo | — |
+
+> `AplicacionIdentidad` se queda en la **raíz del paquete** (no en `bootstrap/`): Spring Boot arranca el
+> *component scan* desde su paquete y, si se mueve a un subpaquete, deja de ver los adaptadores (decisión 190).
 
 ### 16.2 Nombres (la que faltaba)
 
@@ -649,7 +652,7 @@ grep -rl "adapter\." domain/ application/
 grep -rn "@Entity\|org.springframework\|jakarta.persistence" domain/ application/
 
 # 4) Los verificadores del proyecto
-./scripts/check-arquitectura.sh      # 6 reglas
+./scripts/check-arquitectura.sh --estricto   # 9 reglas
 ./scripts/check-java21.sh            # 5 reglas
 ./scripts/test-todo.sh               # 405 pruebas
 ```

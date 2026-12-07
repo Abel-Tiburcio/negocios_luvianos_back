@@ -1,6 +1,7 @@
 package mx.rutaluvianos.identidad.application.dto;
 
-import mx.rutaluvianos.identidad.domain.TipoCodigo;
+import mx.rutaluvianos.identidad.application.soporte.Enmascarador;
+import mx.rutaluvianos.identidad.domain.estado.TipoCodigo;
 
 /**
  * Lo que llega cuando la persona pide un codigo nuevo (docs/54 seccion 6.9.2).

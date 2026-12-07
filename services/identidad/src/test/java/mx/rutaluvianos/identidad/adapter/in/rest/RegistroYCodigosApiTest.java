@@ -36,11 +36,11 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-import mx.rutaluvianos.identidad.adapter.AplicacionIdentidad;
-import mx.rutaluvianos.identidad.application.port.RepositorioUsuarios;
-import mx.rutaluvianos.identidad.application.port.ServicioHash;
-import mx.rutaluvianos.identidad.domain.Correo;
-import mx.rutaluvianos.identidad.domain.Usuario;
+import mx.rutaluvianos.identidad.AplicacionIdentidad;
+import mx.rutaluvianos.identidad.application.port.salida.RepositorioUsuarios;
+import mx.rutaluvianos.identidad.application.port.salida.ServicioHash;
+import mx.rutaluvianos.identidad.domain.valor.Correo;
+import mx.rutaluvianos.identidad.domain.modelo.Usuario;
 
 /**
  * Contrato de los dos primeros endpoints reales (entrega 6b, docs/59 §3.1, §3.2 y §6).

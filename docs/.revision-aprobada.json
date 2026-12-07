@@ -1,8 +1,8 @@
 {
-  "veredicto": "APROBADO — 6d-bis: rutas publicas ignoran el Bearer viejo (el login ya no se bloquea); 405 pruebas (238+72+95), mutacion tumba exactamente 2",
-  "fecha": "2026-12-06T23:43:08Z",
-  "commit": "c60a240",
-  "huella_codigo": "94ad6ca4aad329815c82c05d71c65ca58ae804aeda9d2cc9b61894767ec8e65a",
-  "archivos_revisados": 219,
+  "veredicto": "APROBADO (revisor) — migracion de arquitectura en 6 pasos: 157 archivos, 88 git mv, 405 pruebas intactas (379 @Test antes y despues), 9/9 reglas en estricto, sonda HTTP identica; correcciones documentales aplicadas y verificadas (26 excepciones, 9 reglas)",
+  "fecha": "2026-12-07T01:49:41Z",
+  "commit": "567bef6",
+  "huella_codigo": "b3b5224e386eb62e3a8a081784ff08fec9643e188d557e9963235cbf69388ff6",
+  "archivos_revisados": 247,
   "alcance": "services/"
 }

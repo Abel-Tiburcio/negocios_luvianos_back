@@ -4,10 +4,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
-import mx.rutaluvianos.identidad.application.dto.Enmascarador;
-import mx.rutaluvianos.identidad.application.port.EnviadorCodigo;
-import mx.rutaluvianos.identidad.domain.Correo;
-import mx.rutaluvianos.identidad.domain.Telefono;
+import mx.rutaluvianos.identidad.application.soporte.Enmascarador;
+import mx.rutaluvianos.identidad.application.port.salida.EnviadorCodigo;
+import mx.rutaluvianos.identidad.domain.valor.Correo;
+import mx.rutaluvianos.identidad.domain.valor.Telefono;
 
 /**
  * Enviador de desarrollo (docs/57 §2): todavía no hay proveedor de correo contratado, así que

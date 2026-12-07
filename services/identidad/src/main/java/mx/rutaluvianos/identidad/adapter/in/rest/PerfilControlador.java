@@ -9,8 +9,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import mx.rutaluvianos.identidad.adapter.in.rest.dto.PerfilRespuesta;
 import mx.rutaluvianos.identidad.adapter.in.rest.seguridad.FiltroDeToken;
 import mx.rutaluvianos.identidad.application.dto.Perfil;
-import mx.rutaluvianos.identidad.application.port.ConsultarPerfil;
-import mx.rutaluvianos.identidad.domain.UsuarioId;
+import mx.rutaluvianos.identidad.application.port.salida.ConsultarPerfil;
+import mx.rutaluvianos.identidad.domain.valor.UsuarioId;
 import mx.rutaluvianos.identidad.domain.error.SesionInvalida;
 
 /**
