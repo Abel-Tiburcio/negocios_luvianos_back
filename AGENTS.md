@@ -99,6 +99,55 @@ Un **hook** (`~/.hermes/agent-hooks/candado-commit.py`, evento `pre_tool_call` s
 - Si aparece "variante" en un documento antiguo, se corrige al tocarlo y se anota en
   `docs/99-registro-de-revisiones.md`.
 
+## Java 21 obligatorio (decisión 181)
+
+El proyecto usa **Java 21**: se prohíbe escribir Java 8 cuando el lenguaje ya tiene una forma mejor.
+**El incumplimiento rechaza la revisión.**
+
+- **Prohibido concatenar cadenas**: `"… %s".formatted(x)`. En `log.*`, placeholders `{}`. Consultas SQL/JPQL
+  siempre en **text block** (`"""`).
+- `switch` con **flechas** y **patrones**; exhaustivo y **sin `default`** sobre `sealed`.
+- `instanceof` con patrón (nunca castear después).
+- `getFirst()`/`getLast()` en vez de `.get(0)`/`.get(size()-1)`; `.toList()` en vez de `Collectors.toList()`;
+  `orElseThrow` en vez de `Optional.get()`.
+- `record` para datos, `sealed` para jerarquías cerradas, `var` solo cuando el tipo está a la vista.
+- Verificador: `./scripts/check-java21.sh`. Reglas y ejemplos: `docs/65`.
+
+## Estructura y nombres de paquetes (decisión 187)
+
+- `domain/`: `modelo/` · `valor/` · `estado/` · `politica/` · `instantanea/` · `error/` · `evento/`.
+- `application/`: `port/salida/` (y `port/entrada/` cuando haya segunda puerta) · `caso/` · `dto/` · `soporte/`.
+- `adapter/out/persistencia/`: `entidad/` · `mapeo/` · `repositorio/` · `soporte/`.
+- Arranque `Aplicacion*.java` en la **raíz** del paquete (Spring escanea desde ahí); cableado en `bootstrap/`
+  — decisión 190.
+
+| Tipo | Nombre | Ejemplo |
+|---|---|---|
+| Agregado / objeto de valor | nombre del negocio | `Usuario`, `Correo` |
+| Entidad JPA (la fila) | **`…Fila`** | `UsuarioFila` |
+| Mapeador | `Mapeador…` | `MapeadorUsuario` |
+| Adaptador de un puerto | `…Jpa`, `…Argon2id` | `RepositorioUsuariosJpa` |
+
+**Nunca** dos roles con el mismo sufijo; **nunca** el nombre de una tabla o columna dentro de `domain/`.
+
+## Auditoría de arquitectura obligatoria (decisión 189)
+
+**Toda entrega termina con la tabla de `docs/auditoria-arquitectura.md` actualizada**, con la salida real de los
+10 comandos. Sin esa tabla, la entrega está **incompleta** y no se revisa.
+
+- Prohibido «se me pasó», «lo di por hecho», «debería estar bien», «creo que sí». Lo no comprobado se escribe
+  **«NO VERIFICADO»** y por qué.
+- Si se mueve o renombra un archivo, **volver a correr los puntos 3 a 7**: compila igual, pero la clase puede
+  quedar en el paquete equivocado.
+- Verificador: `./scripts/check-arquitectura.sh --estricto` (9 reglas, bloqueante en `test-todo.sh`).
+
+## Explicar lo que no es obvio (skill `explicar-codigo`)
+
+Cuando el dueño diga **«explícame»**, «no entiendo» o «qué es esto» — y **también cuando se escriba algo que no se
+lee solo** (regex, anotación, *stream*, `CAST` de SQL, truco de JPA) — se explica **en el código**: `archivo:línea`,
+desarme pieza por pieza, un caso que sí y uno que no **verificados**, por qué así y qué rompería.
+Formato y plantilla: skill compartida `explicar-codigo` (`~/.hermes/skills/software-development/`).
+
 ## Contexto
 
 Plataforma de pedidos y entregas locales: negocios publican productos, clientes piden a
