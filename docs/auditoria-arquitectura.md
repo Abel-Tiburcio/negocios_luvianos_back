@@ -5,7 +5,7 @@
 >
 > Una ✅ sin la salida del comando no cuenta. Una ❌ sin plan concreto no se acepta.
 
-**Fecha:** 06-12-2026 (tras la migración) · **Commit:** pendiente de sello · **Quien audita:** el coordinador
+**Fecha:** 06-12-2026 (entrega **7b-1**: JWT + Spring Security) · **Commit:** pendiente de sello · **Quien audita:** el coordinador
 
 ---
 
@@ -13,8 +13,8 @@
 
 | # | Regla | Comando | Salida real (resumen) | ✅/❌ | Si ❌: qué falta y en qué paso |
 |---|---|---|---|---|---|
-| 1 | Árbol real | `find . -type d \| sort` | `bootstrap/` · `domain/{modelo,valor,estado,politica,instantanea,error,evento}` · `application/{port/salida,caso,dto,soporte}` · `adapter/in/rest{dto,seguridad}` · `adapter/out/persistencia/{entidad,mapeo,repositorio,soporte}` + 7 adaptadores | ✅ | — |
-| 2 | Tamaño por paquete | `find … \| wc -l` + `cat … \| wc -l` | `domain`: 51 / 2,702 · `application`: 33 / 1,537 · `persistencia`: 13 / 1,815 repartidos en 4 carpetas de **4+4+4+1** | ✅ | — |
+| 1 | Árbol real | `find . -type d \| sort` | `bootstrap/` · `domain/{modelo,valor,estado,politica,instantanea,error,evento}` · `application/{port/entrada,port/salida,caso,dto,soporte}` · `adapter/in/rest{dto,seguridad}` · `adapter/out/persistencia/{entidad,mapeo,repositorio,soporte}` + `adapter/out/seguridad` y 6 adaptadores más | ✅ | — |
+| 2 | Tamaño por paquete | `find … \| wc -l` + `cat … \| wc -l` | **138 fuentes / 8 592 líneas**. `domain`: 51 / 2 742 · `application`: 36 / 1 701 · `adapter/in/rest`: 25 / 1 574 · `persistencia`: 13 / 1 815 · `adapter/out/seguridad`: 4 / 378 · `bootstrap`: 2 / 174 | ✅ | — |
 | 3 | Cero imports del borde en el núcleo | `grep -rl "adapter\." domain/ application/` | **vacío** | ✅ | — |
 | 4 | Cero frameworks en el núcleo | `grep -rn "@Entity\|org.springframework\|jakarta.persistence\|java.sql\|@Autowired" domain/ application/` | **vacío** | ✅ | — |
 | 5 | Transacciones solo en el borde | `grep -rn "@Transactional" application/ domain/` | **vacío** | ✅ | — |
@@ -22,7 +22,13 @@
 | 7 | Vocabulario limpio en el dominio | `grep -rni "tabla\|columna\|persistid\|\bRow\b" domain/` | **vacío** | ✅ | — |
 | 8 | Java 21 | `./scripts/check-java21.sh` | **exit 0** · 0 violaciones · 0 avisos | ✅ | — |
 | 9 | Arquitectura | `./scripts/check-arquitectura.sh --estricto` | **exit 0** · **10/10 reglas** (incluye nombres y vocabulario) | ✅ | — |
-| 10 | Pruebas | `./scripts/test-todo.sh` | **exit 0** · 238 núcleo + 72 persistencia + 95 API = **406**, 0 saltadas | ✅ | — |
+| 10 | Pruebas | `./scripts/test-todo.sh` | **exit 0** · 238 núcleo + 72 persistencia + 111 API = **421**, 0 saltadas | ✅ | — |
+
+> **Lo que movió 7b-1:** `FiltroDeToken` ya no existe (lo sustituye el resource server),
+> `GeneradorToken` se partió en dos puertos (`GeneradorDeRefresco` + `EmisorDeTokens`) y
+> `Sesion.abrir` acepta la vigencia del refresco ya resuelta por el borde (`docs/70` §2). El núcleo
+> sigue con **cero** imports de Spring: la cadena vive en `adapter/in/rest/seguridad` y el JWT se
+> firma en `adapter/out/seguridad`.
 
 ---
 
