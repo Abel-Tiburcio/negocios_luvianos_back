@@ -460,6 +460,57 @@ REGLAS DE PROCESO
   inventes el código que falta.
 - No inventes datos: lo que no esté verificado se marca «sin confirmar».
 
+CUMPLIMIENTO OBLIGATORIO DE LA ARQUITECTURA
+Esto NO puede quedar en «se me pasó» ni en «lo di por hecho». La arquitectura se demuestra con
+comandos, no con afirmaciones.
+
+A) AL EMPEZAR (antes de tocar un archivo) corre estos comandos y pega su salida en tu primer mensaje:
+   1. find . -type d | sort                          (la forma real del árbol)
+   2. grep -rl "adapter\." domain/ application/      (debe estar VACÍO)
+   3. grep -rn "@Entity\|org.springframework\|jakarta.persistence\|java.sql\|@Autowired" domain/ application/
+   4. grep -rn "@Transactional" application/ domain/  (debe estar VACÍO)
+   5. ./scripts/check-arquitectura.sh                (si no existe, lo creas en el entregable 3)
+
+B) AL TERMINAR (antes de decir que acabaste) corre los 10 y pega la salida TAL CUAL:
+
+   #  Regla                                  Comando                                                     Esperado
+   1  árbol real                             find . -type d | sort                                       coincide con la estructura pedida
+   2  tamaño por paquete                     (archivos y líneas de domain, application y el adaptador)   con cifras, no impresiones
+   3  cero imports del borde en el núcleo    grep -rl "adapter\." domain/ application/                   vacío
+   4  cero frameworks en el núcleo           grep -rn "@Entity\|org.springframework\|jakarta.persistence\|java.sql" domain/ application/   vacío
+   5  transacciones solo en el borde         grep -rn "@Transactional" application/ domain/               vacío
+   6  entidades con nombre de fila           grep -rln "@Entity" adapter/                                 todas terminan en …Fila
+   7  vocabulario limpio en el dominio       grep -rni "tabla\|columna\|persistid\|\bRow\b" domain/   vacío
+   8  Java 21                                ./scripts/check-java21.sh                                   exit 0
+   9  arquitectura                           ./scripts/check-arquitectura.sh                             exit 0
+  10  pruebas                               ./scripts/test-todo.sh                                      mismo número que antes, 0 saltadas
+
+C) TABLA DE CUMPLIMIENTO (obligatoria al final de CADA entrega; va en tu mensaje final y se guarda en
+   docs/auditoria-arquitectura.md):
+
+   | # | Regla | Comando | Salida (resumen real) | ✅/❌ | Si ❌: qué falta y en qué paso se arregla |
+   |---|-------|---------|-----------------------|-------|------------------------------------------|
+   | 1 | …     | …       | …                     | ✅    | —                                        |
+
+   Reglas de la tabla:
+   - Si una fila falta, la entrega está INCOMPLETA: no se revisa.
+   - Una ✅ sin la salida real del comando no cuenta como ✅.
+   - Una ❌ sin plan concreto (qué archivo, qué paso) no se acepta.
+   - Si una regla no aplica al proyecto, se deja la fila y se explica por qué (no se borra).
+
+D) REGLAS ANTI-OLVIDO (prohibiciones explícitas)
+   - PROHIBIDO decir «se me pasó», «lo doy por hecho», «debería estar bien» o «creo que sí».
+     Si no corriste el comando, escribes «NO VERIFICADO» y por qué. Nada más.
+   - PROHIBIDO afirmar que una regla se cumple sin pegar la salida que lo demuestra.
+   - Cada vez que muevas o renombres un archivo, vuelve a correr los puntos 3 a 7 antes de terminar:
+     mover una clase puede romper una regla sin que nada deje de compilar.
+   - Si al terminar queda alguna ❌, la entrega se declara INCOMPLETA (no «terminada con detalles»).
+   - La arquitectura manda sobre la prisa: si no hay tiempo, se entrega menos funcionalidad,
+     nunca menos cumplimiento.
+   - Al empezar una sesión nueva, lo PRIMERO es leer docs/67 y docs/68 y correr el bloque A. Si no lo
+     haces, no estás autorizado a escribir código.
+
+
 ENTREGABLES (en este orden)
 1. DIAGNÓSTICO del estado actual del proyecto: árbol real, número de archivos y líneas por paquete,
    y una lista de defectos con archivo:línea (paquete mezclado, sufijos repetidos, fugas de
@@ -502,22 +553,32 @@ EMPIEZA ASÍ
 | **Entregables numerados** | Obliga a un orden: diagnóstico → propuesta → verificadores → migración → resumen. Sin orden, el agente mueve archivos antes de entender |
 | **"Provoca la violación para demostrar que falla"** | Un verificador que nunca falla no vigila. Ya pasó: una regla que no mordía dejaba la suite verde |
 | **Criterios de aceptación medibles** | "Que quede bien" no se puede revisar. "0 imports de adapter, mismo número de pruebas, misma sonda HTTP" sí |
+| **Cumplimiento obligatorio (A/B/C/D)** | Es el bloque que hace que la arquitectura **no dependa de la memoria del agente**. Sin comandos y sin tabla, "revisar la arquitectura" es una intención |
+| **Tabla de cumplimiento** | Obliga a pegar la salida real de cada regla. Una palomita sin comando no cuenta: así no se puede decir "lo di por hecho" |
+| **"Prohibido decir *se me pasó*"** | Nombra la excusa exacta y la prohíbe. Si no se verificó, se escribe «NO VERIFICADO» — que es información; una excusa no lo es |
+| **"Re-corre 3–7 después de mover un archivo"** | El caso que de verdad falla: el código compila, pero la clase quedó en el paquete equivocado |
+| **`docs/auditoria-arquitectura.md`** | La tabla queda escrita en el repo: la siguiente sesión ve la última auditoría sin preguntar |
+| **"Si no hay tiempo, menos funcionalidad, nunca menos cumplimiento"** | Convierte la arquitectura en condición de entrega, no en un adorno para el final |
 | **"Espera mi visto bueno antes de mover"** | Convierte al agente en arquitecto primero y albañil después. Sin esto, mueve 130 archivos y luego justifica |
 
 ## 20. Cómo saber si lo cumplió (checklist para revisar su trabajo)
 
+**Antes de mirar nada más: pídele su tabla de cumplimiento.** Si no la trae, o trae palomitas sin la salida
+del comando, la entrega está incompleta y no se revisa.
+
 | # | Comprobación | Comando |
 |---|---|---|
-| 1 | Cero imports del borde en el núcleo | `grep -rl "adapter\." domain/ application/` → vacío |
-| 2 | Cero frameworks en el dominio | `grep -rn "@Entity\|org.springframework\|jakarta.persistence" domain/` → vacío |
-| 3 | El verificador muerde | provoca tú una violación: debe devolver **exit 1** |
-| 4 | Nombres | `grep -rn "@Entity" adapter/` → todas terminan en `Fila` |
-| 5 | Vocabulario | `grep -rni "tabla\|columna\|persistid" domain/` → vacío |
-| 6 | Pruebas | el **mismo número** antes y después, **0 saltadas** |
-| 7 | Comportamiento | la misma sonda HTTP con los mismos códigos |
-| 8 | Secretos | `git grep -i "password\|secret\|api_key"` → nada real |
-| 9 | El árbol | `find . -type d \| sort` coincide con la estructura pedida |
-| 10 | El informe | trae diagnóstico con `archivo:línea`, no impresiones |
+| 1 | **Trae la tabla de cumplimiento con salidas reales** | (pedirla; si falta, se devuelve) |
+| 2 | Cero imports del borde en el núcleo | `grep -rl "adapter\." domain/ application/` → vacío |
+| 3 | Cero frameworks en el dominio | `grep -rn "@Entity\|org.springframework\|jakarta.persistence" domain/` → vacío |
+| 4 | El verificador muerde | provoca tú una violación: debe devolver **exit 1** |
+| 5 | Nombres | `grep -rn "@Entity" adapter/` → todas terminan en `Fila` |
+| 6 | Vocabulario | `grep -rni "tabla\|columna\|persistid" domain/` → vacío |
+| 7 | Pruebas | el **mismo número** antes y después, **0 saltadas** |
+| 8 | Comportamiento | la misma sonda HTTP con los mismos códigos |
+| 9 | Secretos | `git grep -i "password\|secret\|api_key"` → nada real |
+| 10 | El árbol | `find . -type d \| sort` coincide con la estructura pedida |
+| 11 | El informe | trae diagnóstico con `archivo:línea`, no impresiones |
 
 ## 21. Variante para la app Flutter (si el otro proyecto es la app)
 
@@ -555,6 +616,15 @@ Reglas duras:
 - Los errores del servidor se muestran por su código (CORREO_YA_REGISTRADO), no por el texto.
 - Toda pantalla tiene sus 4 estados: cargando, vacío, error y datos.
 - Imágenes: se suben ya reducidas (máx 1600 px, WebP) y sin EXIF.
+
+CUMPLIMIENTO OBLIGATORIO (no se puede quedar en «se me pasó»)
+- Al empezar: `find lib -type d | sort`, `grep -rl "package:flutter" lib/dominio/` (vacío),
+  `grep -rln "http\|dio" lib/dominio/` (vacío).
+- Al terminar, tabla con salida real de: dominio sin Flutter, dominio sin red, la UI no hace aritmética de
+  dinero, token en almacenamiento seguro, nada de credenciales en logs, 4 estados por pantalla, imágenes
+  reducidas sin EXIF, `flutter analyze` en 0 y `flutter test` con el mismo número de pruebas.
+- Prohibido «se me pasó» / «debería estar bien»: si no se corrió, se escribe «NO VERIFICADO».
+- Si mueves un archivo entre capas, vuelve a correr las dos primeras comprobaciones.
 ```
 
 ---

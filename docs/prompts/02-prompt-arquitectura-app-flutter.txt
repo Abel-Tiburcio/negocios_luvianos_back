@@ -29,3 +29,31 @@ Reglas duras:
 - Los errores del servidor se muestran por su código (CORREO_YA_REGISTRADO), no por el texto.
 - Toda pantalla tiene sus 4 estados: cargando, vacío, error y datos.
 - Imágenes: se suben ya reducidas (máx 1600 px, WebP) y sin EXIF.
+
+CUMPLIMIENTO OBLIGATORIO DE LA ARQUITECTURA (no puede quedar en «se me pasó»)
+Antes de escribir y antes de terminar, corre estos comandos y PEGA la salida. Sin ella, la entrega no
+cuenta.
+
+A) AL EMPEZAR
+   find lib -type d | sort
+   grep -rl "package:flutter" lib/dominio/            (debe estar VACÍO)
+   grep -rln "http\|dio" lib/dominio/                 (debe estar VACÍO)
+
+B) AL TERMINAR (tabla obligatoria al final de la entrega)
+   | # | Regla | Comando | Salida real | ✅/❌ | Si ❌: qué falta |
+   |---|-------|---------|-------------|-------|------------------|
+   | 1 | dominio sin Flutter | grep -rl "package:flutter" lib/dominio/ | vacío | | |
+   | 2 | dominio sin red       | grep -rln "http\|dio" lib/dominio/ | vacío | | |
+   | 3 | la UI no calcula precios ni totales | grep -rn "total\|precio" lib/ui/ (solo lectura de datos ya calculados) | sin aritmética de dinero | | |
+   | 4 | token en almacenamiento seguro | grep -rn "SharedPreferences" lib/ | no se usa para el token | | |
+   | 5 | token y contraseña nunca en logs | grep -rn "print(\|debugPrint(" lib/ | nada de credenciales | | |
+   | 6 | 4 estados por pantalla | revisar cada pantalla: cargando, vacío, error, datos | completo | | |
+   | 7 | imágenes reducidas y sin EXIF | revisar el flujo de subida | 1600 px, WebP, sin GPS | | |
+   | 8 | analyzer limpio | flutter analyze | 0 issues | | |
+   | 9 | pruebas | flutter test | mismo número, 0 saltadas | | |
+
+C) REGLAS ANTI-OLVIDO
+   - PROHIBIDO «se me pasó», «debería estar bien», «creo que sí». Si no lo comprobaste: «NO VERIFICADO».
+   - Una ✅ sin salida real no cuenta como ✅; una ❌ sin plan no se acepta.
+   - Si mueves un archivo entre capas, vuelve a correr los puntos 1 y 2.
+   - La arquitectura manda sobre la prisa.

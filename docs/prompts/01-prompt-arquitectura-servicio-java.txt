@@ -79,6 +79,56 @@ REGLAS DE PROCESO
   inventes el código que falta.
 - No inventes datos: lo que no esté verificado se marca «sin confirmar».
 
+CUMPLIMIENTO OBLIGATORIO DE LA ARQUITECTURA
+Esto NO puede quedar en «se me pasó» ni en «lo di por hecho». La arquitectura se demuestra con
+comandos, no con afirmaciones.
+
+A) AL EMPEZAR (antes de tocar un archivo) corre estos comandos y pega su salida en tu primer mensaje:
+   1. find . -type d | sort                          (la forma real del árbol)
+   2. grep -rl "adapter\." domain/ application/      (debe estar VACÍO)
+   3. grep -rn "@Entity\|org.springframework\|jakarta.persistence\|java.sql\|@Autowired" domain/ application/
+   4. grep -rn "@Transactional" application/ domain/  (debe estar VACÍO)
+   5. ./scripts/check-arquitectura.sh                (si no existe, lo creas en el entregable 3)
+
+B) AL TERMINAR (antes de decir que acabaste) corre los 10 y pega la salida TAL CUAL:
+
+   #  Regla                                  Comando                                                     Esperado
+   1  árbol real                             find . -type d | sort                                       coincide con la estructura pedida
+   2  tamaño por paquete                     (archivos y líneas de domain, application y el adaptador)   con cifras, no impresiones
+   3  cero imports del borde en el núcleo    grep -rl "adapter\." domain/ application/                   vacío
+   4  cero frameworks en el núcleo           grep -rn "@Entity\|org.springframework\|jakarta.persistence\|java.sql" domain/ application/   vacío
+   5  transacciones solo en el borde         grep -rn "@Transactional" application/ domain/               vacío
+   6  entidades con nombre de fila           grep -rln "@Entity" adapter/                                 todas terminan en …Fila
+   7  vocabulario limpio en el dominio       grep -rni "tabla\|columna\|persistid\|\bRow\b" domain/   vacío
+   8  Java 21                                ./scripts/check-java21.sh                                   exit 0
+   9  arquitectura                           ./scripts/check-arquitectura.sh                             exit 0
+  10  pruebas                               ./scripts/test-todo.sh                                      mismo número que antes, 0 saltadas
+
+C) TABLA DE CUMPLIMIENTO (obligatoria al final de CADA entrega; va en tu mensaje final y se guarda en
+   docs/auditoria-arquitectura.md):
+
+   | # | Regla | Comando | Salida (resumen real) | ✅/❌ | Si ❌: qué falta y en qué paso se arregla |
+   |---|-------|---------|-----------------------|-------|------------------------------------------|
+   | 1 | …     | …       | …                     | ✅    | —                                        |
+
+   Reglas de la tabla:
+   - Si una fila falta, la entrega está INCOMPLETA: no se revisa.
+   - Una ✅ sin la salida real del comando no cuenta como ✅.
+   - Una ❌ sin plan concreto (qué archivo, qué paso) no se acepta.
+   - Si una regla no aplica al proyecto, se deja la fila y se explica por qué (no se borra).
+
+D) REGLAS ANTI-OLVIDO (prohibiciones explícitas)
+   - PROHIBIDO decir «se me pasó», «lo doy por hecho», «debería estar bien» o «creo que sí».
+     Si no corriste el comando, escribes «NO VERIFICADO» y por qué. Nada más.
+   - PROHIBIDO afirmar que una regla se cumple sin pegar la salida que lo demuestra.
+   - Cada vez que muevas o renombres un archivo, vuelve a correr los puntos 3 a 7 antes de terminar:
+     mover una clase puede romper una regla sin que nada deje de compilar.
+   - Si al terminar queda alguna ❌, la entrega se declara INCOMPLETA (no «terminada con detalles»).
+   - La arquitectura manda sobre la prisa: si no hay tiempo, se entrega menos funcionalidad,
+     nunca menos cumplimiento.
+   - Al empezar una sesión nueva, lo PRIMERO es leer docs/67 y docs/68 y correr el bloque A. Si no lo
+     haces, no estás autorizado a escribir código.
+
 ENTREGABLES (en este orden)
 1. DIAGNÓSTICO del estado actual del proyecto: árbol real, número de archivos y líneas por paquete,
    y una lista de defectos con archivo:línea (paquete mezclado, sufijos repetidos, fugas de

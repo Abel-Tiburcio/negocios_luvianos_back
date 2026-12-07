@@ -28,6 +28,10 @@ Dos caras del mismo sistema:
 | Otros servicios (catálogo, pedidos, envíos, pagos) | ⏳ pendientes |
 | Cuentas y conexiones (dominio, correo, pagos) | ⏳ ver `docs/58` (depende de trámites del dueño) |
 
+### Auditoría
+
+[Cumplimiento de arquitectura](docs/auditoria-arquitectura.md) — 10 reglas con salida real, actualizada en cada entrega.
+
 ### Versión de la API
 
 Hoy: **`/v1`** — ver [CHANGELOG.md](CHANGELOG.md) y la política en `docs/63`.

@@ -583,6 +583,57 @@ REGLAS DE PROCESO
   inventes el código que falta.
 - No inventes datos: lo que no esté verificado se marca «sin confirmar».
 
+CUMPLIMIENTO OBLIGATORIO DE LA ARQUITECTURA
+Esto NO puede quedar en «se me pasó» ni en «lo di por hecho». La arquitectura se demuestra con
+comandos, no con afirmaciones.
+
+A) AL EMPEZAR (antes de tocar un archivo) corre estos comandos y pega su salida en tu primer mensaje:
+   1. find . -type d | sort                          (la forma real del árbol)
+   2. grep -rl &quot;adapter\.&quot; domain/ application/      (debe estar VACÍO)
+   3. grep -rn &quot;@Entity\|org.springframework\|jakarta.persistence\|java.sql\|@Autowired&quot; domain/ application/
+   4. grep -rn &quot;@Transactional&quot; application/ domain/  (debe estar VACÍO)
+   5. ./scripts/check-arquitectura.sh                (si no existe, lo creas en el entregable 3)
+
+B) AL TERMINAR (antes de decir que acabaste) corre los 10 y pega la salida TAL CUAL:
+
+   #  Regla                                  Comando                                                     Esperado
+   1  árbol real                             find . -type d | sort                                       coincide con la estructura pedida
+   2  tamaño por paquete                     (archivos y líneas de domain, application y el adaptador)   con cifras, no impresiones
+   3  cero imports del borde en el núcleo    grep -rl &quot;adapter\.&quot; domain/ application/                   vacío
+   4  cero frameworks en el núcleo           grep -rn &quot;@Entity\|org.springframework\|jakarta.persistence\|java.sql&quot; domain/ application/   vacío
+   5  transacciones solo en el borde         grep -rn &quot;@Transactional&quot; application/ domain/               vacío
+   6  entidades con nombre de fila           grep -rln &quot;@Entity&quot; adapter/                                 todas terminan en …Fila
+   7  vocabulario limpio en el dominio       grep -rni &quot;tabla\|columna\|persistid\|\bRow\b&quot; domain/   vacío
+   8  Java 21                                ./scripts/check-java21.sh                                   exit 0
+   9  arquitectura                           ./scripts/check-arquitectura.sh                             exit 0
+  10  pruebas                               ./scripts/test-todo.sh                                      mismo número que antes, 0 saltadas
+
+C) TABLA DE CUMPLIMIENTO (obligatoria al final de CADA entrega; va en tu mensaje final y se guarda en
+   docs/auditoria-arquitectura.md):
+
+   | # | Regla | Comando | Salida (resumen real) | ✅/❌ | Si ❌: qué falta y en qué paso se arregla |
+   |---|-------|---------|-----------------------|-------|------------------------------------------|
+   | 1 | …     | …       | …                     | ✅    | —                                        |
+
+   Reglas de la tabla:
+   - Si una fila falta, la entrega está INCOMPLETA: no se revisa.
+   - Una ✅ sin la salida real del comando no cuenta como ✅.
+   - Una ❌ sin plan concreto (qué archivo, qué paso) no se acepta.
+   - Si una regla no aplica al proyecto, se deja la fila y se explica por qué (no se borra).
+
+D) REGLAS ANTI-OLVIDO (prohibiciones explícitas)
+   - PROHIBIDO decir «se me pasó», «lo doy por hecho», «debería estar bien» o «creo que sí».
+     Si no corriste el comando, escribes «NO VERIFICADO» y por qué. Nada más.
+   - PROHIBIDO afirmar que una regla se cumple sin pegar la salida que lo demuestra.
+   - Cada vez que muevas o renombres un archivo, vuelve a correr los puntos 3 a 7 antes de terminar:
+     mover una clase puede romper una regla sin que nada deje de compilar.
+   - Si al terminar queda alguna ❌, la entrega se declara INCOMPLETA (no «terminada con detalles»).
+   - La arquitectura manda sobre la prisa: si no hay tiempo, se entrega menos funcionalidad,
+     nunca menos cumplimiento.
+   - Al empezar una sesión nueva, lo PRIMERO es leer docs/67 y docs/68 y correr el bloque A. Si no lo
+     haces, no estás autorizado a escribir código.
+
+
 ENTREGABLES (en este orden)
 1. DIAGNÓSTICO del estado actual del proyecto: árbol real, número de archivos y líneas por paquete,
    y una lista de defectos con archivo:línea (paquete mezclado, sufijos repetidos, fugas de
@@ -610,9 +661,11 @@ EMPIEZA ASÍ
 2. Entrega el diagnóstico con archivo:línea y cifras.
 3. Espera mi visto bueno antes de mover un solo archivo.</code></pre>
 <h2 id="19-qu-hace-cada-parte-del-prompt-y-por-qu-est-as" class="h2">19. Qué hace cada parte del prompt (y por qué está así)</h2>
-<table><thead><tr><th>Bloque</th><th>Por qué existe</th></tr></thead><tbody><tr><td><strong>&quot;Léelo antes de escribir nada&quot;</strong></td><td>Sin esto, el agente empieza a mover archivos con una idea inventada de la arquitectura. El error más caro de todos</td></tr><tr><td><strong>&quot;No las reabras, solo documéntalas si difiere&quot;</strong></td><td>Evita la discusión eterna de &quot;¿hexagonal o capas?&quot; en cada sesión. Si el otro proyecto necesita otra cosa, se anota y se decide, no se improvisa</td></tr><tr><td><strong>Estructura exacta pegada</strong></td><td>Un agente sigue mucho mejor un árbol literal que una descripción. Y así los dos proyectos se ven iguales</td></tr><tr><td><strong>Reglas duras con el &quot;por qué&quot; implícito</strong></td><td>Cada línea evita un defecto real que ya nos costó una revisión: <code>@Transactional</code> fuera del adaptador, <code>JpaRepository</code> con 30 métodos, el sufijo <code>Jpa</code> para dos roles, el N+1</td></tr><tr><td><strong>&quot;La entidad se llama <code>…Fila</code>&quot;</strong></td><td>Es la corrección concreta del defecto que abrió todo esto</td></tr><tr><td><strong>&quot;Nada de vocabulario de base de datos en domain&quot;</strong></td><td>Cierra la fuga que ningún verificador detecta (el caso <code>DatosPersistidosUsuario</code>)</td></tr><tr><td><strong>&quot;Si un documento contradice al código, PARA&quot;</strong></td><td>Es la instrucción que evita el peor fallo: que el agente &quot;arregle&quot; el documento para justificar lo que hizo</td></tr><tr><td><strong>Entregables numerados</strong></td><td>Obliga a un orden: diagnóstico → propuesta → verificadores → migración → resumen. Sin orden, el agente mueve archivos antes de entender</td></tr><tr><td><strong>&quot;Provoca la violación para demostrar que falla&quot;</strong></td><td>Un verificador que nunca falla no vigila. Ya pasó: una regla que no mordía dejaba la suite verde</td></tr><tr><td><strong>Criterios de aceptación medibles</strong></td><td>&quot;Que quede bien&quot; no se puede revisar. &quot;0 imports de adapter, mismo número de pruebas, misma sonda HTTP&quot; sí</td></tr><tr><td><strong>&quot;Espera mi visto bueno antes de mover&quot;</strong></td><td>Convierte al agente en arquitecto primero y albañil después. Sin esto, mueve 130 archivos y luego justifica</td></tr></tbody></table>
+<table><thead><tr><th>Bloque</th><th>Por qué existe</th></tr></thead><tbody><tr><td><strong>&quot;Léelo antes de escribir nada&quot;</strong></td><td>Sin esto, el agente empieza a mover archivos con una idea inventada de la arquitectura. El error más caro de todos</td></tr><tr><td><strong>&quot;No las reabras, solo documéntalas si difiere&quot;</strong></td><td>Evita la discusión eterna de &quot;¿hexagonal o capas?&quot; en cada sesión. Si el otro proyecto necesita otra cosa, se anota y se decide, no se improvisa</td></tr><tr><td><strong>Estructura exacta pegada</strong></td><td>Un agente sigue mucho mejor un árbol literal que una descripción. Y así los dos proyectos se ven iguales</td></tr><tr><td><strong>Reglas duras con el &quot;por qué&quot; implícito</strong></td><td>Cada línea evita un defecto real que ya nos costó una revisión: <code>@Transactional</code> fuera del adaptador, <code>JpaRepository</code> con 30 métodos, el sufijo <code>Jpa</code> para dos roles, el N+1</td></tr><tr><td><strong>&quot;La entidad se llama <code>…Fila</code>&quot;</strong></td><td>Es la corrección concreta del defecto que abrió todo esto</td></tr><tr><td><strong>&quot;Nada de vocabulario de base de datos en domain&quot;</strong></td><td>Cierra la fuga que ningún verificador detecta (el caso <code>DatosPersistidosUsuario</code>)</td></tr><tr><td><strong>&quot;Si un documento contradice al código, PARA&quot;</strong></td><td>Es la instrucción que evita el peor fallo: que el agente &quot;arregle&quot; el documento para justificar lo que hizo</td></tr><tr><td><strong>Entregables numerados</strong></td><td>Obliga a un orden: diagnóstico → propuesta → verificadores → migración → resumen. Sin orden, el agente mueve archivos antes de entender</td></tr><tr><td><strong>&quot;Provoca la violación para demostrar que falla&quot;</strong></td><td>Un verificador que nunca falla no vigila. Ya pasó: una regla que no mordía dejaba la suite verde</td></tr><tr><td><strong>Criterios de aceptación medibles</strong></td><td>&quot;Que quede bien&quot; no se puede revisar. &quot;0 imports de adapter, mismo número de pruebas, misma sonda HTTP&quot; sí</td></tr><tr><td><strong>Cumplimiento obligatorio (A/B/C/D)</strong></td><td>Es el bloque que hace que la arquitectura <strong>no dependa de la memoria del agente</strong>. Sin comandos y sin tabla, &quot;revisar la arquitectura&quot; es una intención</td></tr><tr><td><strong>Tabla de cumplimiento</strong></td><td>Obliga a pegar la salida real de cada regla. Una palomita sin comando no cuenta: así no se puede decir &quot;lo di por hecho&quot;</td></tr><tr><td>**&quot;Prohibido decir <em>se me pasó</em>&quot;**</td><td>Nombra la excusa exacta y la prohíbe. Si no se verificó, se escribe «NO VERIFICADO» — que es información; una excusa no lo es</td></tr><tr><td><strong>&quot;Re-corre 3–7 después de mover un archivo&quot;</strong></td><td>El caso que de verdad falla: el código compila, pero la clase quedó en el paquete equivocado</td></tr><tr><td><strong><code>docs/auditoria-arquitectura.md</code></strong></td><td>La tabla queda escrita en el repo: la siguiente sesión ve la última auditoría sin preguntar</td></tr><tr><td><strong>&quot;Si no hay tiempo, menos funcionalidad, nunca menos cumplimiento&quot;</strong></td><td>Convierte la arquitectura en condición de entrega, no en un adorno para el final</td></tr><tr><td><strong>&quot;Espera mi visto bueno antes de mover&quot;</strong></td><td>Convierte al agente en arquitecto primero y albañil después. Sin esto, mueve 130 archivos y luego justifica</td></tr></tbody></table>
 <h2 id="20-c-mo-saber-si-lo-cumpli-checklist-para-revisar-su-trabajo" class="h2">20. Cómo saber si lo cumplió (checklist para revisar su trabajo)</h2>
-<table><thead><tr><th>#</th><th>Comprobación</th><th>Comando</th></tr></thead><tbody><tr><td>1</td><td>Cero imports del borde en el núcleo</td><td><code>grep -rl &quot;adapter\.&quot; domain/ application/</code> → vacío</td></tr><tr><td>2</td><td>Cero frameworks en el dominio</td><td>`grep -rn &quot;@Entity\</td><td>org.springframework\</td><td>jakarta.persistence&quot; domain/` → vacío</td></tr><tr><td>3</td><td>El verificador muerde</td><td>provoca tú una violación: debe devolver <strong>exit 1</strong></td></tr><tr><td>4</td><td>Nombres</td><td><code>grep -rn &quot;@Entity&quot; adapter/</code> → todas terminan en <code>Fila</code></td></tr><tr><td>5</td><td>Vocabulario</td><td>`grep -rni &quot;tabla\</td><td>columna\</td><td>persistid&quot; domain/` → vacío</td></tr><tr><td>6</td><td>Pruebas</td><td>el <strong>mismo número</strong> antes y después, <strong>0 saltadas</strong></td></tr><tr><td>7</td><td>Comportamiento</td><td>la misma sonda HTTP con los mismos códigos</td></tr><tr><td>8</td><td>Secretos</td><td>`git grep -i &quot;password\</td><td>secret\</td><td>api_key&quot;` → nada real</td></tr><tr><td>9</td><td>El árbol</td><td>`find . -type d \</td><td>sort` coincide con la estructura pedida</td></tr><tr><td>10</td><td>El informe</td><td>trae diagnóstico con <code>archivo:línea</code>, no impresiones</td></tr></tbody></table>
+<p><strong>Antes de mirar nada más: pídele su tabla de cumplimiento.</strong> Si no la trae, o trae palomitas sin la salida</p>
+<p>del comando, la entrega está incompleta y no se revisa.</p>
+<table><thead><tr><th>#</th><th>Comprobación</th><th>Comando</th></tr></thead><tbody><tr><td>1</td><td><strong>Trae la tabla de cumplimiento con salidas reales</strong></td><td>(pedirla; si falta, se devuelve)</td></tr><tr><td>2</td><td>Cero imports del borde en el núcleo</td><td><code>grep -rl &quot;adapter\.&quot; domain/ application/</code> → vacío</td></tr><tr><td>3</td><td>Cero frameworks en el dominio</td><td>`grep -rn &quot;@Entity\</td><td>org.springframework\</td><td>jakarta.persistence&quot; domain/` → vacío</td></tr><tr><td>4</td><td>El verificador muerde</td><td>provoca tú una violación: debe devolver <strong>exit 1</strong></td></tr><tr><td>5</td><td>Nombres</td><td><code>grep -rn &quot;@Entity&quot; adapter/</code> → todas terminan en <code>Fila</code></td></tr><tr><td>6</td><td>Vocabulario</td><td>`grep -rni &quot;tabla\</td><td>columna\</td><td>persistid&quot; domain/` → vacío</td></tr><tr><td>7</td><td>Pruebas</td><td>el <strong>mismo número</strong> antes y después, <strong>0 saltadas</strong></td></tr><tr><td>8</td><td>Comportamiento</td><td>la misma sonda HTTP con los mismos códigos</td></tr><tr><td>9</td><td>Secretos</td><td>`git grep -i &quot;password\</td><td>secret\</td><td>api_key&quot;` → nada real</td></tr><tr><td>10</td><td>El árbol</td><td>`find . -type d \</td><td>sort` coincide con la estructura pedida</td></tr><tr><td>11</td><td>El informe</td><td>trae diagnóstico con <code>archivo:línea</code>, no impresiones</td></tr></tbody></table>
 <h2 id="21-variante-para-la-app-flutter-si-el-otro-proyecto-es-la-ap" class="h2">21. Variante para la app Flutter (si el otro proyecto es la app)</h2>
 <p>La app no es un servicio con puertos, pero <strong>el mismo principio aplica</strong>: la interfaz no decide reglas.</p>
 <pre class="code"><code>Aplica la misma idea de arquitectura a la app Flutter, con esta estructura por funcionalidad:
@@ -645,7 +698,16 @@ Reglas duras:
   el código; no se imprime en logs (ni detrás de kDebugMode).
 - Los errores del servidor se muestran por su código (CORREO_YA_REGISTRADO), no por el texto.
 - Toda pantalla tiene sus 4 estados: cargando, vacío, error y datos.
-- Imágenes: se suben ya reducidas (máx 1600 px, WebP) y sin EXIF.</code></pre>
+- Imágenes: se suben ya reducidas (máx 1600 px, WebP) y sin EXIF.
+
+CUMPLIMIENTO OBLIGATORIO (no se puede quedar en «se me pasó»)
+- Al empezar: `find lib -type d | sort`, `grep -rl &quot;package:flutter&quot; lib/dominio/` (vacío),
+  `grep -rln &quot;http\|dio&quot; lib/dominio/` (vacío).
+- Al terminar, tabla con salida real de: dominio sin Flutter, dominio sin red, la UI no hace aritmética de
+  dinero, token en almacenamiento seguro, nada de credenciales en logs, 4 estados por pantalla, imágenes
+  reducidas sin EXIF, `flutter analyze` en 0 y `flutter test` con el mismo número de pruebas.
+- Prohibido «se me pasó» / «debería estar bien»: si no se corrió, se escribe «NO VERIFICADO».
+- Si mueves un archivo entre capas, vuelve a correr las dos primeras comprobaciones.</code></pre>
 <hr></section><section class='parte'><h1 id="parte-v-anexos" class="part">PARTE V · Anexos</h1><h2 id="22-comandos-de-verificaci-n-para-copiar" class="h2">22. Comandos de verificación (para copiar)</h2>
 <pre class="code"><code># 1) La forma real del árbol
 find . -type d | sort
