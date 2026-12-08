@@ -62,15 +62,22 @@ SIGUIENTE OBJETIVO: <el que toca ahora, redactado para pegar>
 ```
 Abel ─► objetivo
   │
-  ├─► AGENTE DESARROLLADOR   implementa, prueba, sonda en vivo · NO commitea
+  ├─► AGENTE DESARROLLADOR   (subagente) implementa, prueba, sonda en vivo · NO commitea
   │
-  ├─► AGENTE REVISOR         este documento · MUTA, verifica, restaura · NO commitea
+  ├─► HERMES                 ← EL REVISOR SOY YO: aplica este checklist sobre el repo real,
+  │                            corre las pruebas, repite los comandos y MUTA el código
   │
-  └─► COORDINADOR            repite lo que dijo el revisor, sella y commitea
+  └─► HERMES                 si hay APROBADO: sella (sellar-revision.sh) y commitea
 ```
 
-- **Hook `dev-y-revisor.py`**: bloquea el `git commit` que toca `services/**/*.java|sql` si no hay
-  una revisión **posterior** al último cambio de código. También detecta ediciones a mano
-  (`write_file`/`patch`).
+**El que revisa soy yo, no otro subagente.** El «otro» de la regla del dueño soy yo frente al agente
+que desarrolló. Cuando la entrega es grande y quiero una segunda vuelta, se puede **delegar además**
+una revisión a un subagente — así se hizo en 7b-2, con 3 vueltas — pero eso es un extra: **el sello
+solo lo pone Hermes después de comprobar por su cuenta**, porque el revisor delegado se equivoca y
+también miente (dijo «todo verde» de un código que no compilaba).
+
+- **Hook `dev-y-revisor.py`**: bloquea el `git commit` que toca `services/**/*.java|sql` si (a) no
+  hay sello, (b) el sello no dice **APROBADO**, o (c) la huella del sello no es la del código de
+  ahora — es decir, si se tocó algo después de revisar.
 - **Hook `candado-commit.py`**: bloquea si el código cambió después del sello.
 - **`[WIP]`**: única excepción, para cortes de caja. **No** se sella y **no** se sube.

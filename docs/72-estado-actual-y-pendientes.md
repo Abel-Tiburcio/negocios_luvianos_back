@@ -90,22 +90,21 @@ arquitectura), `68` (guía + prompt para otros proyectos), `69` (roles — el de
 
 ```
 1. Documento aprobado          (nada de código sin documento: decisión 99)
-2. Agente DESARROLLADOR        contexto limpio; implementa, prueba, sonda en vivo; NO commitea
-3. Agente REVISOR (distinto)   corre comandos, MUTA el código para ver si las pruebas lo cazan,
-                               restaura, da veredicto con evidencia
-4. El coordinador verifica     repite las mutaciones y las pruebas; no cree, comprueba
-5. Sello + commit              si y solo si hubo APROBADO
+2. Agente DESARROLLADOR        (subagente) contexto limpio; implementa, prueba, sonda; NO commitea
+3. HERMES revisa               ← el revisor soy yo: corre las pruebas, repite los comandos y MUTA el
+                               código para ver si las pruebas lo cazan (checklist: docs/73)
+4. Sello + commit              sellar-revision.sh solo si el veredicto es APROBADO
 ```
 
 **Y ahora está forzado por el hook `dev-y-revisor.py`:** si el commit toca
-`services/**/*.java|sql` y no hay una revisión **posterior** al último cambio de código, el commit
-se **bloquea** con el mensaje que dice qué falta. También detecta ediciones a mano (`write_file`,
-`patch`) sobre `services/`, para que nadie se salte el ciclo editando el archivo a dedo.
+`services/**/*.java|sql` y (a) no hay sello, (b) el sello no dice **APROBADO** o (c) el código cambió
+después de revisarlo, el commit se **bloquea** con el mensaje que dice qué falta.
 
 **El checklist con el que se revisa y el formato fijo del veredicto están en [`docs/73`](73-revision-de-entregas.md).**
 
-**Lo que el hook NO garantiza:** que el revisor sea un modelo distinto (hoy es el mismo,
-`deepseek-flash`, con contexto limpio). Garantiza el **orden** y que **otro agente** lo hiciera.
+**Lo que el hook NO garantiza:** que la revisión sea buena — el hook solo comprueba que existe, que
+dice APROBADO y que corresponde al código que se va a commitear. La calidad la pone el checklist de
+`docs/73`, y por eso el revisor tiene que **correr y mutar**, no leer el reporte del agente.
 
 ---
 
