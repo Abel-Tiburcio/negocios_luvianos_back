@@ -120,3 +120,14 @@ curl http://localhost:8070/actuador/salud
 ```
 
 Verificación completa: `./scripts/test-todo.sh` (445 pruebas + 3 verificadores).
+
+---
+
+## 8. Modelo local (Ollama en pc2): probado y descartado
+
+Medido el 07-12-2026 (decisión **203**). `qwen3:4b` y `qwen2.5-coder:3b` con 2,3 GB en VRAM:
+5 tokens en 12 s · una línea de código en 67 s (y sin obedecer) · la tarea de la baja: **232 s,
+1 800 tokens, 141 líneas de razonamiento en bucle, 0 de Java**. Con herramientas ni arranca: Hermes
+pide ≥64 000 de contexto y con 65 536 muere a los 420 s.
+
+**Mientras no haya GPU ≥ 12 GB en pc2, no se usa para desarrollar.** El perfil `dev_ollama` se eliminó.
