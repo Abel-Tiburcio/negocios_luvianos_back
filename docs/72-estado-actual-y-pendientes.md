@@ -102,6 +102,8 @@ arquitectura), `68` (guía + prompt para otros proyectos), `69` (roles — el de
 se **bloquea** con el mensaje que dice qué falta. También detecta ediciones a mano (`write_file`,
 `patch`) sobre `services/`, para que nadie se salte el ciclo editando el archivo a dedo.
 
+**El checklist con el que se revisa y el formato fijo del veredicto están en [`docs/73`](73-revision-de-entregas.md).**
+
 **Lo que el hook NO garantiza:** que el revisor sea un modelo distinto (hoy es el mismo,
 `deepseek-flash`, con contexto limpio). Garantiza el **orden** y que **otro agente** lo hiciera.
 

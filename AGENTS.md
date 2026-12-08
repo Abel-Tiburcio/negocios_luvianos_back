@@ -293,3 +293,7 @@ incluidas las ediciones hechas a mano con `write_file`/`patch`.
 
 El ciclo completo y quién hace qué está en `docs/72` §4. El sello
 (`scripts/sellar-revision.sh`) no sustituye a la revisión: son dos candados distintos.
+
+**El checklist de revisión y el formato fijo del veredicto están en `docs/73`** (y en la skill
+`revisor-de-entregas`). Ahí se revisa: alcance, evidencia reproducible, commit, pruebas, honestidad y
+reglas del repo. Una ✅ sin la salida del comando no cuenta.
