@@ -8,6 +8,27 @@ Formato: `[API MAYOR.MENOR.PARCHE]`. Reglas en `docs/63-versionado-de-la-api.md`
 
 > **Siempre en orden: la versión más nueva arriba, y cada versión aparece una sola vez.**
 
+## [API 1.5.0] — 2026-12-07
+
+### Añadido (compatible)
+- **`GET /v1/usuarios/yo/roles`** — los roles vigentes del propio usuario, con su ámbito (`docs/69` §7).
+- **`POST /v1/roles`** → **201** con `{correo, rol, negocioId?}`. Aplica las reglas 1–6: nadie se asigna a sí
+  mismo (**409** `NO_PUEDES_ASIGNARTE_ESE_ROL`), solo el dueño de ese negocio o un `admin`
+  (**403** `SIN_PERMISO_PARA_ASIGNAR`), el dueño no reparte roles de plataforma, el destinatario debe estar
+  `ACTIVO`, el ámbito debe cuadrar con el rol (**400** `AMBITO_INVALIDO`) y no hay dos `ACTIVO` iguales en el
+  mismo ámbito (**409** `ROL_YA_ASIGNADO`, con el índice `uq_usuario_rol_vigente` como red de seguridad).
+- **`DELETE /v1/roles/{id}`** → **204**, deja la fila en `REVOCADO` (no la borra) y **cierra las sesiones vivas**
+  de esa persona: su token deja de servir en el acto (**401**), no en 15 minutos (decisión 197).
+- **`GET /v1/negocios/{negocioId}/roles`** — quién tiene qué en ese negocio (dueño del negocio o `admin`).
+- **404 `USUARIO_NO_ENCONTRADO`** al asignar un rol a un correo que no existe (decisión 201).
+
+### Cambiado (compatible)
+- **`puedeVender`** deja de ser `false` fijo: `POST /v1/sesiones`, `POST /v1/sesiones/refrescar` y
+  `GET /v1/usuarios/yo` lo calculan de los roles vigentes (`PermisosPorRol.hayRolDeNegocioVigente`).
+  Cierra la decisión 139. Si no hay rol de negocio activo, sigue siendo `false`.
+- El claim **`rol`** del access token viaja con contenido real: `<código>:<negocioId>` en roles de negocio y
+  `<código>` en los de plataforma (formato fijado en la decisión 199).
+
 ## [API 1.4.0] — 2026-12-06
 
 ### Añadido (compatible)

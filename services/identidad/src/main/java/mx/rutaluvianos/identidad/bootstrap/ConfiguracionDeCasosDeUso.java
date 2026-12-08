@@ -6,10 +6,14 @@ import org.springframework.context.annotation.Configuration;
 
 import java.time.Duration;
 
+import mx.rutaluvianos.identidad.application.caso.AsignarRol;
 import mx.rutaluvianos.identidad.application.caso.CerrarSesion;
 import mx.rutaluvianos.identidad.application.caso.ConfirmarTelefono;
+import mx.rutaluvianos.identidad.application.caso.ConsultarRoles;
+import mx.rutaluvianos.identidad.application.caso.DarDeBajaUsuario;
 import mx.rutaluvianos.identidad.application.caso.IniciarSesion;
 import mx.rutaluvianos.identidad.application.caso.RegistrarUsuario;
+import mx.rutaluvianos.identidad.application.caso.RevocarRol;
 import mx.rutaluvianos.identidad.application.caso.ServicioConsultarPerfil;
 import mx.rutaluvianos.identidad.application.caso.ServicioRefrescarSesion;
 import mx.rutaluvianos.identidad.application.caso.SolicitarCodigo;
@@ -26,10 +30,12 @@ import mx.rutaluvianos.identidad.application.port.salida.PublicadorEventos;
 import mx.rutaluvianos.identidad.application.port.salida.Reloj;
 import mx.rutaluvianos.identidad.application.port.salida.RepositorioCodigos;
 import mx.rutaluvianos.identidad.application.port.salida.RepositorioIntentosLogin;
+import mx.rutaluvianos.identidad.application.port.salida.RepositorioRoles;
 import mx.rutaluvianos.identidad.application.port.salida.RepositorioSesiones;
 import mx.rutaluvianos.identidad.application.port.salida.RepositorioUsuarios;
 import mx.rutaluvianos.identidad.application.port.salida.ServicioHash;
 import mx.rutaluvianos.identidad.application.port.salida.SesionesRevocadas;
+import mx.rutaluvianos.identidad.application.port.salida.SesionesVivas;
 import mx.rutaluvianos.identidad.application.port.salida.Transaccion;
 
 /**
@@ -104,6 +110,7 @@ public class ConfiguracionDeCasosDeUso {
     IniciarSesion iniciarSesion(RepositorioUsuarios usuarios,
             RepositorioSesiones sesiones,
             RepositorioIntentosLogin intentos,
+            RepositorioRoles roles,
             ServicioHash servicioHash,
             GeneradorDeRefresco generadorDeRefresco,
             EmisorDeTokens emisorDeTokens,
@@ -111,7 +118,8 @@ public class ConfiguracionDeCasosDeUso {
             Transaccion transaccion,
             @Value("${rutaluvianos.jwt.refresco-ttl}") Duration vigenciaRefresco,
             @Value("${rutaluvianos.jwt.refresco-recordarme-ttl}") Duration vigenciaRecordarme) {
-        return new IniciarSesion(usuarios, sesiones, intentos, servicioHash, generadorDeRefresco,
+        return new IniciarSesion(usuarios, sesiones, intentos, roles, servicioHash,
+                generadorDeRefresco,
                 emisorDeTokens, new VigenciasDelRefresco(vigenciaRefresco, vigenciaRecordarme),
                 reloj, transaccion);
     }
@@ -123,11 +131,12 @@ public class ConfiguracionDeCasosDeUso {
     @Bean
     RefrescarSesion refrescarSesion(RepositorioSesiones sesiones,
             RepositorioUsuarios usuarios,
+            RepositorioRoles roles,
             GeneradorDeRefresco generadorDeRefresco,
             EmisorDeTokens emisorDeTokens,
             Reloj reloj,
             Transaccion transaccion) {
-        return new ServicioRefrescarSesion(sesiones, usuarios, generadorDeRefresco,
+        return new ServicioRefrescarSesion(sesiones, usuarios, roles, generadorDeRefresco,
                 emisorDeTokens, reloj, transaccion);
     }
 
@@ -147,7 +156,56 @@ public class ConfiguracionDeCasosDeUso {
 
     /** CU-06: consultar el perfil propio (docs/59 §3.7). Nace como interfaz (decisión 173). */
     @Bean
-    ConsultarPerfil consultarPerfil(RepositorioUsuarios usuarios) {
-        return new ServicioConsultarPerfil(usuarios);
+    ConsultarPerfil consultarPerfil(RepositorioUsuarios usuarios,
+            RepositorioRoles roles,
+            Reloj reloj) {
+        return new ServicioConsultarPerfil(usuarios, roles, reloj);
+    }
+
+    /**
+     * 7a: dar un rol (docs/69 §7). Sin transacción propia: es una sola escritura y el índice parcial
+     * de la base resuelve la carrera de dos peticiones idénticas.
+     */
+    @Bean
+    AsignarRol asignarRol(RepositorioUsuarios usuarios, RepositorioRoles roles, Reloj reloj) {
+        return new AsignarRol(usuarios, roles, reloj);
+    }
+
+    /**
+     * 7a: revocar un rol y matar la sesión en el acto (docs/69 §9 bis, decisión 197).
+     *
+     * <p>La vigencia del acceso es la del mismo {@code acceso-ttl} que usa el cierre de sesión: el
+     * {@code sid} se recuerda en la lista negra hasta cuando habría vivido su JWT.</p>
+     */
+    @Bean
+    RevocarRol revocarRol(RepositorioRoles roles,
+            SesionesVivas sesionesVivas,
+            SesionesRevocadas revocadas,
+            Reloj reloj,
+            Transaccion transaccion,
+            @Value("${rutaluvianos.jwt.acceso-ttl}") Duration vigenciaDelAcceso) {
+        return new RevocarRol(roles, sesionesVivas, revocadas, reloj, transaccion,
+                vigenciaDelAcceso);
+    }
+
+    /** 7a: ver los roles propios y los de un negocio (docs/69 §7). */
+    @Bean
+    ConsultarRoles consultarRoles(RepositorioRoles roles, Reloj reloj) {
+        return new ConsultarRoles(roles, reloj);
+    }
+
+    /**
+     * 7a: dar de baja una cuenta y revocar sus roles en la misma transacción (docs/69 §6, regla 8).
+     *
+     * <p>No tiene endpoint en esta entrega: el panel de administración llega en 7c. El caso existe ya
+     * para que la regla 8 no dependa de que alguien se acuerde de encadenar las dos escrituras.</p>
+     */
+    @Bean
+    DarDeBajaUsuario darDeBajaUsuario(RepositorioUsuarios usuarios,
+            RepositorioRoles roles,
+            Reloj reloj,
+            PublicadorEventos publicador,
+            Transaccion transaccion) {
+        return new DarDeBajaUsuario(usuarios, roles, reloj, publicador, transaccion);
     }
 }

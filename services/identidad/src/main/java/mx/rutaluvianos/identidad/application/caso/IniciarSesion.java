@@ -2,6 +2,7 @@ package mx.rutaluvianos.identidad.application.caso;
 
 import mx.rutaluvianos.identidad.application.soporte.HuellaDeToken;
 import java.time.Instant;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -13,12 +14,15 @@ import mx.rutaluvianos.identidad.application.port.salida.EmisorDeTokens;
 import mx.rutaluvianos.identidad.application.port.salida.GeneradorDeRefresco;
 import mx.rutaluvianos.identidad.application.port.salida.Reloj;
 import mx.rutaluvianos.identidad.application.port.salida.RepositorioIntentosLogin;
+import mx.rutaluvianos.identidad.application.port.salida.RepositorioRoles;
 import mx.rutaluvianos.identidad.application.port.salida.RepositorioSesiones;
 import mx.rutaluvianos.identidad.application.port.salida.RepositorioUsuarios;
 import mx.rutaluvianos.identidad.application.port.salida.ServicioHash;
 import mx.rutaluvianos.identidad.application.port.salida.Transaccion;
 import mx.rutaluvianos.identidad.domain.valor.Correo;
 import mx.rutaluvianos.identidad.domain.politica.LimiteDeIntentos;
+import mx.rutaluvianos.identidad.domain.politica.PermisosPorRol;
+import mx.rutaluvianos.identidad.domain.modelo.AsignacionDeRol;
 import mx.rutaluvianos.identidad.domain.modelo.Sesion;
 import mx.rutaluvianos.identidad.domain.valor.SesionId;
 import mx.rutaluvianos.identidad.domain.modelo.Usuario;
@@ -65,17 +69,10 @@ import mx.rutaluvianos.identidad.domain.error.CredencialesInvalidas;
  */
 public final class IniciarSesion {
 
-    /**
-     * En esta entrega no existe todavia el repositorio de roles ({@code usuario_rol}, docs/39
-     * seccion 4.3): el rol aprobado llega por puerto en la entrega de permisos. Mientras tanto
-     * {@link Usuario#puedeVender(boolean)} recibe {@code false}, que es la respuesta honesta: nadie
-     * tiene un rol aprobado que este servicio pueda comprobar (docs/55 seccion 5).
-     */
-    private static final boolean TIENE_ROL_DE_NEGOCIO_APROBADO = false;
-
     private final RepositorioUsuarios usuarios;
     private final RepositorioSesiones sesiones;
     private final RepositorioIntentosLogin intentos;
+    private final RepositorioRoles roles;
     private final ServicioHash servicioHash;
     private final GeneradorDeRefresco generadorDeRefresco;
     private final EmisorDeTokens emisorDeTokens;
@@ -86,6 +83,7 @@ public final class IniciarSesion {
     public IniciarSesion(RepositorioUsuarios usuarios,
                          RepositorioSesiones sesiones,
                          RepositorioIntentosLogin intentos,
+                         RepositorioRoles roles,
                          ServicioHash servicioHash,
                          GeneradorDeRefresco generadorDeRefresco,
                          EmisorDeTokens emisorDeTokens,
@@ -95,6 +93,7 @@ public final class IniciarSesion {
         this.usuarios = Objects.requireNonNull(usuarios, "El repositorio de usuarios es obligatorio");
         this.sesiones = Objects.requireNonNull(sesiones, "El repositorio de sesiones es obligatorio");
         this.intentos = Objects.requireNonNull(intentos, "El repositorio de intentos es obligatorio");
+        this.roles = Objects.requireNonNull(roles, "El repositorio de roles es obligatorio");
         this.servicioHash = Objects.requireNonNull(servicioHash, "El servicio de hash es obligatorio");
         this.generadorDeRefresco = Objects.requireNonNull(generadorDeRefresco,
                 "El generador de refrescos es obligatorio");
@@ -143,12 +142,16 @@ public final class IniciarSesion {
         //    del que solo queda su hash). Ambos se generan fuera de la transaccion; la sesion se
         //    guarda junto con el intento exitoso en una sola transaccion: o quedan las dos filas, o
         //    no queda ninguna. El claim `sid` del JWT es el id de esta misma sesion.
+        List<AsignacionDeRol> rolesVigentes = roles.vigentesDe(usuario.id(), ahora);
+        boolean puedeVender = usuario.puedeVender(
+                PermisosPorRol.hayRolDeNegocioVigente(rolesVigentes, ahora));
+
         SesionId sesionId = SesionId.generar();
         String refresco = generadorDeRefresco.generar();
         Sesion sesion = Sesion.abrir(sesionId, usuario.id(), HuellaDeToken.de(refresco),
                 solicitud.dispositivo(), ip, vigencias.para(solicitud.recordarme()), ahora);
         TokenDeAcceso acceso = emisorDeTokens.emitir(
-                sesionId, usuario.id(), usuario.estado(), ahora);
+                sesionId, usuario.id(), usuario.estado(), rolesVigentes, ahora);
 
         transaccion.ejecutar(() -> {
             intentos.registrar(correo.valor(), ip, true, ahora);
@@ -163,7 +166,7 @@ public final class IniciarSesion {
                 sesion.id(),
                 usuario.estado(),
                 usuario.puedeComprar(),
-                usuario.puedeVender(TIENE_ROL_DE_NEGOCIO_APROBADO),
+                puedeVender,
                 usuario.suspensionMotivo());
     }
 

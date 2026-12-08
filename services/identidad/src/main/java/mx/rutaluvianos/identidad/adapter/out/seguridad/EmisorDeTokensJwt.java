@@ -16,6 +16,7 @@ import org.springframework.stereotype.Component;
 import mx.rutaluvianos.identidad.application.dto.TokenDeAcceso;
 import mx.rutaluvianos.identidad.application.port.salida.EmisorDeTokens;
 import mx.rutaluvianos.identidad.domain.estado.EstadoUsuario;
+import mx.rutaluvianos.identidad.domain.modelo.AsignacionDeRol;
 import mx.rutaluvianos.identidad.domain.valor.SesionId;
 import mx.rutaluvianos.identidad.domain.valor.UsuarioId;
 
@@ -29,10 +30,17 @@ import mx.rutaluvianos.identidad.domain.valor.UsuarioId;
  * sub  id del usuario
  * sid  id de la sesión (permite revocar por sesión)
  * est  ACTIVO | PENDIENTE | SUSPENDIDO
- * rol  lista de roles aprobados (vacía hasta la entrega 7a)
+ * rol  roles vigentes con su ámbito: dueno:&lt;negocioId&gt;, encargado:&lt;negocioId&gt;, repartidor…
  * iat  instante de emisión
  * exp  iat + rutaluvianos.jwt.acceso-ttl (15 min; 12 h en el perfil qa)
  * </pre>
+ *
+ * <p><strong>El claim {@code rol} (entrega 7a, docs/69 §8):</strong> cada asignación vigente viaja como
+ * {@code <rol>:<negocioId>}; los roles que no son de negocio —repartidor, transportista, cliente, admin—
+ * viajan como {@code <rol>} a secas. El documento de ejemplo escribe {@code dueno:la-salida}; aquí se
+ * usa el <strong>UUID</strong> del negocio porque es el único identificador que existe en esta entrega
+ * (docs/69 §1: el negocio todavía no es un servicio). Cuando lo sea, el formato del claim no cambia:
+ * cambia lo que signifique el segundo tramo.</p>
  *
  * <p><strong>Nada de datos personales:</strong> ni correo, ni teléfono, ni nombre. Quien intercepte
  * el token (que viaja por HTTPS) obtiene un identificador opaco, no a la persona. Lo comprueba la
@@ -50,7 +58,7 @@ public class EmisorDeTokensJwt implements EmisorDeTokens {
     /** Claim con el estado de la cuenta. */
     static final String CLAIM_ESTADO = "est";
 
-    /** Claim con los roles aprobados; vacío hasta la entrega 7a. */
+    /** Claim con los roles vigentes, con su ámbito (docs/69 §8: {@code elTokenLlevaLosRoles}). */
     static final String CLAIM_ROLES = "rol";
 
     private final JwtEncoder codificador;
@@ -72,7 +80,7 @@ public class EmisorDeTokensJwt implements EmisorDeTokens {
 
     @Override
     public TokenDeAcceso emitir(SesionId sesionId, UsuarioId usuarioId, EstadoUsuario estado,
-            Instant emitidoEn) {
+            List<AsignacionDeRol> rolesVigentes, Instant emitidoEn) {
         Objects.requireNonNull(sesionId, "La sesión del token es obligatoria");
         Objects.requireNonNull(usuarioId, "El usuario del token es obligatorio");
         Objects.requireNonNull(estado, "El estado del token es obligatorio");
@@ -84,7 +92,7 @@ public class EmisorDeTokensJwt implements EmisorDeTokens {
                 .subject(usuarioId.valor().toString())
                 .claim(CLAIM_SESION, sesionId.valor().toString())
                 .claim(CLAIM_ESTADO, estado.name())
-                .claim(CLAIM_ROLES, List.of())
+                .claim(CLAIM_ROLES, reclamosDeRoles(rolesVigentes, emitidoEn))
                 .issuedAt(emitidoEn)
                 .expiresAt(expira)
                 .build();
@@ -95,5 +103,33 @@ public class EmisorDeTokensJwt implements EmisorDeTokens {
                 .encode(JwtEncoderParameters.from(cabecera, claims))
                 .getTokenValue();
         return new TokenDeAcceso(valor, expira);
+    }
+
+    /**
+     * El claim {@code rol}: una entrada por asignación que en este instante concede permisos.
+     *
+     * <p>Se vuelve a comprobar la vigencia porque el puerto recibe asignaciones y no un filtro ya
+     * hecho: un rol vencido no puede viajar en un token como si valiera hasta su {@code exp}. Ordenado
+     * y sin repetidos para que dos emisiones de la misma persona den el mismo claim y una prueba pueda
+     * compararlo sin depender del orden de la base.</p>
+     */
+    private static List<String> reclamosDeRoles(List<AsignacionDeRol> roles, Instant ahora) {
+        if (roles == null || roles.isEmpty()) {
+            return List.of();
+        }
+        return roles.stream()
+                .filter(asignacion -> asignacion.estaVigente(ahora))
+                .map(EmisorDeTokensJwt::reclamoDe)
+                .distinct()
+                .sorted()
+                .toList();
+    }
+
+    /** {@code dueno:<negocioId>} si el rol es de negocio; {@code repartidor} si no tiene ámbito. */
+    private static String reclamoDe(AsignacionDeRol asignacion) {
+        String codigo = asignacion.rol().codigo();
+        return asignacion.negocioId()
+                .map(negocio -> "%s:%s".formatted(codigo, negocio))
+                .orElse(codigo);
     }
 }

@@ -133,10 +133,12 @@ public class ConfiguracionDeSeguridad {
     /**
      * Convierte el claim {@code rol} en autoridades (docs/70 §3.1 y §7).
      *
-     * <p>El claim ya viene con la forma {@code dueno:la-salida} (docs/69), así que no se le pone
-     * prefijo: lo que el token diga es lo que se comprueba. Hoy la lista va vacía y ninguna regla la
-     * exige; en 7a se usará con {@code hasAuthority(...)}. Se declara ahora para que el contrato del
-     * token y el de la autorización no se desalineen después.</p>
+     * <p>El claim ya viene con la forma {@code dueno:<negocioId>} (docs/69 §7 y docs/70 §3.1), así que
+     * no se le pone prefijo: lo que el token diga es lo que se comprueba. Desde la entrega 7a el claim
+     * lleva los roles vigentes de verdad; las reglas de «quién puede qué» de estos endpoints las aplican
+     * los casos de uso ({@code AsignarRol}, {@code RevocarRol}, {@code ConsultarRoles}) contra la base,
+     * no el token: un rol revocado no debe sobrevivir en un JWT (decisión 197). El conversor queda aquí
+     * para que un {@code hasAuthority(...)} futuro no dependa de cambiar el contrato del token.</p>
      */
     @Bean
     JwtAuthenticationConverter conversorDeRoles() {

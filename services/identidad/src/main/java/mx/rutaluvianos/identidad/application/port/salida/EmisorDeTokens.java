@@ -1,9 +1,11 @@
 package mx.rutaluvianos.identidad.application.port.salida;
 
 import java.time.Instant;
+import java.util.List;
 
 import mx.rutaluvianos.identidad.application.dto.TokenDeAcceso;
 import mx.rutaluvianos.identidad.domain.estado.EstadoUsuario;
+import mx.rutaluvianos.identidad.domain.modelo.AsignacionDeRol;
 import mx.rutaluvianos.identidad.domain.valor.SesionId;
 import mx.rutaluvianos.identidad.domain.valor.UsuarioId;
 
@@ -16,9 +18,13 @@ import mx.rutaluvianos.identidad.domain.valor.UsuarioId;
  * API devuelve en {@code expiraEn}.</p>
  *
  * <p>Los datos personales <strong>no</strong> viajan aquí: el puerto recibe solo identificadores
- * ({@code usuarioId}, {@code sesionId}) y el estado de la cuenta, que es exactamente lo que llevan
- * los claims {@code sub}, {@code sid} y {@code est}. Ni correo, ni teléfono, ni nombre
- * (docs/70 §3.1).</p>
+ * ({@code usuarioId}, {@code sesionId}), el estado de la cuenta y sus <strong>roles vigentes</strong>,
+ * que es exactamente lo que llevan los claims {@code sub}, {@code sid}, {@code est} y {@code rol}. Ni
+ * correo, ni teléfono, ni nombre (docs/70 §3.1).</p>
+ *
+ * <p><strong>Los roles se pasan como asignaciones del dominio, no como cadenas</strong> (docs/69 §8,
+ * {@code elTokenLlevaLosRoles}): el caso de uso no decide cómo se escribe el claim —el adaptador arma
+ * {@code dueno:<negocioId>}— y el núcleo no se llena de formato de token.</p>
  *
  * <p>Lo implementa {@code adapter/out/seguridad} con {@code JwtEncoder} y HS256. Este puerto no
  * expone ningún tipo de Spring: el núcleo sigue siendo Java puro (regla 5 de la arquitectura).</p>
@@ -28,12 +34,13 @@ public interface EmisorDeTokens {
     /**
      * Emite el JWT de acceso para esa sesión.
      *
-     * @param sesionId  sesión a la que pertenece (claim {@code sid}: permite revocar por sesión)
-     * @param usuarioId de quién es (claim {@code sub})
-     * @param estado    estado de la cuenta en este momento (claim {@code est})
-     * @param emitidoEn instante de emisión (claim {@code iat}); el {@code exp} lo calcula el adaptador
+     * @param sesionId      sesión a la que pertenece (claim {@code sid}: permite revocar por sesión)
+     * @param usuarioId     de quién es (claim {@code sub})
+     * @param estado        estado de la cuenta en este momento (claim {@code est})
+     * @param rolesVigentes lo que la persona puede ejercer ahora (claim {@code rol}); vacío si no tiene
+     * @param emitidoEn     instante de emisión (claim {@code iat}); el {@code exp} lo calcula el adaptador
      * @return el valor firmado y su vencimiento
      */
     TokenDeAcceso emitir(SesionId sesionId, UsuarioId usuarioId, EstadoUsuario estado,
-            Instant emitidoEn);
+            List<AsignacionDeRol> rolesVigentes, Instant emitidoEn);
 }

@@ -2,10 +2,12 @@ package mx.rutaluvianos.identidad.application.dobles;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 
 import mx.rutaluvianos.identidad.application.dto.TokenDeAcceso;
 import mx.rutaluvianos.identidad.application.port.salida.EmisorDeTokens;
 import mx.rutaluvianos.identidad.domain.estado.EstadoUsuario;
+import mx.rutaluvianos.identidad.domain.modelo.AsignacionDeRol;
 import mx.rutaluvianos.identidad.domain.valor.SesionId;
 import mx.rutaluvianos.identidad.domain.valor.UsuarioId;
 
@@ -25,14 +27,16 @@ public final class EmisorDeTokensFijo implements EmisorDeTokens {
     private SesionId ultimaSesion;
     private UsuarioId ultimoUsuario;
     private EstadoUsuario ultimoEstado;
+    private List<AsignacionDeRol> ultimosRoles = List.of();
 
     @Override
     public TokenDeAcceso emitir(SesionId sesionId, UsuarioId usuarioId, EstadoUsuario estado,
-            Instant emitidoEn) {
+            List<AsignacionDeRol> rolesVigentes, Instant emitidoEn) {
         secuencia++;
         ultimaSesion = sesionId;
         ultimoUsuario = usuarioId;
         ultimoEstado = estado;
+        ultimosRoles = rolesVigentes == null ? List.of() : List.copyOf(rolesVigentes);
         return new TokenDeAcceso("jwt-%d".formatted(secuencia), emitidoEn.plus(VIGENCIA));
     }
 
@@ -46,5 +50,10 @@ public final class EmisorDeTokensFijo implements EmisorDeTokens {
 
     public EstadoUsuario ultimoEstado() {
         return ultimoEstado;
+    }
+
+    /** Lo que viajó en el claim: vacío si la persona no tiene roles vigentes. */
+    public List<AsignacionDeRol> ultimosRoles() {
+        return ultimosRoles;
     }
 }

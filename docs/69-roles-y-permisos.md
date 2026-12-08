@@ -207,9 +207,9 @@ Y el cambio de contrato (compatible):
 | 2 | `domain/rol/` + pruebas de dominio | 406 + nuevas |
 | 3 | Migración `V4__roles.sql` + pruebas de base (CHECK, índice parcial, FK) | PostgreSQL real |
 | 4 | `RepositorioRolesJpa` + mapeador | pruebas de integración |
-| 5 | Casos de uso (`AsignarRol`, `RevocarRol`, `ConsultarRoles`) — **interfaz primero** (173) | 406 + nuevas |
-| 6 | Endpoints + `puedeVender` real | contrato 4 endpoints |
-| 7 | Revisión, sello, commit | todo verde |
+| 5 | Casos de uso (`AsignarRol`, `RevocarRol`, `ConsultarRoles`, `DarDeBajaUsuario`) — **interfaz primero** (173) | ✅ **hecho (7a-2)** |
+| 6 | Endpoints + `puedeVender` real | ✅ **hecho (7a-2)**: 201/204/200 y `puedeVender` por `RepositorioRoles` |
+| 7 | Revisión, sello, commit | ✅ **hecho**: 542 pruebas, 0 saltadas, 5 mutaciones muerden |
 
 ---
 
@@ -248,3 +248,20 @@ RevocarRol.ejecutar(...)
 | Los 4 endpoints no llevan paginación | cuando haya >100 roles por negocio |
 | La lista negra que hace inmediata la revocación es **en memoria** | con la 2.ª instancia (Redis), igual que 194 |
 | `puedeVender` se calcula por petición con una consulta a `usuario_rol` | si aparece como cuello de botella, caché por `sid` |
+
+---
+
+## 11. Cómo quedó (7a cerrada, decisión 200)
+
+| Pieza | Dónde |
+|---|---|
+| Reglas 1–3 (identidad y permiso) | `domain/politica/ReglasDeAsignacionDeRoles` |
+| Reglas 4–6 (activo, ámbito, duplicado) | `application/caso/AsignarRol` + `AsignacionDeRol.exigirAmbito`/`exigirQueNoChoqueCon` |
+| Regla 7 + lista negra | `application/caso/RevocarRol` (una sola `Transaccion`) |
+| Regla 8 (baja revoca roles) | `application/caso/DarDeBajaUsuario` |
+| Sesiones vivas de una persona | puerto `application/port/salida/SesionesVivas` → `RepositorioSesionesVivasJpa` (`revocada_en IS NULL AND expira_en > ahora`) |
+| Endpoints | `adapter/in/rest/RolControlador` (`/v1/usuarios/yo/roles`, `/v1/roles`, `/v1/roles/{id}`, `/v1/negocios/{negocioId}/roles`) |
+| `puedeVender` | `PermisosPorRol.hayRolDeNegocioVigente` ← usado por `IniciarSesion`, `ServicioRefrescarSesion` y `ServicioConsultarPerfil` |
+
+**Códigos HTTP nuevos:** `SIN_PERMISO_PARA_ASIGNAR` 403 · `SIN_PERMISO` 403 · `NO_PUEDES_ASIGNARTE_ESE_ROL` 409 ·
+`ROL_YA_ASIGNADO` 409 · `USUARIO_NO_ENCONTRADO` 404 · `AMBITO_INVALIDO` 400 · `ROL_INVALIDO` 400.

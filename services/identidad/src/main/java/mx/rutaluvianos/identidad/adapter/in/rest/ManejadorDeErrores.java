@@ -15,6 +15,7 @@ import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+import mx.rutaluvianos.identidad.domain.error.AmbitoInvalido;
 import mx.rutaluvianos.identidad.domain.error.CalificacionInvalida;
 import mx.rutaluvianos.identidad.domain.error.CodigoAgotado;
 import mx.rutaluvianos.identidad.domain.error.CodigoInvalido;
@@ -35,13 +36,19 @@ import mx.rutaluvianos.identidad.domain.error.HashInvalido;
 import mx.rutaluvianos.identidad.domain.error.MontoInvalido;
 import mx.rutaluvianos.identidad.domain.error.MotivoRequerido;
 import mx.rutaluvianos.identidad.domain.error.NombreInvalido;
+import mx.rutaluvianos.identidad.domain.error.NoPuedesAsignarteEseRol;
+import mx.rutaluvianos.identidad.domain.error.RolInvalido;
+import mx.rutaluvianos.identidad.domain.error.RolYaAsignado;
 import mx.rutaluvianos.identidad.domain.error.SesionInvalida;
 import mx.rutaluvianos.identidad.domain.error.SesionRevocada;
 import mx.rutaluvianos.identidad.domain.error.SesionVencida;
+import mx.rutaluvianos.identidad.domain.error.SinPermiso;
+import mx.rutaluvianos.identidad.domain.error.SinPermisoParaAsignar;
 import mx.rutaluvianos.identidad.domain.error.TelefonoInvalido;
 import mx.rutaluvianos.identidad.domain.error.TelefonoYaRegistrado;
 import mx.rutaluvianos.identidad.domain.error.TransicionInvalida;
 import mx.rutaluvianos.identidad.domain.error.UsuarioNoActivo;
+import mx.rutaluvianos.identidad.domain.error.UsuarioNoEncontrado;
 
 /**
  * Traduce la jerarquía {@link ErrorDominio} al formato único de error de la plataforma
@@ -111,6 +118,13 @@ public class ManejadorDeErrores extends ResponseEntityExceptionHandler {
             Map.entry("FORMATO_NO_ACEPTABLE", "No podemos responder en ese formato"),
             Map.entry("FORMATO_NO_SOPORTADO", "No podemos aceptar ese formato"),
             Map.entry("CUERPO_DEMASIADO_GRANDE", "El contenido es demasiado grande"),
+            Map.entry("USUARIO_NO_ENCONTRADO", "No existe esa cuenta"),
+            Map.entry("ROL_INVALIDO", "El rol no es válido"),
+            Map.entry("AMBITO_INVALIDO", "El rol no corresponde a ese ámbito"),
+            Map.entry("ROL_YA_ASIGNADO", "Ese rol ya está asignado"),
+            Map.entry("NO_PUEDES_ASIGNARTE_ESE_ROL", "No puedes asignarte ese rol"),
+            Map.entry("SIN_PERMISO_PARA_ASIGNAR", "No puedes gestionar esos roles"),
+            Map.entry("SIN_PERMISO", "No puedes hacer esa operación"),
             Map.entry("PETICION_INVALIDA", "La petición no es válida"),
             Map.entry("ERROR_INTERNO", "Algo salió mal"));
 
@@ -270,6 +284,27 @@ public class ManejadorDeErrores extends ResponseEntityExceptionHandler {
         if (error instanceof SesionInvalida || error instanceof SesionVencida
                 || error instanceof SesionRevocada) {
             return new Traduccion(HttpStatus.UNAUTHORIZED, "SESION_INVALIDA", detalle);
+        }
+        if (error instanceof SinPermisoParaAsignar) {
+            return new Traduccion(HttpStatus.FORBIDDEN, "SIN_PERMISO_PARA_ASIGNAR", detalle);
+        }
+        if (error instanceof SinPermiso) {
+            return new Traduccion(HttpStatus.FORBIDDEN, "SIN_PERMISO", detalle);
+        }
+        if (error instanceof NoPuedesAsignarteEseRol) {
+            return new Traduccion(HttpStatus.CONFLICT, "NO_PUEDES_ASIGNARTE_ESE_ROL", detalle);
+        }
+        if (error instanceof RolYaAsignado) {
+            return new Traduccion(HttpStatus.CONFLICT, "ROL_YA_ASIGNADO", detalle);
+        }
+        if (error instanceof UsuarioNoEncontrado) {
+            return new Traduccion(HttpStatus.NOT_FOUND, "USUARIO_NO_ENCONTRADO", detalle);
+        }
+        if (error instanceof AmbitoInvalido) {
+            return new Traduccion(HttpStatus.BAD_REQUEST, "AMBITO_INVALIDO", detalle);
+        }
+        if (error instanceof RolInvalido) {
+            return new Traduccion(HttpStatus.BAD_REQUEST, "ROL_INVALIDO", detalle);
         }
         if (error instanceof CuentaBloqueada || error instanceof UsuarioNoActivo) {
             return new Traduccion(HttpStatus.FORBIDDEN, "CUENTA_BLOQUEADA", detalle);

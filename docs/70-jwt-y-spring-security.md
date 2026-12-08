@@ -8,6 +8,11 @@
 
 ---
 
+## 0. Formato del claim `rol` (decisión 199)
+
+`<código>:<negocioId>` en los roles de negocio (`encargado:8f14e45f-…`) y `<código>` en los de
+plataforma (`admin`). El claim viaja **siempre**, aunque vaya vacío (`[]`); nunca lleva correo, nombre ni teléfono.
+
 ## 1. Lo que cambia (y lo que no)
 
 | Pieza | Antes (opaco) | Ahora (JWT) |
@@ -66,7 +71,7 @@ Claims:  {
   "sub": "<usuarioId>",
   "sid": "<sesionId>",                  // permite revocar por sesión
   "est": "ACTIVO|PENDIENTE|SUSPENDIDO",
-  "rol": ["dueno:la-salida", …],        // cuando exista 7a; vacío hoy
+  "rol": ["dueno:8f14e45f-ceea-467f-8f14-4c1f0a1b2c3d", "admin"],
   "iat": 1767214050,
   "exp": 1767214950                     // iat + 15 min (o 12 h en qa)
 }
@@ -168,7 +173,7 @@ SecurityFilterChain cadena(HttpSecurity http, CorsConfigurationSource cors) thro
 | **7b-1** | Dependencias (`spring-boot-starter-oauth2-resource-server`, `spring-security`), `application.yml` con TTL por perfil, `JwtEncoder`/`JwtDecoder` HS256, `POST /v1/sesiones` emite JWT + refresco, `SecurityFilterChain` con CORS/401/403 RFC 7807, `FiltroDeToken` retirado | 406 + nuevas, sonda en vivo |
 | **7b-2** | `POST /v1/sesiones/refrescar` con rotación y detección de reuso | pruebas de rotación |
 | **7b-3** | Reconciliar `docs/55` y `61`; CHANGELOG 1.3.0; `docs/59` | docs verdes |
-| **7a** | Roles (ya con el claim `rol`) | `puedeVender` real |
+| **7a** | Roles (ya con el claim `rol`) | ✅ hecho: `puedeVender` real (decisión 200) |
 
 ---
 

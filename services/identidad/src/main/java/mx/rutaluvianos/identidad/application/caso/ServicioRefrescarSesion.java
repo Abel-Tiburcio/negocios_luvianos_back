@@ -1,6 +1,7 @@
 package mx.rutaluvianos.identidad.application.caso;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Objects;
 
 import mx.rutaluvianos.identidad.application.dto.SesionRefrescada;
@@ -9,6 +10,7 @@ import mx.rutaluvianos.identidad.application.port.entrada.RefrescarSesion;
 import mx.rutaluvianos.identidad.application.port.salida.EmisorDeTokens;
 import mx.rutaluvianos.identidad.application.port.salida.GeneradorDeRefresco;
 import mx.rutaluvianos.identidad.application.port.salida.Reloj;
+import mx.rutaluvianos.identidad.application.port.salida.RepositorioRoles;
 import mx.rutaluvianos.identidad.application.port.salida.RepositorioSesiones;
 import mx.rutaluvianos.identidad.application.port.salida.RepositorioUsuarios;
 import mx.rutaluvianos.identidad.application.port.salida.Transaccion;
@@ -18,6 +20,7 @@ import mx.rutaluvianos.identidad.domain.error.SesionInvalida;
 import mx.rutaluvianos.identidad.domain.error.SesionRevocada;
 import mx.rutaluvianos.identidad.domain.error.SesionVencida;
 import mx.rutaluvianos.identidad.domain.estado.EstadoUsuario;
+import mx.rutaluvianos.identidad.domain.modelo.AsignacionDeRol;
 import mx.rutaluvianos.identidad.domain.modelo.Sesion;
 import mx.rutaluvianos.identidad.domain.modelo.Usuario;
 import mx.rutaluvianos.identidad.domain.valor.SesionId;
@@ -53,6 +56,7 @@ public final class ServicioRefrescarSesion implements RefrescarSesion {
 
     private final RepositorioSesiones sesiones;
     private final RepositorioUsuarios usuarios;
+    private final RepositorioRoles roles;
     private final GeneradorDeRefresco generadorDeRefresco;
     private final EmisorDeTokens emisorDeTokens;
     private final Reloj reloj;
@@ -60,12 +64,14 @@ public final class ServicioRefrescarSesion implements RefrescarSesion {
 
     public ServicioRefrescarSesion(RepositorioSesiones sesiones,
                                    RepositorioUsuarios usuarios,
+                                   RepositorioRoles roles,
                                    GeneradorDeRefresco generadorDeRefresco,
                                    EmisorDeTokens emisorDeTokens,
                                    Reloj reloj,
                                    Transaccion transaccion) {
         this.sesiones = Objects.requireNonNull(sesiones, "El repositorio de sesiones es obligatorio");
         this.usuarios = Objects.requireNonNull(usuarios, "El repositorio de usuarios es obligatorio");
+        this.roles = Objects.requireNonNull(roles, "El repositorio de roles es obligatorio");
         this.generadorDeRefresco = Objects.requireNonNull(generadorDeRefresco,
                 "El generador de refrescos es obligatorio");
         this.emisorDeTokens = Objects.requireNonNull(emisorDeTokens,
@@ -103,8 +109,11 @@ public final class ServicioRefrescarSesion implements RefrescarSesion {
         String refresco = generadorDeRefresco.generar();
         Sesion nueva = Sesion.heredar(nuevoId, actual, HuellaDeToken.de(refresco), ahora);
         actual.reemplazarPor(nuevoId, ahora);
+        // El token renovado lleva los roles de hoy, no los del login: si cambiaron en estos minutos,
+        // el acceso nuevo nace con la verdad vigente (docs/69 §8).
+        List<AsignacionDeRol> rolesVigentes = roles.vigentesDe(usuario.id(), ahora);
         TokenDeAcceso acceso = emisorDeTokens.emitir(
-                nuevoId, usuario.id(), usuario.estado(), ahora);
+                nuevoId, usuario.id(), usuario.estado(), rolesVigentes, ahora);
 
         transaccion.ejecutar(() -> {
             sesiones.guardar(actual);

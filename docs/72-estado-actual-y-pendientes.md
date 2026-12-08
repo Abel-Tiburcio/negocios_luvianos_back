@@ -1,6 +1,6 @@
 # 72 — Estado del proyecto: lo hecho, lo que está en curso y lo que falta
 
-**Actualizado:** 06-12-2026 · **Commit de código:** `2f99e21` · **Pruebas:** 445 verdes, 0 saltadas
+**Actualizado:** 07-12-2026 · **Pruebas:** 542 verdes, 0 saltadas · **Último commit:** `git log -1`
 
 > Este documento es **el parte de situación**. Se actualiza cada vez que se cierra una entrega.
 > Si algo de aquí no coincide con el código, manda el código y este documento está mal: se corrige.
@@ -11,15 +11,17 @@
 
 | Entrega | Qué | Estado |
 |---|---|---|
-| **7a-1** | Dominio de roles (`Rol`, `Accion`, `PermisosPorRol`, `AsignacionDeRol`) + migración **`V4__roles.sql`** + puerto `RepositorioRoles` + adaptador JPA + pruebas. **Sin endpoints** | 🔄 **agente desarrollador trabajando** |
+| **7b-3** | Reconciliar `docs/55`, `59`, `61`, `67` con lo que ya hace el código (el `CHANGELOG` y `docs/70` ya van al día) | ⏳ pendiente |
+| **8a** | Catálogo: producto / artículo (nunca «variante»), precio y stock en el artículo | ⏳ siguiente bloque, **documentar antes de codificar** (decisión 99) |
 
-Cuando el agente termine: verificación propia → **revisión por otro agente** (hook lo exige) → sello → commit.
+**7a quedó cerrada** (decisiones 200–202): verificación propia → revisión de Hermes con `docs/73` → sello → commit
+(`ba5fa31` para 7a-1; 7a-2 en el commit que cierra la entrega). Nada pasa a commit sin sello con huella del código actual.
 
 ---
 
 ## 2. Lo que ya está hecho y commiteado
 
-### Servicio `identidad` (445 pruebas)
+### Servicio `identidad` (542 pruebas)
 
 | Bloque | Qué quedó | Evidencia |
 |---|---|---|
@@ -28,6 +30,7 @@ Cuando el agente termine: verificación propia → **revisión por otro agente**
 | **Java 21** | 0 violaciones (R2 `.get(0)`, R4 concatenación, R5 `Optional.get()`) | `check-java21.sh` |
 | **7b-1** | **JWT HS256** + Spring Security: 15 min prod / 12 h qa, claims sin PII, CORS en la cadena, 401/403 en RFC 7807, guardia de entorno, refresco hasheado | `docs/70` |
 | **7b-2** | **`POST /v1/sesiones/refrescar`** con rotación y detección de reuso (familia revocada), **logout inmediato** (lista negra de `sid`), **cierre idempotente 204** | commit `2f99e21` · `docs/71` |
+| **7a** | **Roles con endpoints**: `POST /v1/roles` 201, `DELETE /v1/roles/{id}` 204 (revoca y **mata las sesiones**), `GET /v1/usuarios/yo/roles`, `GET /v1/negocios/{negocioId}/roles`. `puedeVender` **real** (cierra la 139). Baja que revoca roles en la misma transacción | `docs/69` §11 · API **1.5.0** |
 
 ### Documentación
 

@@ -1,8 +1,8 @@
 {
-  "veredicto": "APROBADO (revisor, 2a vuelta) — 7a-1 dominio de roles, V4__roles y RepositorioRoles; corregida MigracionTest (5 tablas) y verificado 530/0/0/0 con M1 mordiendo",
-  "fecha": "2026-12-08T02:24:42Z",
-  "commit": "21bfbda",
-  "huella_codigo": "fb434926c445d932271978ebbd804b6e9bb6fc1f3910d8e686bf83fefbf4ed8e",
-  "archivos_revisados": 310,
+  "veredicto": "APROBADO (revisor) — 7a-2: 4 endpoints de roles, puedeVender real (139), revocar rol mata sesiones (197), baja revoca roles; 542 pruebas 0 saltadas, arquitectura 10/10, Java21 0, 5 mutaciones muerden",
+  "fecha": "2026-12-08T02:49:00Z",
+  "commit": "ba5fa31",
+  "huella_codigo": "b77c3d011c8fa76d2721ed792706c14369d291d75444404632b14f6698187fa7",
+  "archivos_revisados": 332,
   "alcance": "services/"
 }

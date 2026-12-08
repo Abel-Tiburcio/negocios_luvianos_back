@@ -7,8 +7,10 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import mx.rutaluvianos.identidad.application.dobles.RelojFijo;
+import mx.rutaluvianos.identidad.application.dobles.RepositorioRolesEnMemoria;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -41,6 +43,7 @@ import mx.rutaluvianos.identidad.application.dto.VigenciasDelRefresco;
 import mx.rutaluvianos.identidad.application.port.salida.EmisorDeTokens;
 import mx.rutaluvianos.identidad.application.port.salida.GeneradorDeRefresco;
 import mx.rutaluvianos.identidad.application.port.salida.Reloj;
+import mx.rutaluvianos.identidad.application.port.salida.RepositorioRoles;
 import mx.rutaluvianos.identidad.application.port.salida.RepositorioSesiones;
 import mx.rutaluvianos.identidad.application.port.salida.ServicioHash;
 import mx.rutaluvianos.identidad.application.port.salida.Transaccion;
@@ -48,6 +51,7 @@ import mx.rutaluvianos.identidad.domain.valor.Contrasena;
 import mx.rutaluvianos.identidad.domain.valor.Correo;
 import mx.rutaluvianos.identidad.domain.valor.FamiliaDeSesiones;
 import mx.rutaluvianos.identidad.domain.estado.EstadoUsuario;
+import mx.rutaluvianos.identidad.domain.modelo.AsignacionDeRol;
 import mx.rutaluvianos.identidad.domain.valor.NombrePersona;
 import mx.rutaluvianos.identidad.domain.modelo.Sesion;
 import mx.rutaluvianos.identidad.domain.valor.SesionId;
@@ -122,6 +126,12 @@ class SesionAtomicaTest {
         EmisorDeTokensFijo emisorDeTokens() {
             return new EmisorDeTokensFijo();
         }
+
+        /** En esta prueba nadie tiene roles: la entrada solo necesita el puerto para consultarlos. */
+        @Bean
+        RepositorioRoles repositorioRoles() {
+            return new RepositorioRolesEnMemoria();
+        }
     }
 
     @Autowired
@@ -147,6 +157,9 @@ class SesionAtomicaTest {
 
     @Autowired
     private EmisorDeTokens emisorDeTokens;
+
+    @Autowired
+    private RepositorioRoles repositorioDeRoles;
 
     @Autowired
     private JdbcTemplate jdbc;
@@ -210,8 +223,8 @@ class SesionAtomicaTest {
     // ------------------------------------------------------------------
 
     private IniciarSesion iniciarSesionCon(RepositorioSesiones repositorioDeSesiones) {
-        return new IniciarSesion(usuarios, repositorioDeSesiones, intentos, servicioHash,
-                generadorDeRefresco, emisorDeTokens,
+        return new IniciarSesion(usuarios, repositorioDeSesiones, intentos, repositorioDeRoles,
+                servicioHash, generadorDeRefresco, emisorDeTokens,
                 new VigenciasDelRefresco(Duration.ofHours(12), Duration.ofDays(30)),
                 reloj, transaccion);
     }
@@ -343,7 +356,7 @@ class SesionAtomicaTest {
 
         @Override
         public TokenDeAcceso emitir(SesionId sesionId, UsuarioId usuarioId, EstadoUsuario estado,
-                Instant emitidoEn) {
+                List<AsignacionDeRol> roles, Instant emitidoEn) {
             return new TokenDeAcceso("jwt-de-prueba", emitidoEn.plus(Duration.ofMinutes(15)));
         }
     }

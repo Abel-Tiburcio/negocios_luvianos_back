@@ -9,6 +9,7 @@ import mx.rutaluvianos.identidad.application.dobles.PublicadorEventosFalso;
 import mx.rutaluvianos.identidad.application.dobles.RelojFijo;
 import mx.rutaluvianos.identidad.application.dobles.RepositorioCodigosEnMemoria;
 import mx.rutaluvianos.identidad.application.dobles.RepositorioIntentosLoginEnMemoria;
+import mx.rutaluvianos.identidad.application.dobles.RepositorioRolesEnMemoria;
 import mx.rutaluvianos.identidad.application.dobles.RepositorioSesionesEnMemoria;
 import mx.rutaluvianos.identidad.application.dobles.RepositorioUsuariosEnMemoria;
 import mx.rutaluvianos.identidad.application.dobles.ServicioHashFalso;
@@ -67,6 +68,7 @@ final class ContextoDePrueba {
     final VigenciasDelRefresco vigencias =
             new VigenciasDelRefresco(Duration.ofHours(12), Duration.ofDays(30));
     final RepositorioSesionesEnMemoria sesiones = new RepositorioSesionesEnMemoria();
+    final RepositorioRolesEnMemoria roles = new RepositorioRolesEnMemoria();
     final RepositorioIntentosLoginEnMemoria intentos = new RepositorioIntentosLoginEnMemoria();
     final RelojFijo reloj = new RelojFijo(INICIO);
     final SesionesRevocadasFalsas revocadas = new SesionesRevocadasFalsas(reloj);
@@ -121,8 +123,8 @@ final class ContextoDePrueba {
     }
 
     IniciarSesion iniciarSesion() {
-        return new IniciarSesion(usuarios, sesiones, intentos, servicioHash, generadorRefresco,
-                emisorDeTokens, vigencias, reloj, transaccion);
+        return new IniciarSesion(usuarios, sesiones, intentos, roles, servicioHash,
+                generadorRefresco, emisorDeTokens, vigencias, reloj, transaccion);
     }
 
     CerrarSesion cerrarSesion() {
