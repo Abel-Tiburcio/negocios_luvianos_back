@@ -71,8 +71,8 @@ class MigracionTest {
     }
 
     @Test
-    @DisplayName("(a) la V1 crea las cuatro tablas en el esquema identidad")
-    void lasCuatroTablasExisten() throws SQLException {
+    @DisplayName("(a) las tablas del esquema identidad existen (V1 a V4)")
+    void lasTablasDelEsquemaExisten() throws SQLException {
         Set<String> tablas = new HashSet<>();
         try (Connection conexion = conectar();
              PreparedStatement sentencia = conexion.prepareStatement(
@@ -87,7 +87,7 @@ class MigracionTest {
         // así que se compara sin él.
         tablas.remove("flyway_schema_history");
 
-        assertEquals(Set.of("usuario", "sesion", "codigo_acceso", "intento_login"), tablas);
+        assertEquals(Set.of("usuario", "sesion", "codigo_acceso", "intento_login", "usuario_rol"), tablas);
     }
 
     @Test
