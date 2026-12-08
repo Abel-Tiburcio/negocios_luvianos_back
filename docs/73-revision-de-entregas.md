@@ -5,6 +5,10 @@
 > **Regla de oro:** no se aprueba por lo que el agente **dice**, se aprueba por lo que se **ve en el
 > repositorio**. Una ✅ sin la salida del comando no es una ✅: es `sin verificar`.
 
+> **Origen:** este documento reproduce el prompt que fijó el dueño («PROMPT DEL REVISOR — lo uso yo
+> (Hermes) cuando Abel dice revisa»). Su texto literal está en
+> `skills/.../revisor-de-entregas/references/prompt-del-dueno.txt`; **si discrepan, manda el suyo**.
+
 Este documento es la versión del repo de la skill `revisor-de-entregas`. Si cambia una, cambian las dos.
 
 ---
