@@ -69,7 +69,7 @@ Se piden **después** de pulsar "Quiero vender", y **tú los apruebas** antes de
 
 | Dato | ¿Obligatorio? | Quién lo crea |
 |---|---|---|
-| Nombre, correo o teléfono | ✅ | **El dueño del negocio** lo invita |
+| Nombre y **correo** | ✅ | **El dueño del negocio** lo invita; al empleado le llega un enlace y **él define su contraseña** (decisión 218) |
 | Rol y permisos (con techo: sin dinero ni permisos de plataforma) | ✅ | El dueño |
 | Contraseña | ✅ (la define al aceptar) | El empleado |
 

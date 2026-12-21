@@ -223,7 +223,7 @@ paquete_temporada (id, evento_id, nombre, precio, incluye jsonb, cupo, vendidos,
 ## 5. Estados del pedido (máquina de estados)
 
 ```
-CREADO ──► PAGADO ──► PREPARANDO ──► ASIGNADO ──► EN_RUTA ──► ENTREGADO ──► CERRADO
+CREADO ──► PAGADO ──► PREPARANDO ──► LISTO ──► ASIGNADO ──► EN_RUTA ──► ENTREGADO ──► CERRADO
    │           │            │             │           │
    └──────────►CANCELADO◄───┴─────────────┘           └──► FALLIDO ──► (REINTENTO | DEVUELTO)
 ```
@@ -236,7 +236,8 @@ Transiciones permitidas y quién las dispara:
 | CREADO | CANCELADO | cliente / sistema (expiración 30 min sin pago) |
 | PAGADO | PREPARANDO | negocio (acepta) |
 | PAGADO | CANCELADO | negocio (rechaza) → reembolso |
-| PREPARANDO | ASIGNADO | admin/sistema |
+| PREPARANDO | LISTO | negocio (avisa que terminó; decisión 217) |
+| LISTO | ASIGNADO | admin/sistema |
 | ASIGNADO | EN_RUTA | repartidor |
 | EN_RUTA | ENTREGADO | repartidor + OTP |
 | EN_RUTA | FALLIDO | repartidor (con motivo + evidencia) |

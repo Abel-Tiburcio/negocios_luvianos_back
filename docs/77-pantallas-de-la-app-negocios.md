@@ -235,7 +235,7 @@ Cada pedido muestra: folio, productos, **total que le toca al negocio**, ventana
 |---|---|---|
 | **Aceptar** | Dueño o encargado | `PAGADO → PREPARANDO` |
 | **Rechazar** | Dueño o encargado, con motivo | `PAGADO → CANCELADO` y **se reembolsa al cliente** (`docs/06` §5) |
-| **Marcar «listo»** | Quien prepara | 🟡 ver pregunta **N1**: hoy `docs/06` no tiene un estado «listo» |
+| **Marcar «listo»** | Quien prepara | `PREPARANDO → LISTO` (decisión 217); recién entonces se asigna repartidor |
 | Ver código de recolección | Quien entrega al repartidor | Se lo da al repartidor al recogerlo (`docs/13` Fase 3) |
 
 Sin pago confirmado (o efectivo autorizado) **no se puede aceptar** (`docs/04` RF-N04). Si el cliente cancela después de `PREPARANDO`, necesita la aprobación del negocio (`docs/04` RF-E07).
@@ -285,7 +285,7 @@ Sin pago confirmado (o efectivo autorizado) **no se puede aceptar** (`docs/04` R
 | Ver quién tiene qué en este negocio | `GET /v1/negocios/{negocioId}/roles` | ✅ existe |
 | Dar un rol a alguien (por su **correo**) | `POST /v1/roles` con `{correo, rol, negocioId}` | ✅ existe |
 | Quitar un rol (**cierra sus sesiones en el acto**) | `DELETE /v1/roles/{id}` | ✅ existe |
-| Invitar a alguien que **todavía no tiene cuenta** | — | ❌ no existe (ver pregunta **N2**) |
+| **Invitar** por correo (le llega un enlace y define su contraseña, decisión 218) | ❌ `POST /v1/negocios/{negocioId}/invitaciones` (no existe; hay que construirla en `identidad`) | ❌ |
 
 **Errores reales del back:**
 
@@ -317,26 +317,26 @@ Los permisos de cada rol (`dueno`, `encargado`, `empleado`) y las plantillas est
 
 | # | Qué dice cada documento | Qué hay que decidir |
 |---|---|---|
-| **N1** | `docs/30` §2.2 y `docs/46` dicen que el negocio «prepara y marca *listo*», pero `docs/06` §5 **no tiene un estado «listo»**: de `PREPARANDO` pasa a `ASIGNADO` por el admin o el sistema. Además `AGENTS.md` 12.1 dice que los estados del pedido **aún no están elegidos** | ¿Cómo se avisa que el pedido está listo? (pregunta N1) |
-| **N2** | `docs/41` §2.3 dice que el dueño **invita** al empleado y este define su contraseña al aceptar; el back **solo** deja dar un rol a una cuenta que ya existe | ¿Cómo entra un empleado nuevo? (pregunta N2) |
-| **N3** | `docs/02` §4 bis: el dueño puede tener varios negocios, «a lo mejor el mismo nombre para todos»; `docs/41` no dice si el nombre debe ser único | ¿Se pueden repetir nombres? (pregunta N3) |
+| **N1** ✅ | `docs/30` §2.2 decía «marca listo» y `docs/06` §5 no tenía ese estado | **Resuelto** con la decisión 217; `docs/06` ya tiene `LISTO`. Sigue abierto `AGENTS.md` 12.1 (elegir los demás estados) |
+| **N2** ✅ | `docs/41` §2.3 dice que el dueño invita; el back solo deja dar un rol a una cuenta existente | **Resuelto** con la decisión 218: se construye la invitación en `identidad` |
+| **N3** ✅ | Nombres repetidos | **Resuelto** con la decisión 219 |
 | **N4** | `docs/36` §4 habla del **nodo** de cada plan (casa, VPS compartida, VPS propia) mientras `docs/75` y `docs/27` tienen un solo servidor central | Queda para la **auditoría de coherencia** (no cambia ninguna pantalla) |
 
 ---
 
 ## 5. Preguntas para el dueño
 
-| # | Pregunta | Opciones | Mi recomendación | Por qué |
-|---|---|---|---|---|
-| **N1** | ¿Cómo avisa el negocio que el pedido está listo? | a) Un estado nuevo `LISTO` entre `PREPARANDO` y `ASIGNADO` · b) Una marca dentro de `PREPARANDO`, sin estado nuevo | **a) Estado `LISTO`** | El admin o el sistema asigna al repartidor **cuando** el negocio avisa; con un estado explícito no se asigna repartidor a un pedido que aún no está armado, y queda registro de cuánto tarda cada negocio |
-| **N2** | ¿Cómo agrega el negocio a un empleado nuevo? | a) El empleado **crea su cuenta normal** y el dueño le da el rol con su correo (ya funciona) · b) Una **invitación** por correo que crea la cuenta (hay que construirla) | **a)** en el MVP | No hace falta construir nada en el back y respeta la verificación por código (decisión 210); la invitación queda para después |
-| **N3** | ¿Dos negocios pueden llamarse igual? | a) Sí, cada uno con su dirección · b) No, el nombre es único | **a) Sí** | Lo planteaste en `docs/02` §4 bis (misma marca en distintos lugares); al cliente se le muestra el nombre **con la localidad** para distinguirlos |
+**Contestadas el 21-12-2026:** N1 → decisión 217 (estado `LISTO`) · N2 → decisión 218 (invitación por enlace) · N3 → decisión 219 (nombres repetidos, con ubicación).
+
+| # | Pregunta nueva | Opciones | Mi recomendación |
+|---|---|---|---|
+| **N4** | Una persona es empleada de un negocio y también compra. ¿Puede comprar **en ese mismo negocio**? | a) No, se bloquea · b) Sí, sin límite | **a) No**: evita que se compre a sí misma o infle calificaciones. No está escrito en ningún documento, por eso la dejo como pregunta |
 
 ---
 
 ## 6. Qué sigue
 
-1. Contestas N1, N2 y N3.
-2. Registro las respuestas como decisiones **217 a 219** en `docs/14` y corrijo `docs/06` §5 (si eliges el estado `LISTO`), `docs/30` y `docs/41` §2.3.
+1. Contestas N4.
+2. Revisas `docs/77` completo (N1 a N3 ya están registradas como decisiones 217 a 219).
 3. Después: las pantallas de la app **`reparto`** (con la misma ficha) y luego **`admin`**.
 4. Más adelante, la auditoría de coherencia de los 76 documentos y el plan maestro.
