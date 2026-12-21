@@ -154,7 +154,7 @@ tabla `permiso` del doc 39 se sustituye por este enum (se anota el cambio).
 | 5 | **No se puede dar un rol de negocio sin `negocio_id`**, ni uno de plataforma con él | `AmbitoInvalido` |
 | 6 | **No hay dos roles `ACTIVO` iguales** en el mismo ámbito | `RolYaAsignado` (y en la base, `uq_usuario_rol_vigente`) |
 | 7 | **Revocar** deja `estado = REVOCADO` y `hasta`; no borra la fila (auditoría) | — |
-| 8 | Al dar de **baja** a una persona, sus roles pasan a `REVOCADO` **en la misma transacción** | — |
+| 8 | Al dar de **baja** a una persona, sus roles pasan a `REVOCADO` y **sus sesiones vivas entran en la lista negra** (decisión 204), todo **en la misma transacción** | — |
 
 **La jerarquía no se implementa como «nivel numérico»:** se implementa como **conjunto de acciones por rol**. Un
 `encargado` no ve los datos del `dueno` porque su conjunto **no incluye** esas acciones, no porque su número sea

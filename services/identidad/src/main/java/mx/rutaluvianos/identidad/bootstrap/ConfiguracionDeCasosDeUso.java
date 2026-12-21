@@ -195,17 +195,24 @@ public class ConfiguracionDeCasosDeUso {
     }
 
     /**
-     * 7a: dar de baja una cuenta y revocar sus roles en la misma transacción (docs/69 §6, regla 8).
+     * 7a: dar de baja una cuenta, revocar sus roles y cerrar sus sesiones vivas en la misma
+     * transacción (docs/69 §6, regla 8, decisión 204).
      *
      * <p>No tiene endpoint en esta entrega: el panel de administración llega en 7c. El caso existe ya
-     * para que la regla 8 no dependa de que alguien se acuerde de encadenar las dos escrituras.</p>
+     * para que la regla 8 no dependa de que alguien se acuerde de encadenar las dos escrituras, y para
+     * que la baja mate en el acto las sesiones abiertas, con la misma vigencia de acceso que usa
+     * {@code revocarRol}.</p>
      */
     @Bean
     DarDeBajaUsuario darDeBajaUsuario(RepositorioUsuarios usuarios,
             RepositorioRoles roles,
+            SesionesVivas sesionesVivas,
+            SesionesRevocadas revocadas,
             Reloj reloj,
             PublicadorEventos publicador,
-            Transaccion transaccion) {
-        return new DarDeBajaUsuario(usuarios, roles, reloj, publicador, transaccion);
+            Transaccion transaccion,
+            @Value("${rutaluvianos.jwt.acceso-ttl}") Duration vigenciaDelAcceso) {
+        return new DarDeBajaUsuario(usuarios, roles, sesionesVivas, revocadas, reloj, publicador,
+                transaccion, vigenciaDelAcceso);
     }
 }

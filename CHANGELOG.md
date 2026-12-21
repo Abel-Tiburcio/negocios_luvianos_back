@@ -8,6 +8,14 @@ Formato: `[API MAYOR.MENOR.PARCHE]`. Reglas en `docs/63-versionado-de-la-api.md`
 
 > **Siempre en orden: la versión más nueva arriba, y cada versión aparece una sola vez.**
 
+## [API 1.5.1] — 2026-12-21
+
+### Corregido (compatible)
+- **Dar de baja cierra las sesiones vivas** (decisión 204). `DarDeBajaUsuario` revocaba los roles pero no
+  las sesiones: quien quedaba `BAJA` conservaba un access token válido hasta **15 min** (12 h en `qa`) con
+  los roles viejos dentro del claim. Ahora los `sid` vivos de esa persona entran en la lista negra en la
+  misma transacción que la baja, y la petición siguiente responde **401**.
+
 ## [API 1.5.0] — 2026-12-07
 
 ### Añadido (compatible)

@@ -1,8 +1,8 @@
 {
-  "veredicto": "APROBADO (revisor) — 7a-2: 4 endpoints de roles, puedeVender real (139), revocar rol mata sesiones (197), baja revoca roles; 542 pruebas 0 saltadas, arquitectura 10/10, Java21 0, 5 mutaciones muerden",
-  "fecha": "2026-12-08T02:49:00Z",
-  "commit": "ba5fa31",
-  "huella_codigo": "b77c3d011c8fa76d2721ed792706c14369d291d75444404632b14f6698187fa7",
-  "archivos_revisados": 332,
+  "veredicto": "APROBADO (revisor, 2a vuelta) — 7a-3: dar de baja mata las sesiones vivas en la misma transaccion (decision 204); 546 pruebas 0 saltadas; 3 mutaciones muerden (lista negra, vencimiento, transaccion)",
+  "fecha": "2026-12-21T16:14:58Z",
+  "commit": "13da188",
+  "huella_codigo": "21ac78f6ac4d6fabfe602a8bfa283bd612c6a486d1c64a59663c2bfc924adbaa",
+  "archivos_revisados": 334,
   "alcance": "services/"
 }
