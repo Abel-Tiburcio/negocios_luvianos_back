@@ -11,6 +11,7 @@
 
 | Entrega | Qué | Estado |
 |---|---|---|
+| **7a-3** | Cerrar el hueco de la baja: que `DarDeBajaUsuario` **mate las sesiones vivas** (hoy quedan 15 min con el token viejo). Decisión **204**, espera tu visto bueno | 🔴 abierta |
 | **7b-3** | Reconciliar `docs/55`, `59`, `61`, `67` con lo que ya hace el código (el `CHANGELOG` y `docs/70` ya van al día) | ⏳ pendiente |
 | **8a** | Catálogo: producto / artículo (nunca «variante»), precio y stock en el artículo | ⏳ siguiente bloque, **documentar antes de codificar** (decisión 99) |
 

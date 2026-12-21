@@ -57,14 +57,17 @@ Hoy: **`/v1`** — ver [CHANGELOG.md](CHANGELOG.md) y la política en `docs/63`.
 # 1) Base de datos (PostgreSQL 16, desechable para desarrollo)
 docker compose -f infra/docker-compose.yml up -d
 
-# 2) Aplicación
+# 2) Secreto del token de acceso (una vez por terminal; mínimo 32 bytes; NUNCA va al repo)
+export IDENTIDAD_JWT_SECRETO="$(openssl rand -base64 48)"
+
+# 3) Aplicación
 cd services/identidad && ./mvnw spring-boot:run      # API en http://localhost:8070
 
-# 3) Comprobar que está viva
+# 4) Comprobar que está viva
 curl http://localhost:8070/actuador/salud
 # → {"estado":"ok","base":"ok"}
 
-# 4) Registrarse de prueba
+# 5) Registrarse de prueba
 curl -i -X POST http://localhost:8070/v1/usuarios \
   -H 'Content-Type: application/json' \
   -d '{"nombre":"Ana","apellidos":"López","correo":"ana@correo.com",
@@ -77,6 +80,7 @@ curl -i -X POST http://localhost:8070/v1/usuarios \
 | `Schema-validation: missing table` | Faltan las migraciones: Flyway corre al arrancar; revisa el log |
 | `Port 8070 was already in use` | Otra instancia viva: `lsof -iTCP:8070` |
 | Todo responde pero `base: error` | La base no contesta: `docker ps` y `docker logs rutaluvianos-postgres` |
+| `Falta rutaluvianos.jwt.secreto` al arrancar | No exportaste `IDENTIDAD_JWT_SECRETO` (paso 2): es obligatorio y debe tener ≥32 bytes |
 
 **Nada de credenciales en el repo:** las variables van en `.env` (copia `.env.example`). Ver `docs/60`.
 
