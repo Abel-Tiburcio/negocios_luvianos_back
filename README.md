@@ -179,3 +179,9 @@ curl -i -X POST http://localhost:8070/v1/usuarios \
 ## 📚 Cómo revisar los documentos
 
 Cada documento termina con este mismo bloque: **🗣️ tus comentarios** → **🤖 mi respuesta** → **📌 pendientes**. Si algo no está respondido ahí, es porque falta que me lo digas.
+
+## Ramas de desarrollo
+| Rama | Qué hace |
+|---|---|
+| main | Producción |
+| dev | Desarrollo |
