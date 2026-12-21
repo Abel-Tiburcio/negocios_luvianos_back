@@ -5,6 +5,9 @@
 > había implementado con token opaco.
 >
 > **Vigencias pedidas:** **producción 15 minutos** · **QA / pruebas 12 horas**.
+>
+> **Estado (21-12-2026):** ✅ **implementado.** 7b-1 (JWT + Spring Security) y 7b-2 (refresco rotativo, commit
+> `2f99e21`) están en `main`; la 7b-3 (reconciliar documentos) se cerró el 21-12-2026.
 
 ---
 
@@ -161,7 +164,7 @@ SecurityFilterChain cadena(HttpSecurity http, CorsConfigurationSource cors) thro
 | 00, 01, 03, 04, 10, 12, 13, 24, 27, 37, 43 | «JWT + Spring Security» | ✅ **correctos tal cual** |
 | `docs/55` (sesiones) | token opaco 12 h / 30 d | **acceso 15 min (QA 12 h) + refresco 12 h / 30 d** |
 | `docs/61` (comparación con tortillerías) | «Ni JWT ni Spring Security» | **corregido**: «token opaco **entonces**; después se adoptó JWT (decisión 192)» |
-| `docs/69` (roles) | «los roles se leen de la base» | **los roles viajan en el claim**; revocar tarda ≤15 min (prod) |
+| `docs/69` (roles) | «los roles se leen de la base» | **los roles viajan en el claim**; y revocar es **inmediato** gracias a la lista negra (decisión 197), no ≤15 min |
 | `docs/14` decisión 192 | ABIERTA | ✅ **CERRADA: JWT + Spring Security** |
 
 ---
@@ -172,7 +175,7 @@ SecurityFilterChain cadena(HttpSecurity http, CorsConfigurationSource cors) thro
 |---|---|---|
 | **7b-1** | Dependencias (`spring-boot-starter-oauth2-resource-server`, `spring-security`), `application.yml` con TTL por perfil, `JwtEncoder`/`JwtDecoder` HS256, `POST /v1/sesiones` emite JWT + refresco, `SecurityFilterChain` con CORS/401/403 RFC 7807, `FiltroDeToken` retirado | 406 + nuevas, sonda en vivo |
 | **7b-2** | `POST /v1/sesiones/refrescar` con rotación y detección de reuso | pruebas de rotación |
-| **7b-3** | Reconciliar `docs/55` y `61`; CHANGELOG 1.3.0; `docs/59` | docs verdes |
+| **7b-3** | Reconciliar `docs/55` y `61`; CHANGELOG 1.3.0; `docs/59` | ✅ hecho el 21-12-2026 (también `67`, `69` y `72`) |
 | **7a** | Roles (ya con el claim `rol`) | ✅ hecho: `puedeVender` real (decisión 200) |
 
 ---

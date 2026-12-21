@@ -165,6 +165,12 @@ su motivo.
 | 06-12-2026 | 71 | 7b-2 (rotación + logout inmediato): 3 vueltas de revisión | H1 (`bearer` en minúsculas no cerraba), H2 (prueba contra decodificador permisivo), H3 (reuso entre familias), H4 (cierre con refresco vencido = 204) y una prueba que preparaba el escenario con un `UPDATE` que tocaba 0 filas | ✅ Cerrado; 445 pruebas |
 | 06-12-2026 | 55 | «Una vencida avisa» quedó superado por la decisión 194 | El cierre siempre es neutro: 204, y el acceso muere igual | ✅ Aplicado |
 | 06-12-2026 | 59 | Faltaba decir que el esquema del Bearer no distingue mayúsculas | Añadido a §3.6 junto con lo que pasa con una firma falsa | ✅ Aplicado |
+| 21-12-2026 | 55 | Seguía describiendo **un solo token opaco** de 12 h / 30 días, `GeneradorToken`, cierre por `tokenHash` y salida `{cerrada: true}` | Recuadro «lo que cambió» (acceso JWT 15 min + refresco rotativo 12 h / 30 d), campos `familia`/`reemplazadaPor`, puertos reales (`GeneradorDeRefresco`, `EmisorDeTokens`, `SesionesRevocadas`, `SesionesVivas`), cierre por `sid` con 204 | ✅ 7b-3 |
+| 21-12-2026 | 59 | Login sin `tokenDeRefresco`/`expiraRefresco`, `puedeVender` «siempre false», §3.6 bis con `FiltroDeToken`, sin endpoint de refresco ni de roles | Respuesta del login con los dos tokens; nuevo §3.8 `POST /v1/sesiones/refrescar`; nuevo §3.9 roles (índice a `docs/69`); §3.6 bis reescrito para Spring Security; §4 y §5 al día | ✅ 7b-3 |
+| 21-12-2026 | 61 | Diagnóstico del 05-12 decía «ni JWT ni Spring Security» y «0 controladores» | Se marcó como foto de esa fecha y se añadió «hoy» en los puntos 2, 4, 5 y 6; la conclusión (dos backends) no cambia | ✅ 7b-3 |
+| 21-12-2026 | 67 | El árbol nombraba `FiltroDeToken` | Cambiado por `ConfiguracionDeSeguridad`, `IdentidadDelToken`, `EmisorDeTokensJwt`, `GeneradorRefrescoSeguro` | ✅ 7b-3 |
+| 21-12-2026 | 69, 70 | 69 seguía «listo para revisión»; 70 decía que revocar tarda ≤15 min y no marcaba lo implementado | 69 → implementado (7a-1 a 7a-3); 70 → implementado y revocación **inmediata** (decisión 197) | ✅ 7b-3 |
+| 21-12-2026 | 72, CLAUDE, AGENTS | 72 tenía la 7a-3 «abierta»; CLAUDE.md y AGENTS.md decían que no existe código | 72 al día (7a-3 y 7b-3 cerradas, siguiente: 8a); CLAUDE.md y AGENTS.md reflejan que `identidad` existe | ✅ 7b-3 |
 
 ## Cómo se usa de aquí en adelante
 

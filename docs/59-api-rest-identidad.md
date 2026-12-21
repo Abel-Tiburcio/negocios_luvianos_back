@@ -4,6 +4,9 @@
 > están probados; aquí solo se **exponen** por HTTP.
 >
 > **Estado:** ✅ 6a–6d implementadas y probadas (405 pruebas verdes, 06-12-2026).
+> **Reconciliado con el código el 21-12-2026 (entrega 7b-3):** el token pasó a ser **JWT + refresco rotativo**
+> (7b-1 y 7b-2, `docs/70` y `docs/71`) y llegaron los **roles** (7a, `docs/69`). La API va en **1.5.1**
+> (`CHANGELOG.md`). Las secciones §3.5, §3.6, §3.6 bis, §3.8, §3.9, §4 y §5 ya describen lo que hace el código.
 
 ---
 
@@ -122,7 +125,7 @@ registro del servidor, con la traza.
 
 ---
 
-## 3. Los 7 endpoints
+## 3. Los endpoints (7 de la entrega 6 + refresco + 4 de roles)
 
 ### 3.1 `POST /v1/usuarios` — registrarse
 
@@ -188,8 +191,10 @@ Igual que el anterior, con `telefono` en lugar de `correo`.
 **200**
 ```json
 {
-  "token": "…",                       // se muestra UNA vez
-  "expiraEn": "2026-12-06T10:15:00Z",
+  "token": "eyJhbGciOiJIUzI1NiJ9…",   // JWT de ACCESO: 15 min (12 h en qa)
+  "expiraEn": "2026-12-06T10:15:00Z",  // vencimiento del acceso
+  "tokenDeRefresco": "…",             // opaco, se muestra UNA vez
+  "expiraRefresco": "2026-12-06T22:00:00Z",
   "estado": "ACTIVO",
   "puedeComprar": true,
   "puedeVender": false,
@@ -206,11 +211,13 @@ Igual que el anterior, con `telefono` en lugar de `correo`.
 
 | Campo | Tipo | Nota |
 |---|---|---|
-| `token` | string | 32 bytes aleatorios en base64url. **Se muestra una sola vez**; en la base solo queda su `SHA-256` |
-| `expiraEn` | string ISO-8601 UTC | 12 h, o **30 días** si `recordarme: true` |
+| `token` | string | **JWT de acceso** firmado HS256 (`docs/70`). Claims: `iss`, `sub` (id del usuario), `sid` (id de la sesión), `est` (estado), `rol` (roles vigentes, `<código>:<negocioId>` o `<código>`). **Sin datos personales.** La base **no** lo guarda |
+| `expiraEn` | string ISO-8601 UTC | Vencimiento del **acceso**: **15 min** en producción, **12 h** en `qa` |
+| `tokenDeRefresco` | string | 32 bytes aleatorios en base64url. **Se muestra una sola vez**; en la base solo queda su `SHA-256`. Sirve solo para `POST /v1/sesiones/refrescar` |
+| `expiraRefresco` | string ISO-8601 UTC | **12 h**, o **30 días** si `recordarme: true`. No se alarga al usarlo |
 | `estado` | `PENDIENTE` \| `ACTIVO` \| `SUSPENDIDO` | `PENDIENTE` **entra** pero no compra (`docs/55` §4) |
 | `puedeComprar` | boolean | `estado = ACTIVO` |
-| `puedeVender` | boolean | **Hoy siempre `false`**: los roles no existen todavía (decisión 139). Se deja el campo para no cambiar el contrato después |
+| `puedeVender` | boolean | `true` si la persona tiene **algún rol de negocio vigente** (`PermisosPorRol.hayRolDeNegocioVigente`). Cerró la decisión 139 en la API 1.5.0; antes era `false` fijo |
 | `motivoSuspension` | string \| null | Solo si `estado = SUSPENDIDO` |
 
 **Errores:**
@@ -229,9 +236,14 @@ Igual que el anterior, con `telefono` en lugar de `correo`.
 
 ### 3.6 `DELETE /v1/sesiones/actual` — cerrar sesión
 
-Cabecera `Authorization: Bearer <token>` → **204 No Content**.
+Cabecera `Authorization: Bearer <token de acceso>` → **204 No Content**, **siempre**.
 
-- Cerrar dos veces no es error (204 igual).
+- La ruta es **pública** en la cadena de seguridad: cerrar con un acceso ya vencido, sin cabecera o dos veces
+  responde **204** igual (cierre idempotente, 7b-2).
+- La firma **sí** se verifica (decodificador tolerante al vencimiento): un `sid` inventado no cierra nada.
+- El `sid` entra en la **lista negra**: el mismo acceso da **401** en la llamada siguiente (decisión 194), y la
+  fila del refresco queda revocada.
+- El esquema `Bearer` se acepta sin distinguir mayúsculas (RFC 6750).
 - No cierra las demás sesiones de la persona.
 
 ### 3.7 `GET /v1/usuarios/yo` — mi perfil
@@ -258,20 +270,73 @@ porque es su propia cuenta), estado, nivel de confianza y qué puede hacer.
 
 **Nunca** en la respuesta: `contrasenaHash`, `bloqueoMotivo`, `calificacionInterna`, ni datos de otras cuentas.
 
-### 3.6 bis Cómo valida el token el `FiltroDeToken`
+### 3.6 bis Cómo se valida el token (Spring Security, desde 7b-1)
 
-0. **Rutas públicas** (`POST /v1/usuarios`, `POST /v1/codigos`, las dos verificaciones,
-   `POST /v1/sesiones` y `GET /actuador/salud`) se resuelven **sin** mirar la cabecera, aunque llegue un
-   `Bearer` viejo. Si no, un token caducado guardado en el teléfono impediría **volver a entrar**.
-1. En el resto, lee `Authorization: Bearer <token>`; si no está, **no** corta: deja pasar sin sesión y el
-   endpoint que necesita sesión la exige después.
-2. Calcula el **`SHA-256`** del token y busca en `identidad.sesion` por `token_hash` (el token en claro **nunca**
-   se guarda ni se busca).
-3. Rechaza con **401** si: no existe, está revocada (`revocada_en` no nulo) o venció (`expira_en` pasado).
-4. Si es válida, deja en la petición **solo** el `usuarioId` y la `sesionId`.
-5. **No** renueva el vencimiento en cada llamada (no hay "sesión deslizante"): 12 h son 12 h.
+> **Antes** lo hacía un `FiltroDeToken` propio que buscaba el token opaco en la base en cada llamada.
+> **Desde la decisión 192** lo hace **Spring Security** como *resource server* JWT; el `FiltroDeToken` ya no existe.
 
-El filtro **no** decide permisos de negocio: eso es del caso de uso y del dominio (`puedeComprar`).
+`ConfiguracionDeSeguridad` arma **dos cadenas** (una cadena = la lista de filtros por la que pasa cada petición):
+
+0. **Cadena pública:** `POST /v1/usuarios`, `POST /v1/codigos`, las dos verificaciones, `POST /v1/sesiones`,
+   `POST /v1/sesiones/refrescar`, `DELETE /v1/sesiones/actual` y `GET /actuador/salud`. Se resuelven **sin** mirar
+   la cabecera, aunque llegue un `Bearer` viejo: si no, un acceso caducado guardado en el teléfono impediría
+   **volver a entrar** o refrescar.
+1. **Cadena de la API (todo lo demás):** exige `Authorization: Bearer <acceso>`; sin él → **401**.
+2. Verifica la **firma** HS256 y el **vencimiento** del JWT **sin ir a la base**.
+3. Consulta la **lista negra** de `sid` (`SesionesRevocadas`, en memoria): si la sesión se cerró, se quitó un rol o
+   se dio de baja a la persona → **401** aunque el JWT siga vigente (decisiones 194, 197 y 204).
+4. Convierte el claim `rol` en autoridades; `IdentidadDelToken` saca de ahí el `usuarioId` y el `sid`.
+5. **No** renueva el vencimiento en cada llamada (no hay "sesión deslizante"): al vencer el acceso, la app usa el
+   refresco.
+6. Los 401 y 403 de seguridad salen en el mismo formato RFC 7807 (`PuntoDeEntradaNoAutenticado`,
+   `ManejadorDeAccesoDenegado`).
+
+La seguridad **no** decide permisos de negocio: eso es del caso de uso y del dominio (`puedeComprar`, reglas de roles).
+
+### 3.8 `POST /v1/sesiones/refrescar` — pedir un acceso nuevo (7b-2, API 1.4.0)
+
+Ruta pública (no exige `Authorization`).
+
+```json
+{ "tokenDeRefresco": "…" }
+```
+
+**200** (`RefrescoRespuesta`)
+```json
+{
+  "token": "eyJ…",                    // acceso nuevo
+  "expiraEn": "…",
+  "tokenDeRefresco": "…",             // refresco NUEVO: el anterior ya no sirve
+  "expiraRefresco": "…"               // el MISMO vencimiento que el refresco anterior
+}
+```
+
+| Caso | HTTP | `codigo` |
+|---|---|---|
+| Refresco válido | **200** | — (se **rota**: el viejo queda `reemplazada_por` y `revocada_en`) |
+| Refresco inexistente, vencido o revocado | **401** | `SESION_INVALIDA` |
+| Refresco **ya usado** (reuso: posible robo) | **401** | `SESION_INVALIDA` y se revoca **toda la familia** de ese inicio de sesión |
+| Cuenta bloqueada | **403** | `CUENTA_BLOQUEADA` |
+| Cuenta de baja | **401** | `SESION_INVALIDA` (no se revela que existió) |
+| Falta el campo o es demasiado largo (>200) | **400** | `PETICION_INVALIDA` |
+
+Detalle y pruebas: `docs/71` Parte 2.
+
+### 3.9 Roles (7a, API 1.5.0)
+
+Las cuatro rutas exigen acceso válido. El contrato completo (reglas 1–6, ámbitos y errores) está en **`docs/69` §7**;
+aquí solo el índice:
+
+| Método y ruta | Respuesta | Quién |
+|---|---|---|
+| `GET /v1/usuarios/yo/roles` | **200** `{ roles: [...] }` | La propia persona |
+| `POST /v1/roles` con `{correo, rol, negocioId?}` | **201** con el rol asignado | Dueño de ese negocio o `admin` |
+| `DELETE /v1/roles/{id}` | **204**; la fila queda `REVOCADO` y **las sesiones de esa persona mueren en el acto** | Dueño de ese negocio o `admin` |
+| `GET /v1/negocios/{negocioId}/roles` | **200** `{ roles: [...] }` | Dueño de ese negocio o `admin` |
+
+Cada rol de la respuesta trae: `id`, `usuarioId`, `rol`, `ambito`, `negocioId`, `estado`, `desde`, `hasta` y `asignadoPor`.
+Códigos nuevos: `USUARIO_NO_ENCONTRADO` (404), `ROL_INVALIDO`, `AMBITO_INVALIDO` (400), `ROL_YA_ASIGNADO`,
+`NO_PUEDES_ASIGNARTE_ESE_ROL` (409), `SIN_PERMISO_PARA_ASIGNAR`, `SIN_PERMISO` (403).
 
 ---
 
@@ -281,11 +346,12 @@ El filtro **no** decide permisos de negocio: eso es del caso de uso y del domini
 |---|---|
 | **HTTPS obligatorio** | Redirección 301 de HTTP a HTTPS |
 | **Cabeceras** | `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Strict-Transport-Security` |
-| **CORS** | Solo el dominio de la tienda y el panel; nunca `*` |
+| **CORS** | Solo los orígenes de `IDENTIDAD_CORS_ORIGENES`; nunca `*` (el servicio no arranca si lo ve). Se aplica **dentro de la cadena de Spring Security** para que también los 401/403 lleven las cabeceras |
 | **Límite de peticiones** | En la puerta (Nginx) por IP y por ruta; los de negocio, en el caso de uso |
 | **Tamaño máximo de cuerpo** | 16 KB (ningún endpoint necesita más) |
 | **Tiempo máximo** | 10 s por petición |
-| **Token** | `Bearer`; viaja **solo** por cabecera, nunca en la URL |
+| **Token** | Acceso JWT en `Bearer`; viaja **solo** por cabecera, nunca en la URL. El refresco va solo en el cuerpo de `POST /v1/sesiones/refrescar` |
+| **Spring Security** | Resource server JWT sin estado (`STATELESS`), dos cadenas (§3.6 bis) y guardia de entorno: el perfil `qa` (acceso de 12 h) no arranca en producción (`docs/70` §2) |
 | **Registro** | Se registra la petición **sin** cuerpo, sin contraseña y sin token |
 | **Traza** | Cada respuesta lleva `traza` para cruzar con el registro |
 
@@ -297,13 +363,26 @@ El filtro **no** decide permisos de negocio: eso es del caso de uso y del domini
 adapter/in/rest/
 ├── UsuarioControlador.java        ← POST /v1/usuarios
 ├── CodigoControlador.java         ← POST /v1/codigos
-├── SesionControlador.java         ← POST/DELETE /v1/sesiones
+├── VerificacionControlador.java   ← POST /v1/usuarios/{correo,telefono}/verificacion
+├── SesionControlador.java         ← POST /v1/sesiones, POST /refrescar, DELETE /actual
 ├── PerfilControlador.java         ← GET /v1/usuarios/yo
+├── RolControlador.java            ← los 4 endpoints de roles (§3.9)
+├── SaludControlador.java          ← GET /actuador/salud
 ├── ManejadorDeErrores.java        ← @RestControllerAdvice: dominio → HTTP
+├── ConfiguracionCors.java · FiltroDeCabeceras.java · FiltroDeTraza.java · Problema.java
 ├── dto/                            ← los JSON de entrada y salida
 └── seguridad/
-    ├── FiltroDeToken.java          ← valida el Bearer y resuelve la sesión
-    └── ConfiguracionDeSeguridad.java
+    ├── ConfiguracionDeSeguridad.java      ← las dos cadenas (pública y API)
+    ├── IdentidadDelToken.java             ← saca usuarioId y sid del JWT
+    ├── PuntoDeEntradaNoAutenticado.java   ← 401 en RFC 7807
+    ├── ManejadorDeAccesoDenegado.java     ← 403 en RFC 7807
+    └── ProblemasDeSeguridad.java
+
+adapter/out/seguridad/
+├── EmisorDeTokensJwt.java         ← firma el acceso
+├── ConfiguracionDeTokensJwt.java  ← decodificadores + lista negra
+├── GeneradorRefrescoSeguro.java   ← refresco opaco con SecureRandom
+└── ServicioHashArgon2id.java
 ```
 
 **Los controladores no tienen lógica:** reciben, llaman al caso de uso y devuelven. Si aparece un `if` de
@@ -351,7 +430,7 @@ de §9 y las 2 de la deuda 175 están implementadas en `SesionYPerfilApiTest` y
 
 ## 8. Lo que **no** entra aquí
 
-- Panel de administración, roles y permisos (van con su propio servicio).
+- Panel de administración (los **roles** sí llegaron después, en 7a: §3.9 y `docs/69`).
 - Recuperación de contraseña (es la entrega 3 de casos de uso).
 - Segundo factor del admin.
 - Documentación interactiva (Swagger/OpenAPI) — se puede añadir después, no bloquea.
@@ -367,7 +446,7 @@ de §9 y las 2 de la deuda 175 están implementadas en `SesionYPerfilApiTest` y
 | Cuenta bloqueada | **403** `CUENTA_BLOQUEADA` |
 | Cuenta de baja | **401** igual que contraseña mala |
 | 5 fallos seguidos | **429** con `reintentarEnSegundos`; el contador vive en `intento_login` |
-| `recordarme: true` | `expiraEn` a **30 días**; `false` a **12 h** |
+| `recordarme: true` | `expiraRefresco` a **30 días**; `false` a **12 h** (texto original de 6d: medía `expiraEn` porque entonces había un solo token) |
 | `GET /v1/usuarios/yo` con token válido | 200 con los campos de §3.7 y **sin** `contrasenaHash` |
 | `GET /v1/usuarios/yo` sin token / token inventado / vencido / revocado | **401** los cuatro |
 | `DELETE /v1/sesiones/actual` | **204**; el token deja de servir (**401** después) |
