@@ -13,6 +13,7 @@
 |---|---|---|
 | **7a-3** | `DarDeBajaUsuario` **mata las sesiones vivas** (decisión 204) | ✅ cerrada: commit `46339d1`, API **1.5.1** |
 | **7b-3** | Reconciliar `docs/55`, `59`, `61`, `67` (y `69`, `70`) con lo que ya hace el código | ✅ cerrada el 21-12-2026 (solo documentos; bitácora en `docs/99`) |
+| **76** | Pantallas de la app `cliente` (14 pantallas) | ✅ X1 a X3 contestadas (decisiones 214–216). Siguiente: pantallas de `negocios` |
 | **75** | Descripción de cómo es y cómo funciona, con las pantallas de acceso al detalle | ✅ 9 preguntas contestadas (decisiones 205–213). Siguiente: pantallas de la app `cliente` |
 | **8a** | Catálogo: producto / artículo (nunca «variante»), precio y stock en el artículo | ⏳ después de `docs/75`, **documentar antes de codificar** (decisión 99). Plan de arranque: `docs/74` |
 

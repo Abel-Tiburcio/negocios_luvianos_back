@@ -21,7 +21,7 @@ confirmada con código.
 3. Ve productos con precio, fotos y calificación; agrega al carrito
 4. Pone su dirección → el sistema detecta colonia y calcula el envío
 5. Elige ventana de entrega (hoy o programada)
-6. Paga (tarjeta/SPEI) o elige efectivo si se lo ganó
+6. Paga por transferencia, o elige efectivo si se lo ganó (la tarjeta llega después del MVP, decisión 215)
 7. Recibe folio y avisos: pagado → en ruta → código de entrega
 8. Al recibir, da el código al repartidor y califica
 ```

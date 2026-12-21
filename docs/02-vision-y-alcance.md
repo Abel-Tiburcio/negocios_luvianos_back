@@ -45,9 +45,9 @@ El cliente, por su lado, no sabe quién vende qué ni si le van a cumplir.
 - Catálogo con **categorías y atributos por categoría**, imágenes, precio, descuento,
   stock, peso y dimensiones (para saber si se puede enviar).
 - Búsqueda con filtros por categoría y atributos, orden por precio/cercanía/calificación.
-- Carrito y pedido: uno o varios negocios (ver decisión D3 en doc 14).
+- Carrito y pedido: **un pedido = un negocio**; si el carrito tiene productos de dos negocios, son dos pedidos (decisión D3 en doc 14; texto corregido en la decisión 216).
 - Envío: cálculo por zona, límites de peso/volumen, ventanas de entrega.
-- Pago: contra entrega y transferencia en el MVP; tarjeta en la fase 2 (ver doc 09).
+- Pago: transferencia para todos y efectivo contra entrega **solo para quien se lo ganó** (decisión 215; doc 09 §1); tarjeta en la fase 2 del producto, después del MVP.
 - **Código de entrega (OTP)** obligatorio para cerrar el pedido.
 - Calificación mutua y comentarios.
 - Panel del negocio: pedidos, productos, límites del plan.

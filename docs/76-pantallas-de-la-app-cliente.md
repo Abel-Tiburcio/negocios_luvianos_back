@@ -1,6 +1,6 @@
 # 76 — Pantallas de la app `cliente` (quien compra)
 
-**Estado:** 🟡 borrador para revisión del dueño (21-12-2026) · **Base:** `dev` en `8ad1d3c` · **Va después de:** `docs/75` (acceso y cuenta, ya aprobado con las decisiones 205–213)
+**Estado:** 🟡 borrador para revisión del dueño (21-12-2026) · X1, X2, X3 y X4 **contestadas** (decisiones 214–216) · **Base:** `dev` en `8ad1d3c` · **Va después de:** `docs/75` (acceso y cuenta, ya aprobado con las decisiones 205–213)
 
 > **Para qué sirve.** Describe cada pantalla que ve **quien compra**, con la misma ficha que el acceso en `docs/75`:
 > qué muestra, qué datos pide, qué llamada hace al back, qué mensajes ve la persona y a dónde lleva.
@@ -206,15 +206,16 @@ Muestra el costo **antes** de pagar. Se calcula por zona y por peso (`docs/08`, 
 
 | Método | En el MVP | Fuente |
 |---|---|---|
-| Contra entrega (efectivo al recibir) | 🟡 ver pregunta X2 | `docs/02` §4 |
-| Transferencia con referencia | 🟡 ver pregunta X2 | `docs/02` §4 |
-| Tarjeta / SPEI / OXXO (Mercado Pago) | 🟡 ver pregunta X2 | `docs/30`, `docs/57` |
+| **Transferencia con referencia** | ✅ MVP, para todos (decisión 215) | `docs/09` §1 |
+| **Efectivo al recibir** | ✅ MVP, **solo si se lo ganó**: desde el nivel «Confiable» ($1,500 comprados + 5 entregas + 90 días), tope $300 | `docs/09` §1 |
+| Tarjeta / SPEI / OXXO (Mercado Pago) | ❌ después del MVP | decisión 215, `docs/57` |
 
-La **tarjeta nunca pasa por el back**: la pasarela la recibe directamente (`docs/41` §2.1).
-La comisión de la pasarela la absorbe el negocio (decisión 44).
+Un cliente **nuevo** solo ve la transferencia; el efectivo aparece cuando lo desbloquea y se le explica: «Puedes pagar en efectivo al recibir» (`docs/09` §1).
+
+Cuando llegue la tarjeta, **nunca pasará por el back**: la pasarela la recibe directamente (`docs/41` §2.1), y su comisión la absorbe el negocio (decisión 44).
 
 **Llamadas:** ❌ `POST /v1/pagos` (no existe; `pagos` no se ha construido).
-**Si el pago falla:** «No pudimos cobrar. Intenta otro método» (texto propuesto); el carrito se conserva.
+**Si el pago falla o no hay referencia:** «No pudimos registrar tu pago. Intenta de nuevo» (texto propuesto); el carrito se conserva.
 **Lleva a:** C10.
 
 ### C10 — Confirmación
@@ -295,14 +296,14 @@ Pantalla que aparece dentro de «Mis pedidos» durante **5 días hábiles** desd
 
 | # | Qué dice cada documento | Qué hay que corregir |
 |---|---|---|
-| **X1** | `docs/08` §6: código de **4 a 6** dígitos · `docs/33` §1: código de **5** dígitos | Elegir uno (ver pregunta abajo) |
-| **X2** | `docs/02` §4: en el MVP el pago es **contra entrega y transferencia**; la tarjeta va en la fase 2 · `docs/30` §2.1 y `docs/33` §1: el cliente paga con **tarjeta o SPEI** | Elegir qué entra en el MVP (ver pregunta abajo) |
-| **X3** | `docs/33` §1 paso 2: «registra tu **teléfono** y confirma el código» · decisiones 205, 206 y 210: el teléfono se confirma al final y el correo con código | Corregir `docs/33` al estilo de `docs/75` |
-| **X4** | `docs/02` §4: el carrito admite «uno o varios negocios» · decisión D3: **un pedido = un negocio** | Corregir `docs/02` §4 |
+| **X1** | `docs/08` §6: código de **4 a 6** dígitos · `docs/33` §1: código de **5** dígitos | ✅ **5 dígitos** (decisión 214); `docs/08` corregido |
+| **X2** | `docs/02` §4: pago **contra entrega y transferencia**; tarjeta en la fase 2 · `docs/30` §2.1 y `docs/33` §1: el cliente paga con **tarjeta o SPEI** | ✅ Transferencia para todos, efectivo solo a quien se lo ganó, tarjeta después (decisión 215); `docs/02`, `30` y `33` corregidos |
+| **X3** | `docs/33` §1 paso 2: «registra tu **teléfono** y confirma el código» · decisiones 205, 206 y 210: el teléfono se confirma al final y el correo con código | ✅ `docs/33` corregido (decisión 216) |
+| **X4** | `docs/02` §4: el carrito admite «uno o varios negocios» · decisión D3: **un pedido = un negocio** | ✅ `docs/02` §4 corregido (decisión 216) |
 
 ---
 
-## 5. Preguntas para el dueño
+## 5. Preguntas para el dueño (contestadas el 21-12-2026)
 
 | # | Pregunta | Opciones | Mi recomendación | Por qué |
 |---|---|---|---|---|
@@ -310,11 +311,13 @@ Pantalla que aparece dentro de «Mis pedidos» durante **5 días hábiles** desd
 | **X2** | ¿Qué formas de pago entran en el MVP? | a) Solo contra entrega y transferencia · b) Contra entrega, transferencia y tarjeta/SPEI con Mercado Pago · c) Solo tarjeta | **a)** y tarjeta en la fase 4 | Sin cuenta de Mercado Pago ni PAC aún (`docs/58` §4); el efectivo no necesita pasarela |
 | **X3** | ¿Autorizas corregir `docs/33` y `docs/02` §4 con lo que ya decidiste? | Sí / no | **Sí** | Son solo cambios de texto, sin decisiones nuevas |
 
+**Respuesta:** aceptaste las tres recomendaciones. Un matiz que se aclaró al aplicarlas: el **efectivo al recibir no es para todos** (`docs/09` §1: cliente nuevo = solo pago anticipado). Quedó en la decisión 215.
+
 ---
 
 ## 6. Qué sigue
 
-1. Contestas X1, X2 y X3.
-2. Registro las respuestas como decisiones **214 a 216** en `docs/14` y corrijo `docs/33` y `docs/02` §4.
-3. Después: las pantallas de la app **`negocios`** (con la misma ficha), y luego `reparto` y `admin`.
+1. ✅ X1, X2 y X3 contestadas y registradas como decisiones **214 a 216** en `docs/14`.
+2. ✅ `docs/33`, `docs/30`, `docs/08` y `docs/02` corregidos.
+3. Siguiente: las pantallas de la app **`negocios`** (con la misma ficha), y luego `reparto` y `admin`.
 4. Más adelante, la auditoría de coherencia de los 76 documentos y el plan maestro.

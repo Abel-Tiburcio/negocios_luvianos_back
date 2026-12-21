@@ -8,13 +8,13 @@ entiende sin explicaciones.
 
 ### Cómo pedir
 1. Entra a **rutaluvianos.com** desde el celular.
-2. Si es tu primera vez, registra tu **teléfono** y confirma el código que te llega.
+2. Si es tu primera vez, crea tu cuenta con tu **correo** y una contraseña, y confirma el código de 6 dígitos que te llega al correo. Tu teléfono lo pedimos al final (decisiones 206 y 210).
 3. Escribe qué buscas o toca una categoría (Abarrotes, Comida, Bebidas…).
 4. Toca el producto, revisa precio y fotos, y agrégalo al carrito.
 5. Elige **tu dirección**. Si no llegamos a tu colonia, te lo decimos de inmediato.
 6. Elige **hoy o el día** que quieras. Verás cuánto cuesta el envío antes de pagar.
-7. Paga con tarjeta o transferencia. Si ya eres cliente frecuente, puedes pagar **en efectivo al
-   recibir**.
+7. Paga por **transferencia** con tu referencia. Si ya compraste antes y cumples los requisitos de `docs/09`,
+   también puedes pagar **en efectivo al recibir**. Pagar con tarjeta llegará después (decisión 215).
 8. Cuando el repartidor llegue, te pedirá un **código de 5 dígitos**: se lo das y él marca la
    entrega.
 9. Califica al negocio y al producto.

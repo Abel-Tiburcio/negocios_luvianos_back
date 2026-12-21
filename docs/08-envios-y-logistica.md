@@ -248,7 +248,7 @@ Reglas:
 
 Reglas exactas:
 
-1. Se genera de **4 a 6 dígitos** al pasar el pedido a `EN_RUTA`.
+1. Se genera de **5 dígitos** al pasar el pedido a `EN_RUTA` (decisión 214).
 2. Se envía **al cliente** (no al negocio) **por correo** (decisión del dueño); SMS/WhatsApp solo si el cliente lo pide y el plan lo permite.
 3. Vive en la base **hasheado**, nunca en claro.
 4. Expira a los **15 minutos**; se puede regenerar (máx. 3 veces por pedido).
