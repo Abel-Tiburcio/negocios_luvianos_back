@@ -138,6 +138,10 @@ revisor + sello + tu autorización para subir).
 | **6** | **Servicio `catálogo`** según el documento del paso 3 | Código | Un negocio sube 5 productos en menos de 30 min (criterio de la Fase 2) | `docs/13` Fase 2 |
 | **7** | **Arrancar el front** (Angular + PWA): login, registro y perfil contra `identidad` | Código | Se puede crear cuenta e iniciar sesión desde el navegador | `docs/30`, `docs/41` |
 
+> **Actualización 21-12-2026.** Antes del paso 2, el dueño pidió describir **cómo es, qué se usa, cómo funciona
+> y cada pantalla**, empezando por el acceso: está en **`docs/75`**. Sus preguntas (§6) se contestan antes de
+> seguir con el resto de pantallas y con los pasos 2 y 3.
+
 **Recomendación:** empezar por **1 → 2 → 3**, que no tocan código y dejan todo listo para que el código
 de los pasos 4 a 7 salga sin adivinar requisitos.
 

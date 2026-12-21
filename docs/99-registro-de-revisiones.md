@@ -171,6 +171,7 @@ su motivo.
 | 21-12-2026 | 67 | El árbol nombraba `FiltroDeToken` | Cambiado por `ConfiguracionDeSeguridad`, `IdentidadDelToken`, `EmisorDeTokensJwt`, `GeneradorRefrescoSeguro` | ✅ 7b-3 |
 | 21-12-2026 | 69, 70 | 69 seguía «listo para revisión»; 70 decía que revocar tarda ≤15 min y no marcaba lo implementado | 69 → implementado (7a-1 a 7a-3); 70 → implementado y revocación **inmediata** (decisión 197) | ✅ 7b-3 |
 | 21-12-2026 | 72, CLAUDE, AGENTS | 72 tenía la 7a-3 «abierta»; CLAUDE.md y AGENTS.md decían que no existe código | 72 al día (7a-3 y 7b-3 cerradas, siguiente: 8a); CLAUDE.md y AGENTS.md reflejan que `identidad` existe | ✅ 7b-3 |
+| 21-12-2026 | 75 (nuevo) | El dueño pidió, antes de seguir, una descripción de cómo es, qué se usa, cómo funciona y cada pantalla empezando por el login | Se creó con las pantallas de acceso contrastadas contra el código: 9 diferencias entre documentos y back (A1–A9: entrar con teléfono, entrar con código, liga vs código, SMS sin proveedor, recuperar contraseña, términos, editar datos, sesiones abiertas, correo sin conectar) y 9 preguntas | 🟡 espera respuestas |
 
 ## Cómo se usa de aquí en adelante
 
