@@ -1,6 +1,11 @@
 # 75 — Cómo es Ruta Luvianos, qué se usa, cómo funciona y cada pantalla (empezando por el acceso)
 
-**Estado:** 🟡 borrador para revisión del dueño (21-12-2026) · **Base:** rama `dev` en `cf1a70e`
+**Estado:** ✅ las 9 preguntas del §6 **contestadas el 21-12-2026** (decisiones 205–213 en `docs/14`) · **Base:** rama `dev` en `cf1a70e`
+
+> **Resumen de lo decidido:** solo correo para entrar · teléfono se pide y se confirma al final · entrar con código
+> después · front en repositorio aparte · negocio y productos en `catalogo`, suscripción en `pagos` · correo con
+> código de 6 dígitos · regla de sesión aprobada · Cloudflare Tunnel · PC con SSD y **sin no-break**: DEV y QA sí,
+> PROD en casa **no** hasta tener no-break.
 
 > **Para qué sirve.** Antes de seguir programando, una sola descripción de **cómo es** el proyecto, **qué se va a
 > usar**, **cómo funciona** y **cada pantalla**. Empieza por el bloque de **acceso** (entrar, crear cuenta,
@@ -381,5 +386,23 @@ renovar la sesión, salir, ver mi perfil y mis roles.
 | **P8** | ¿El túnel para la IP que cambia es Cloudflare Tunnel? | a) Cloudflare Tunnel · b) DDNS + abrir puertos · c) Solo Tailscale | **a)** | No abre puertos de tu casa, es gratis y ya está en `docs/35` y `docs/26` |
 | **P9** | Datos de tu PC | Disco (SSD o HDD, espacio libre) · qué Linux tiene · RAM · ¿hay no-break? · ¿la usa alguien más? | — | Para decidir si PROD puede vivir ahí (`docs/35` §7) |
 
-**Cuando contestes:** cada respuesta se registra numerada en `docs/14`, se corrigen `docs/41` y los demás que
+### Respuestas del dueño (21-12-2026)
+
+| # | Respuesta | Decisión |
+|---|---|---|
+| P1 | Solo correo | 205 |
+| P2 | Se pide, se confirma al final | 206 |
+| P3 | Entrar con código, después | 207 |
+| P4 | Repositorio aparte | 208 |
+| P5 | Negocio y productos en `catalogo`; suscripción en `pagos` | 209 |
+| P6 | Código de 6 dígitos | 210 |
+| P7 | Regla de sesión aprobada | 211 |
+| P8 | Cloudflare Tunnel | 212 |
+| P9 | SSD, sin no-break, solo servidor | 213 |
+
+**Qué cambia por la P9:** sin no-break, un apagón apaga el servidor y puede dañar la base. Por eso `docs/35` §4 no
+permite PROD en casa todavía. Mientras tanto, DEV y QA corren en la PC; para el piloto con clientes reales hace falta
+el no-break (~$1,200–$2,500) o un VPS.
+
+*(Texto original, ya contestado:)* cada respuesta se registra numerada en `docs/14`, se corrigen `docs/41` y los demás que
 choquen, y seguimos con el bloque de pantallas de la app **`cliente`**.

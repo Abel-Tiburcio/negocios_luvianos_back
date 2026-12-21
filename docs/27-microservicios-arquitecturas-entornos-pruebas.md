@@ -12,7 +12,7 @@ propio equipo de código (aunque hoy seas tú).
 | # | Servicio | Responsabilidad | Datos que le pertenecen |
 |---|---|---|---|
 | 1 | **identidad** | Usuarios, perfiles, roles, sesiones, verificación, ARCO | `usuario`, `sesion`, `perfil`, `api_key` |
-| 2 | **catalogo** | Negocios, categorías, atributos, productos, precios, stock, búsqueda | `negocio`, `producto`, `categoria`, `atributo`, `stock` |
+| 2 | **catalogo** | Negocios *(decisión 209: el negocio vive aquí; la suscripción y los planes van en `pagos`)*, categorías, atributos, productos, precios, stock, búsqueda | `negocio`, `producto`, `categoria`, `atributo`, `stock` |
 | 3 | **pedidos** | Carrito, pedido, máquina de estados, cancelaciones | `pedido`, `pedido_item`, `reserva_stock` |
 | 4 | **pagos** | Cobros, comisión, liquidaciones, reembolsos, CFDI | `pago`, `liquidacion`, `corte_caja`, `cfdi` |
 | 5 | **envios** | Zonas, cotizador, viajes, repartidores, OTP, evidencia | `zona`, `envio`, `viaje`, `otp`, `evidencia` |

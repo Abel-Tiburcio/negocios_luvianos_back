@@ -100,7 +100,7 @@ envios-articulos/                      ← carpeta del proyecto (ya existe)
 │   ├── catalogo/ · pedidos/ · envios/ · pagos/ · notificaciones/
 │   ├── gateway/ · indice/ · control/ · nodo-agente/ · bot/ · admin-bff/
 │   └── compartido/                   ← lo que usan varios: dinero, ids, errores, eventos
-├── web/                               ← Angular (4 aplicaciones en un workspace)
+├── web/                               ← Angular (4 aplicaciones en un workspace) — decisión 208: vive en el repo aparte `negocios_luvianos_front`, no aquí
 │   └── projects/{cliente,negocios,reparto,admin}
 ├── infra/
 │   ├── docker/compose.dev.yml         ← para la PC del dueño

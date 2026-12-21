@@ -119,11 +119,12 @@ Reglas duras:
 |---|---|---|
 | **CPU** | Intel **Core i5-10400F** | 6 núcleos / **12 hilos**, 2.9 GHz (4.3 turbo). Sin gráficos integrados (la "F") |
 | **RAM** | **16 GB** | Da para **2 proyectos** con QA; para un tercero hay que ampliar |
-| **Disco 1** (Linux) | **~? TB** (el "de menos") | Aquí va lo de los proyectos. `[FALTA]` tamaño y si es SSD o HDD |
+| **Disco 1** (Linux) | **SSD** (confirmado 21-12-2026) · tamaño `[FALTA]` | Aquí va lo de los proyectos. Bueno para las bases de datos |
 | **Disco 2** | **2 TB con Windows** | Se deja intacto; no se toca |
 | **Gráfica** | 4 GB dedicada | No se usa para servir; solo video |
 | **Linux** | Instalado y **vacío** | Punto de partida limpio, ideal |
-| **No-break** | ❌ No tiene | Necesario si algún día hay PROD aquí |
+| **No-break** | ❌ No tiene (confirmado 21-12-2026) | Necesario para PROD aquí: **hasta tenerlo, solo DEV y QA** (decisión 213) |
+| **Uso** | Solo servidor; nadie más la usa (21-12-2026) | Se puede dejar prendida 24/7 y sin sesión de escritorio |
 
 **Consumo estimado del i5-10400F:** 45–60 W en reposo, 100–125 W con carga. Traducido: **~$108 a
 $288 al mes** de luz si se queda prendida 24/7 (§3).

@@ -142,6 +142,10 @@ revisor + sello + tu autorización para subir).
 > y cada pantalla**, empezando por el acceso: está en **`docs/75`**. Sus preguntas (§6) se contestan antes de
 > seguir con el resto de pantallas y con los pasos 2 y 3.
 
+> **Respondidas (21-12-2026):** las 9 preguntas de `docs/75` §6 están contestadas y registradas como decisiones
+> **205–213** en `docs/14`. Queda cerrado, entre otros, el repositorio del front (aparte) y dónde vive el negocio
+> (en `catalogo`, con la suscripción en `pagos`).
+
 **Recomendación:** empezar por **1 → 2 → 3**, que no tocan código y dejan todo listo para que el código
 de los pasos 4 a 7 salga sin adivinar requisitos.
 

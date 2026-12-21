@@ -109,9 +109,9 @@ campos según lo que la persona esté haciendo.
 
 | # | Pantalla | Qué muestra | Qué datos pide |
 |---|---|---|---|
-| P1 | **Entrar** | Teléfono o correo + contraseña · botón "entrar con código" · "¿olvidaste tu contraseña?" | Teléfono/correo + contraseña (o código) |
+| P1 | **Entrar** | Correo + contraseña · "¿olvidaste tu contraseña?" *(decisiones 205 y 207: en el MVP solo correo; entrar con teléfono o con código queda para después)* | Correo + contraseña |
 | P2 | **Crear cuenta** | Formulario corto | Nombre, teléfono, correo, contraseña |
-| P3 | **Verificar correo** | "Te mandamos una liga" + botón reenviar | — |
+| P3 | **Verificar correo** | "Te mandamos un código de 6 dígitos" + botón reenviar *(decisión 210)* | Código |
 | P4 | **Verificar teléfono** | 6 casillas para el código SMS | Código |
 | P5 | **Recuperar contraseña** | Correo o teléfono | Identificador |
 | P6 | **Aceptar términos** | Resumen + versión + enlace al documento completo | Aceptar (se guarda versión, fecha, IP) |
@@ -141,8 +141,8 @@ campos según lo que la persona esté haciendo.
 │                                      │
 │  Nombre        [________________]    │
 │  Apellidos     [________________]    │
-│  Teléfono      [__ __ __ __ __ __]   │  ← obligatorio, se confirma por SMS
-│  Correo        [________________]    │  ← obligatorio, se confirma por liga
+│  Teléfono      [__ __ __ __ __ __]   │  ← obligatorio; se confirma al final (decisión 206)
+│  Correo        [________________]    │  ← obligatorio, se confirma por código
 │  Contraseña    [________________] 👁 │  ← mínimo 10
 │                                      │
 │  ☐ Acepto los términos y el aviso    │
