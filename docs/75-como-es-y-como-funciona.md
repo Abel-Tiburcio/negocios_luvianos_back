@@ -79,7 +79,7 @@ Estado: ✅ decidido · 🛠️ ya construido · 🟡 por decidir (va como pregu
 |---|---|---|---|
 | **Tu PC con Linux** | El servidor: DEV y QA; PROD solo si cumple `docs/35` §7 (no-break, respaldo fuera de casa, monitoreo) | ✅ tú lo indicaste (decisión 70 🟡 casi cerrada) | `docs/35` |
 | Docker (+ Traefik si conviven varios proyectos) | Cada servicio en su contenedor; Tortillerías ya usa 5434/8080 | 🟡 decisión 71 | `docs/35` §8 |
-| **Cloudflare Tunnel** | Resuelve la **IP que cambia**: la PC abre la conexión hacia Cloudflare, no se abre ningún puerto del módem y `rutaluvianos.com` sigue llegando aunque cambie tu IP | ✅ propuesto (`docs/35` §64, `docs/26`) · por confirmar contigo | `docs/35`, `26`, `37` |
+| **Cloudflare Tunnel** | Resuelve la **IP que cambia**: la PC abre la conexión hacia Cloudflare, no se abre ningún puerto del módem y `rutaluvianos.com` sigue llegando aunque cambie tu IP | ✅ propuesto (`docs/35` §4 requisito 2, `docs/26` §2 bis) · por confirmar contigo | `docs/35`, `26`, `37` |
 | Tailscale | Entrar a administrar la PC (SSH) desde fuera, sin abrir puertos | ✅ propuesto | `docs/26` |
 | Reserva de IP en tu red local (DHCP) | Que la PC tenga siempre la misma IP **dentro** de tu casa | ✅ propuesto | `docs/35` §8 |
 
