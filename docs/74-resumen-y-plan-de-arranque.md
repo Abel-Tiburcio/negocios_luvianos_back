@@ -104,10 +104,10 @@ El repositorio existe en GitHub pero **no tiene ningún commit**. Según `docs/1
 
 | Documento | Qué dice | La realidad |
 |---|---|---|
-| `docs/72` §1 | La 7a-3 (baja que cierra sesiones) está «🔴 abierta» | Ya está en `main` (commit `46339d1`, API 1.5.1) |
-| `CLAUDE.md` | «Fase de documentación. No existe código» | Existe el servicio `identidad` completo |
-| `AGENTS.md` (primera línea) | «Este repositorio aún no tiene código» | Igual que arriba |
-| `docs/55`, `59`, `61`, `67` | Desfasados respecto al código (entrega 7b-3) | Pendiente reconciliar |
+| `docs/72` §1 | La 7a-3 (baja que cierra sesiones) está «🔴 abierta» | ✅ Corregido el 21-12-2026 (paso 1) |
+| `CLAUDE.md` | «Fase de documentación. No existe código» | ✅ Corregido el 21-12-2026 |
+| `AGENTS.md` (primera línea) | «Este repositorio aún no tiene código» | ✅ Corregido el 21-12-2026 |
+| `docs/55`, `59`, `61`, `67` (y `69`, `70`) | Desfasados respecto al código (entrega 7b-3) | ✅ Reconciliados el 21-12-2026; bitácora en `docs/99` |
 
 ---
 
@@ -130,7 +130,7 @@ revisor + sello + tu autorización para subir).
 
 | Paso | Qué | Tipo | Resultado esperado | Documentos que se tocan |
 |---|---|---|---|---|
-| **1** | **7b-3: poner documentos al día** — corregir `docs/72`, `CLAUDE.md`, `AGENTS.md` (primera línea) y reconciliar `55`, `59`, `61`, `67` con el código | Solo documentos | Ningún documento contradice al código | `55`, `59`, `61`, `67`, `72` |
+| **1** ✅ | **7b-3: poner documentos al día** (hecho 21-12-2026) — corregir `docs/72`, `CLAUDE.md`, `AGENTS.md` (primera línea) y reconciliar `55`, `59`, `61`, `67` con el código | Solo documentos | Ningún documento contradice al código | `55`, `59`, `61`, `67`, `72` |
 | **2** | **Catálogo de pruebas esperadas de `identidad`** (regla 11.1): por cada endpoint, qué entra, qué sale y cada error posible | Solo documentos | Lista que el dueño revisa antes de escribir más pruebas | `docs/49`, `docs/32` |
 | **3** | **8a: documentar el catálogo** — producto, artículo, categorías con atributos, imágenes, límites por plan; endpoints y tablas | Solo documentos | Documento aprobado por el dueño (decisión 99: sin documento no hay código) | `docs/05`, `docs/06`, nuevo doc de API de catálogo |
 | **4** | **Cerrar la Fase 1**: CI en GitHub Actions · RLS con prueba de dos negocios · gateway | Código | Cada cambio subido corre las pruebas solo; dos negocios no se ven entre sí (prueba automática) | `docs/13` Fase 1, `docs/27` |

@@ -1,6 +1,6 @@
 # 69 — Roles y permisos: dónde viven y cómo se implementan (entrega 7a)
 
-**Estado:** 🟡 listo para revisión del dueño · **Entrega:** 7a · **Servicio:** `identidad`
+**Estado:** ✅ **implementado** (7a-1, 7a-2 y 7a-3; API 1.5.0 y 1.5.1, último commit `46339d1`) · **Entrega:** 7a · **Servicio:** `identidad`
 
 > **La decisión 192 está cerrada:** se eligió **JWT + Spring Security**. Lo que en la versión anterior de este
 > documento bloqueaba la entrega («¿token opaco o JWT?») ya no aplica. Lo que sí cambia con JWT está en §9 bis.

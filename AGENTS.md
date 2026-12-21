@@ -1,6 +1,7 @@
 # AGENTS.md — Reglas para agentes de código
 
-Este repositorio **aún no tiene código**. Estas reglas aplican desde el primer commit.
+Este repositorio ya tiene el servicio **`identidad`** (`services/identidad`); el resto de servicios aún no existe.
+Estas reglas aplican a todo el código, el que hay y el que venga.
 
 ## Regla de claridad (pedida por el dueño el 04-12-2026)
 

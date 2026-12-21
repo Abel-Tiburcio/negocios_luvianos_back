@@ -193,7 +193,7 @@ mx.rutaluvianos.identidad
     ├── in/rest/
     │   ├── UsuarioControlador, SesionControlador, PerfilControlador…
     │   ├── dto/                     JSON de entrada y salida
-    │   ├── seguridad/               FiltroDeToken
+    │   ├── seguridad/               ConfiguracionDeSeguridad, IdentidadDelToken  (FiltroDeToken se retiró en 7b-1)
     │   └── ManejoDeErrores
     └── out/
         ├── persistencia/
@@ -203,7 +203,7 @@ mx.rutaluvianos.identidad
         │   └── soporte/             VersionesOptimistas
         ├── codigos/                 generador y enviador de códigos
         ├── notificacion/            correo/SMS
-        ├── seguridad/               Argon2id, tokens
+        ├── seguridad/               Argon2id, EmisorDeTokensJwt, GeneradorRefrescoSeguro
         ├── eventos/                 publicación de eventos
         ├── identificadores/         generación de UUID
         ├── tiempo/                    reloj

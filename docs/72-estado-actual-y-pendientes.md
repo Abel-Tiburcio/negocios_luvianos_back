@@ -1,6 +1,6 @@
 # 72 — Estado del proyecto: lo hecho, lo que está en curso y lo que falta
 
-**Actualizado:** 07-12-2026 · **Pruebas:** 542 verdes, 0 saltadas · **Último commit:** `git log -1`
+**Actualizado:** 21-12-2026 · **Pruebas:** 542 verdes, 0 saltadas (última corrida registrada; el 21-12 no se volvieron a correr) · **Último commit de código:** `46339d1`
 
 > Este documento es **el parte de situación**. Se actualiza cada vez que se cierra una entrega.
 > Si algo de aquí no coincide con el código, manda el código y este documento está mal: se corrige.
@@ -11,9 +11,9 @@
 
 | Entrega | Qué | Estado |
 |---|---|---|
-| **7a-3** | Cerrar el hueco de la baja: que `DarDeBajaUsuario` **mate las sesiones vivas** (hoy quedan 15 min con el token viejo). Decisión **204**, espera tu visto bueno | 🔴 abierta |
-| **7b-3** | Reconciliar `docs/55`, `59`, `61`, `67` con lo que ya hace el código (el `CHANGELOG` y `docs/70` ya van al día) | ⏳ pendiente |
-| **8a** | Catálogo: producto / artículo (nunca «variante»), precio y stock en el artículo | ⏳ siguiente bloque, **documentar antes de codificar** (decisión 99) |
+| **7a-3** | `DarDeBajaUsuario` **mata las sesiones vivas** (decisión 204) | ✅ cerrada: commit `46339d1`, API **1.5.1** |
+| **7b-3** | Reconciliar `docs/55`, `59`, `61`, `67` (y `69`, `70`) con lo que ya hace el código | ✅ cerrada el 21-12-2026 (solo documentos; bitácora en `docs/99`) |
+| **8a** | Catálogo: producto / artículo (nunca «variante»), precio y stock en el artículo | ⏳ **siguiente**, **documentar antes de codificar** (decisión 99). Plan de arranque: `docs/74` |
 
 **7a quedó cerrada** (decisiones 200–202): verificación propia → revisión de Hermes con `docs/73` → sello → commit
 (`ba5fa31` para 7a-1; 7a-2 en el commit que cierra la entrega). Nada pasa a commit sin sello con huella del código actual.
@@ -31,7 +31,7 @@
 | **Java 21** | 0 violaciones (R2 `.get(0)`, R4 concatenación, R5 `Optional.get()`) | `check-java21.sh` |
 | **7b-1** | **JWT HS256** + Spring Security: 15 min prod / 12 h qa, claims sin PII, CORS en la cadena, 401/403 en RFC 7807, guardia de entorno, refresco hasheado | `docs/70` |
 | **7b-2** | **`POST /v1/sesiones/refrescar`** con rotación y detección de reuso (familia revocada), **logout inmediato** (lista negra de `sid`), **cierre idempotente 204** | commit `2f99e21` · `docs/71` |
-| **7a** | **Roles con endpoints**: `POST /v1/roles` 201, `DELETE /v1/roles/{id}` 204 (revoca y **mata las sesiones**), `GET /v1/usuarios/yo/roles`, `GET /v1/negocios/{negocioId}/roles`. `puedeVender` **real** (cierra la 139). Baja que revoca roles en la misma transacción | `docs/69` §11 · API **1.5.0** |
+| **7a** | **Roles con endpoints**: `POST /v1/roles` 201, `DELETE /v1/roles/{id}` 204 (revoca y **mata las sesiones**), `GET /v1/usuarios/yo/roles`, `GET /v1/negocios/{negocioId}/roles`. `puedeVender` **real** (cierra la 139). Baja que revoca roles **y cierra las sesiones vivas** en la misma transacción (7a-3) | `docs/69` §11 · API **1.5.0** y **1.5.1** |
 
 ### Documentación
 
@@ -67,9 +67,9 @@ arquitectura), `68` (guía + prompt para otros proyectos), `69` (roles — el de
 
 | # | Qué | Documento | Nota |
 |---|---|---|---|
-| 1 | **7a-1** — verificar y revisar lo que está en curso | `docs/69` §4–§5 | en curso |
-| 2 | **7a-2** — casos de uso (`AsignarRol`, `RevocarRol`, `ConsultarRoles`), **4 endpoints**, `puedeVender` real, y **quitar un rol mata la sesión** (lista negra de la 194) | `docs/69` §7 · §9 bis | después de 7a-1 |
-| 3 | **7b-3** — reconciliar documentos desfasados (`55`, `59`, `61`, `67`) | `docs/71` Parte 3 | solo documentos |
+| ~~1~~ | ~~**7a-1**~~ | `docs/69` §4–§5 | ✅ `ba5fa31` |
+| ~~2~~ | ~~**7a-2**~~ — casos de uso, 4 endpoints, `puedeVender` real, quitar un rol mata la sesión | `docs/69` §7 · §9 bis | ✅ `bf8235a` |
+| ~~3~~ | ~~**7b-3**~~ — reconciliar documentos desfasados | `docs/71` Parte 3 | ✅ 21-12-2026 |
 | 4 | **Servicio `catálogo`** — productos y artículos (precio y stock en el artículo) | `docs/06`, `docs/39` | no empezado |
 | 5 | **Servicio `negocios`** — hoy `negocio_id` es referencia suelta sin FK | `docs/27` | deuda asumida |
 | 6 | **Precios y planes** — siguen sin definir (Escalera B aprobada, falta el cierre) | `docs/07` §25 | espera al dueño |

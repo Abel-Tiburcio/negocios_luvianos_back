@@ -7,6 +7,11 @@
 > seguir con dos backends separados. Este documento guarda el **porqué** y **cuándo** se volvería a revisar.
 >
 > **Decisión:** 160 (`docs/14-decisiones-pendientes.md`).
+>
+> **Actualización 21-12-2026 (entrega 7b-3).** El diagnóstico del §2 es una **foto del 05-12-2026**. Desde
+> entonces cambiaron los puntos 2, 4, 5 y 6 (abajo va «entonces → hoy» en cada uno). **La conclusión no cambia:**
+> siguen siendo dos backends separados, porque el modelo de Tortillerías (Firebase Auth + reglas de Firestore)
+> sigue sin parecerse al de aquí.
 
 ---
 
@@ -32,11 +37,11 @@ La otra app necesita **14 operaciones** de backend, entre ellas: `crearPerfil`, 
 | # | Punto | Estado real aquí |
 |---|---|---|
 | 1 | **Stack** | Java 21 (`services/identidad/pom.xml:28`), Spring Boot 3.4.5 (`pom.xml:16-17`), Maven con wrapper, mono-módulo |
-| 2 | **Base de datos** | PostgreSQL 16 + Flyway (`pom.xml:44-49`); migraciones `V1__identidad.sql` y `V2__version_optimista.sql` |
+| 2 | **Base de datos** | PostgreSQL 16 + Flyway (`pom.xml:44-49`); migraciones `V1__identidad.sql` y `V2__version_optimista.sql`. **Hoy:** también `V3__refresco_rotativo.sql` y `V4__roles.sql` |
 | 3 | **Modelo** | Solo **4 tablas**: `usuario`, `sesion`, `codigo_acceso`, `intento_login`. **NO existen** `negocio`, `membresía/empleado`, `pedido`, `puntos`, `auditoría`. El usuario es **global** |
-| 4 | **Multi-negocio** | **No existe.** Cero apariciones de `negocio_id` / `negocioId` en todo el código |
-| 5 | **Auth** | **Ni JWT ni Spring Security.** Token opaco de sesión, guardado **hasheado** en `sesion.token_hash`; 12 h / 30 días con "recordarme" |
-| 6 | **API REST** | **0 controladores** (`grep @RestController` → nada). Documentada en `docs/59`, **aún no programada** |
+| 4 | **Multi-negocio** | **No existe.** Cero apariciones de `negocio_id` / `negocioId` en todo el código. **Hoy:** `usuario_rol.negocio_id` existe (7a), pero es una referencia **sin FK**: aún no hay servicio `negocios` (decisión 193) |
+| 5 | **Auth** | **Entonces:** ni JWT ni Spring Security; token opaco de sesión, guardado **hasheado** en `sesion.token_hash`; 12 h / 30 días con "recordarme". **Desde la decisión 192:** **JWT + Spring Security** — acceso de 15 min (12 h en `qa`) + refresco opaco rotativo de 12 h / 30 días (`docs/70`, `docs/71`) |
+| 6 | **API REST** | **Entonces:** 0 controladores. **Hoy:** API **1.5.1** con registro, códigos, verificación, sesiones, refresco, perfil y roles (`docs/59`, `CHANGELOG.md`) |
 | 7 | **Tiempo real** | Sin WebSocket ni SSE |
 | 8 | **Dispositivos (ESP32)** | Nada. "dispositivo" solo es texto libre en la sesión |
 | 9 | **Operación** | Solo local: `infra/docker-compose.yml` con PostgreSQL de desarrollo. Sin VPS ni despliegue |
@@ -70,7 +75,7 @@ membresías, ni aislamiento entre negocios: es el microservicio de **cuentas**, 
 ### Razón 3 — El modelo de autenticación es incompatible
 | Tortillerías | Aquí |
 |---|---|
-| **Firebase Auth** con claims (`{rol: "dueno", negocios: ["la-salida"]}`) | Token opaco propio |
+| **Firebase Auth** con claims (`{rol: "dueno", negocios: ["la-salida"]}`) | Token opaco propio **entonces**; desde la 192, **JWT propio** firmado por `identidad` con claim `rol` = `<código>:<negocioId>` (no es Firebase: sigue sin ser compatible) |
 | Reglas de **Firestore** que autorizan por permiso + estado | Autorización en el dominio y en el caso de uso |
 | 41 pruebas de reglas en verde | — |
 

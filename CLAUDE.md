@@ -14,5 +14,6 @@ Resumen mínimo (el detalle está en `AGENTS.md`):
 - No `git push`, no reinicios de servicios, no producción sin autorización explícita.
 - No escribir pruebas automatizadas salvo que el dueño lo pida.
 
-Estado actual: **fase de documentación**. No existe código; no se debe inicializar el
-proyecto sin aprobación de `docs/14-decisiones-pendientes.md`.
+Estado actual (21-12-2026): existe el servicio **`identidad`** (registro, sesiones con JWT, roles; API 1.5.1).
+Lo demás (catálogo, negocios, pedidos, front) **no existe**: ningún servicio nuevo se empieza sin su documento
+aprobado (decisión 99). Qué hay y qué sigue: `docs/72` y `docs/74`.
