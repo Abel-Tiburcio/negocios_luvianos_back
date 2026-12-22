@@ -54,10 +54,10 @@ preguntarme**. Hasta que eso no pase, no se escribe la primera migración.
 ## Fase 1 — Esqueleto técnico (2–3 semanas)
 
 - Repositorio, ramas y CI (GitHub Actions) que compila y corre pruebas.
-- **k3s local** (en tu PC) con los 3 primeros servicios: **gateway, identidad, catalogo**.
-- Login y registro (correo + contraseña o código por correo), JWT, migraciones con Flyway.
+- **Docker Compose** en tu PC (decisión 238) con los primeros servicios: **gateway** e **identidad**; `catalogo` entra en la Fase 2, cuando su documento esté aprobado.
+- Login y registro con correo + contraseña (el código por correo para entrar es posterior, decisión 207), JWT, migraciones con Flyway.
 - Aislamiento por negocio con RLS probado con dos negocios de prueba.
-- VPS-2 contratado (~$236) con TLS y el gateway publicado; QA se enciende solo al probar.
+- DEV y QA en tu PC con el túnel de Cloudflare (decisión 212); el VPS para PROD se decide antes de abrir al público (`docs/82` P1). QA se enciende solo al probar.
 
 **Criterio:** dos usuarios de dos negocios distintos no pueden verse datos entre sí (prueba
 automatizada que lo demuestre).

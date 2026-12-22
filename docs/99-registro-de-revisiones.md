@@ -179,6 +179,7 @@ su motivo.
 | 22-12-2026 | 79 (nuevo) | Pantallas de la app `admin` (13 pantallas) y 7 puntos que no cuadran (2 pasos sin construir, una app contra cuatro, nodos, vigencia de la llave, script del primer admin) | `docs/79` con M1 a M13 y las preguntas A1 a A6; decisiones **230–235** en `docs/14`; `docs/40`, `docs/42` y `docs/75` corregidos | ✅ Aplicado |
 | 22-12-2026 | 80 (nuevo) | Auditoría de coherencia: planes viejos en `docs/98`, k3s contra Compose, nodos, estados del pedido, JWT, regla de pruebas, cifras supuestas | `docs/80` con H1 a H8 y las preguntas Q1 a Q7 (contestadas, ver fila siguiente) | ✅ Aplicado |
 | 22-12-2026 | 81 (nuevo), 14, 98, 23, 27, 36, 40, 46, 70, 71, `CLAUDE.md` | Respuestas Q1 a Q7 de `docs/80` y propuesta de estados del pedido, envío y pago | Decisiones **236–242** en `docs/14`; `docs/98` sin planes viejos, `docs/23` aprobado, Compose en vez de k3s, nodos y VPS para después, RS256 antes de `catalogo`, regla de pruebas aclarada; `docs/81` con la máquina de estados; E1 a E6 contestadas (decisiones **243–248**); `docs/04` RF-E06 y RF-E07 y `docs/06` §5 corregidos; la 236 aclarada como configurable | ✅ Aplicado |
+| 22-12-2026 | 82 (nuevo), 13 | Plan maestro (línea base congelada, regla de cambio controlado, servidor, back y front por fase) | `docs/82` con cuatro preguntas P1 a P4; la Fase 1 de `docs/13` ya no dice k3s ni VPS contratado. `AGENTS.md` 12.1 **no se tocó** (queda a tu decisión) | 🟡 Por revisar |
 
 ## Cómo se usa de aquí en adelante
 
