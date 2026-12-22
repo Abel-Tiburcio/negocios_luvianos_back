@@ -14,6 +14,6 @@ Resumen mínimo (el detalle está en `AGENTS.md`):
 - No `git push`, no reinicios de servicios, no producción sin autorización explícita.
 - Pruebas: **sí** se escriben las que exige `AGENTS.md` (decisión 242); no se escriben pruebas extra que nadie pidió.
 
-Estado actual (21-12-2026): existe el servicio **`identidad`** (registro, sesiones con JWT RS256, roles, segundo paso del personal de plataforma y comando `crear-admin`; API 1.8.0, con invitaciones de empleados).
+Estado actual (21-12-2026): existe el servicio **`identidad`** (registro, sesiones con JWT RS256, roles, segundo paso del personal de plataforma y comando `crear-admin`; API 1.9.0, con invitaciones de empleados, cambio y recuperación de contraseña y límite de tasa).
 Lo demás (catálogo, negocios, pedidos, front) **no existe**: ningún servicio nuevo se empieza sin su documento
 aprobado (decisión 99). Qué hay y qué sigue: `docs/72` y `docs/74`.

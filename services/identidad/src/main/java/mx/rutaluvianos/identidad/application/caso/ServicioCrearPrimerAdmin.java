@@ -1,5 +1,6 @@
 package mx.rutaluvianos.identidad.application.caso;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -59,9 +60,10 @@ import mx.rutaluvianos.identidad.domain.valor.UsuarioId;
  * en claro unicamente en el resultado, para mostrarse una vez. Nunca entra a la auditoria, a un log ni
  * a un mensaje de error.</p>
  *
- * <p><strong>Pendiente (docs/83 A7):</strong> obligar a cambiar esa contraseña en el primer inicio de
- * sesion necesita el flujo de «cambiar/recuperar contraseña», que aun no existe. Mientras tanto la
- * temporal queda como contraseña vigente.</p>
+ * <p><strong>Cierra el caso A7 (docs/83, decisión 270):</strong> la cuenta nace con la marca de
+ * contraseña temporal. El primer inicio de sesión no da acceso ni desafío del segundo paso: da un acceso
+ * intermedio que solo sirve para cambiarla ({@code POST /v1/sesiones/cambio-contrasena}). Si pasan los
+ * días configurados sin cambiarla, caduca y la cuenta se recupera por el camino de recuperación.</p>
  */
 public final class ServicioCrearPrimerAdmin implements CrearPrimerAdmin {
 
@@ -76,11 +78,16 @@ public final class ServicioCrearPrimerAdmin implements CrearPrimerAdmin {
     private final GeneradorId generadorId;
     private final Reloj reloj;
     private final OperacionAuditada auditada;
+    private final Duration vigenciaDeLaTemporal;
 
+    /**
+     * @param vigenciaDeLaTemporal cuánto sirve la contraseña temporal (7 días por defecto, decisión 270);
+     *                             viene de la configuración
+     */
     public ServicioCrearPrimerAdmin(RepositorioUsuarios usuarios, RepositorioRoles roles,
             ControlDelPrimerAdmin control, ServicioHash servicioHash,
             GeneradorDeContrasenaTemporal generadorDeContrasena, GeneradorId generadorId, Reloj reloj,
-            OperacionAuditada auditada) {
+            OperacionAuditada auditada, Duration vigenciaDeLaTemporal) {
         this.usuarios = Objects.requireNonNull(usuarios, "El repositorio de usuarios es obligatorio");
         this.roles = Objects.requireNonNull(roles, "El repositorio de roles es obligatorio");
         this.control = Objects.requireNonNull(control, "El control del primer admin es obligatorio");
@@ -90,6 +97,13 @@ public final class ServicioCrearPrimerAdmin implements CrearPrimerAdmin {
         this.generadorId = Objects.requireNonNull(generadorId, "El generador de id es obligatorio");
         this.reloj = Objects.requireNonNull(reloj, "El reloj es obligatorio");
         this.auditada = Objects.requireNonNull(auditada, "La operación auditada es obligatoria");
+        Objects.requireNonNull(vigenciaDeLaTemporal, "La vigencia de la contraseña temporal es obligatoria");
+        if (vigenciaDeLaTemporal.isZero() || vigenciaDeLaTemporal.isNegative()) {
+            throw new IllegalArgumentException(
+                    "La vigencia de la contraseña temporal tiene que ser mayor que cero: %s"
+                            .formatted(vigenciaDeLaTemporal));
+        }
+        this.vigenciaDeLaTemporal = vigenciaDeLaTemporal;
     }
 
     @Override
@@ -133,6 +147,9 @@ public final class ServicioCrearPrimerAdmin implements CrearPrimerAdmin {
         admin.verificarCorreo(ahora);
         admin.confirmarTelefono(ahora);
         admin.activar(ahora);
+        // La contraseña que se muestra en la terminal es temporal (decisión 270, docs/83 A7): solo sirve
+        // para entrar a cambiarla y caduca. Se marca ANTES de guardar: una cuenta sin marca no existe.
+        admin.marcarContrasenaTemporal(ahora.plus(vigenciaDeLaTemporal), ahora);
         usuarios.guardar(admin);
 
         // 5. El rol. asignadoPor = null: lo da el sistema, no una persona.

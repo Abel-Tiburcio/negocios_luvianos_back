@@ -1,8 +1,8 @@
 {
-  "veredicto": "APROBADO — cambio I: invitaciones; 919 pruebas, revisor independiente en 2 rondas, mutaciones y sondas con PostgreSQL real",
-  "fecha": "2026-12-22T12:09:20Z",
-  "commit": "4b78d84",
-  "huella_codigo": "5812b64b78553406dfc5acce995abf6c23803b6e38b9645ef470d35701d9300f",
-  "archivos_revisados": 521,
+  "veredicto": "APROBADO — cambio P: contraseña, contraseña temporal y límite de tasa (API 1.9.0, V9), 1015 pruebas, 2 rondas",
+  "fecha": "2026-12-22T18:23:11Z",
+  "commit": "f5383de",
+  "huella_codigo": "5a883a64f1b5fc94e6dd9cd32222d45a5e403079c323233d96dac59e1bd281ad",
+  "archivos_revisados": 468,
   "alcance": "services/"
 }

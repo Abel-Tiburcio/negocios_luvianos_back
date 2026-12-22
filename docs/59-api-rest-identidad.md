@@ -369,6 +369,16 @@ Detalle y pruebas: `docs/71` Parte 2.
 
 El enlace vence a las 48 h y se usa una vez; solo se guarda su huella SHA-256. Todo rechazo de enlace (inventado, vencido, gastado, anulado o de otra persona) responde **400 `INVITACION_INVALIDA`** con el mismo cuerpo. Si el correo ya tiene cuenta, aceptar sin sesión da **409 `INVITACION_REQUIERE_SESION`**. Detalle y ejemplos: `CHANGELOG.md` 1.8.0 y `docs/83` §4.
 
+### 3.12 Contraseña y límite de tasa (API 1.9.0, cambio P)
+
+| Ruta | Quién | Qué hace |
+|---|---|---|
+| `POST /v1/contrasena/restablecimiento` | **pública** | `{ correo, codigo, contrasenaNueva }` con el código `RECUPERAR`; 204 siempre con la misma forma de rechazo (400 `CODIGO_INVALIDO`); cierra todas las sesiones y avisa por correo |
+| `PUT /v1/usuarios/yo/contrasena` | con sesión | `{ contrasenaActual, contrasenaNueva }`; 204; cierra las demás sesiones y deja la actual |
+| `POST /v1/sesiones/cambio-contrasena` | solo el token intermedio `prp=cambio-contrasena` (10 min, un solo uso) | `{ contrasenaNueva }`; cierra todas las sesiones; la persona vuelve a iniciar sesión |
+
+El login con una contraseña temporal (la del primer admin, caduca a los 7 días) devuelve `{ requiereCambioDeContrasena: true, tokenIntermedio }` y nada más. Las rutas públicas tienen un tope por IP (30 por minuto) y, por persona, 20 invitaciones por hora y 10 restablecimientos por hora por correo; al pasarse responde **429** con `Retry-After`. La IP real sale de `CF-Connecting-IP` solo con `IDENTIDAD_PROXY_CONFIABLE=true` (obligatorio en producción detrás del túnel). Un 429 no se audita. Dos peticiones simultáneas con el mismo código o token: una gana (204) y la otra recibe 409 `DATOS_DESACTUALIZADOS`.
+
 ### 3.9 Roles (7a, API 1.5.0)
 
 Las cuatro rutas exigen acceso válido. El contrato completo (reglas 1–6, ámbitos y errores) está en **`docs/69` §7**;

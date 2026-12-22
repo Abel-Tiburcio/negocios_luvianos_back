@@ -63,4 +63,12 @@ public interface EmisorDeTokens {
      */
     TokenDeAcceso emitirIntermedio(UsuarioId usuarioId, boolean recordarme, String dispositivo,
             Instant emitidoEn);
+
+    /**
+     * El <strong>acceso intermedio del cambio de contraseña</strong> (decisión 270, docs/85 T1 a T4):
+     * nace de la contraseña temporal correcta y solo sirve para {@code POST /v1/sesiones/cambio-contrasena}.
+     * Lleva {@code prp=cambio-contrasena}, un {@code jti} propio y ni {@code sid} ni roles; es de un solo
+     * uso. El intermedio del segundo paso no sirve aquí ni este sirve allá.
+     */
+    TokenDeAcceso emitirIntermedioDeCambioDeContrasena(UsuarioId usuarioId, Instant emitidoEn);
 }

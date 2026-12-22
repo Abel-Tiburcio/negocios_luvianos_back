@@ -48,6 +48,19 @@ public final class RepositorioSesionesEnMemoria implements RepositorioSesiones {
     }
 
     @Override
+    public void revocarTodasMenos(UsuarioId usuarioId, SesionId conservar, Instant ahora) {
+        List.copyOf(porId.values()).stream()
+                .filter(sesion -> sesion.usuarioId().equals(usuarioId))
+                .filter(sesion -> !sesion.id().equals(conservar))
+                .filter(sesion -> sesion.estaVigente(ahora))
+                .forEach(sesion -> {
+                    Sesion copia = copia(sesion);
+                    copia.revocar(ahora);
+                    guardar(copia);
+                });
+    }
+
+    @Override
     public Optional<Sesion> buscarPorId(SesionId id) {
         return Optional.ofNullable(porId.get(id)).map(RepositorioSesionesEnMemoria::copia);
     }

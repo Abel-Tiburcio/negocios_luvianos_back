@@ -61,6 +61,19 @@ public final class EmisorDeTokensFijo implements EmisorDeTokens {
         return new TokenDeAcceso("intermedio-%d".formatted(++secuencia), emitidoEn.plus(Duration.ofMinutes(10)));
     }
 
+    private boolean huboIntermedioDeCambio;
+
+    @Override
+    public TokenDeAcceso emitirIntermedioDeCambioDeContrasena(UsuarioId usuarioId, Instant emitidoEn) {
+        huboIntermedioDeCambio = true;
+        ultimoUsuario = usuarioId;
+        return new TokenDeAcceso("cambio-%d".formatted(++secuencia), emitidoEn.plus(Duration.ofMinutes(10)));
+    }
+
+    public boolean huboIntermedioDeCambio() {
+        return huboIntermedioDeCambio;
+    }
+
     /** Con qué se pasó el segundo paso en el último acceso completo (null si no se pasó). */
     public ViaDelSegundoPaso ultimaVia() {
         return ultimaVia;

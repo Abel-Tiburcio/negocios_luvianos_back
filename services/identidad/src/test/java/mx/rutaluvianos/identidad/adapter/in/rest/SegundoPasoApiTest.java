@@ -1426,6 +1426,11 @@ class SegundoPasoApiTest {
         }
 
         @Override
+        public void avisarCambioDeContrasena(Correo destino) {
+            // No se usa en el segundo paso.
+        }
+
+        @Override
         public void avisarBloqueoDelSegundoPaso(Correo destino, Duration duracion) {
             avisos.add(new Aviso(destino.valor(), duracion));
         }

@@ -1,6 +1,6 @@
 # 72 — Estado del proyecto: lo hecho, lo que está en curso y lo que falta
 
-**Actualizado:** 22-12-2026 · **Pruebas:** 919 verdes, 1 saltada (`shellcheck` no instalado) (corridas por el coordinador el 22-12) · **Último commit de código:** `46339d1`
+**Actualizado:** 22-12-2026 · **Pruebas:** 1015 verdes, 1 saltada (`shellcheck` no instalado) (corridas por el coordinador el 22-12) · **Último commit de código:** `46339d1`
 
 > Este documento es **el parte de situación**. Se actualiza cada vez que se cierra una entrega.
 > Si algo de aquí no coincide con el código, manda el código y este documento está mal: se corrige.
@@ -22,7 +22,8 @@
 | **82** | Plan maestro: línea base, regla de cambio, servidor, back y front por fase | ✅ P1 a P4 contestadas (decisiones 249–252). Siguiente: los 4 cambios de `identidad` y el documento de `catalogo` |
 | **84** | Servicio `catalogo`: tablas, estados, llamadas, reglas y pruebas esperadas | 🟡 Por revisar: faltan K1 a K7 |
 | **83** | Qué se espera de cada prueba: los 4 cambios de `identidad` + la auditoría | ✅ Q1 a Q7 contestadas (decisiones 253–259). Siguiente: aprobar la lista y programar, empezando por la auditoría |
-| **83a** | Cambios de `identidad` ya hechos y revisados: **U** auditoría (V5), **J** RS256 (V6, API 1.6.0) y **S** segundo paso (V7, API 1.7.0); **A** `infra/scripts/crear-admin.sh` (sin migración, API 1.7.1); e **I** invitaciones (V8, API 1.8.0) | ✅ Los cuatro cambios de `docs/83` están hechos y en commits locales (I, al cerrarse). De A queda pendiente el cambio forzoso de la contraseña temporal (caso A7): no existe el endpoint de cambiar o recuperar contraseña |
+| **83a** | Cambios de `identidad` ya hechos y revisados: **U** auditoría (V5), **J** RS256 (V6, API 1.6.0) y **S** segundo paso (V7, API 1.7.0); **A** `infra/scripts/crear-admin.sh` (sin migración, API 1.7.1); e **I** invitaciones (V8, API 1.8.0) | ✅ Los cuatro cambios de `docs/83` están hechos y revisados |
+| **83b** | **P**: restablecer y cambiar la contraseña, contraseña temporal de un solo uso y límite de tasa (V9, API 1.9.0; `docs/85`, decisiones 267 a 274) | ✅ Hecho y revisado (1015 pruebas). Cierra el caso A7 de `docs/83`. Sigue en commit local, sin subir a `dev` |
 | **75** | Descripción de cómo es y cómo funciona, con las pantallas de acceso al detalle | ✅ 9 preguntas contestadas (decisiones 205–213). Siguiente: pantallas de la app `cliente` |
 | **8a** | Catálogo: producto / artículo (nunca «variante»), precio y stock en el artículo | ⏳ después de `docs/75`, **documentar antes de codificar** (decisión 99). Plan de arranque: `docs/74` |
 

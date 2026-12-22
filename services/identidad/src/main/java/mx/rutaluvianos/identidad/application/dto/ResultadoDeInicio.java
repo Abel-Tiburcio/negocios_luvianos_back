@@ -22,4 +22,14 @@ public sealed interface ResultadoDeInicio {
             Objects.requireNonNull(desafio, "El desafío es obligatorio");
         }
     }
+
+    /**
+     * La contraseña es la temporal y está vigente: no hay sesión ni desafío del segundo paso, solo un acceso
+     * intermedio que sirve únicamente para cambiarla (decisión 270, docs/85 T1).
+     */
+    record RequiereCambioDeContrasena(TokenDeAcceso accesoIntermedio) implements ResultadoDeInicio {
+        public RequiereCambioDeContrasena {
+            Objects.requireNonNull(accesoIntermedio, "El acceso intermedio es obligatorio");
+        }
+    }
 }

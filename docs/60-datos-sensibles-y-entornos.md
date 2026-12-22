@@ -51,6 +51,12 @@ tú se las dictes por chat. Es la lista de la compra, no la compra.
 | `IDENTIDAD_DB_USUARIO` | Usuario de la base | `rutaluvianos` |
 | `IDENTIDAD_DB_CONTRASENA` | Contraseña de la base | `rutaluvianos_dev` |
 | `IDENTIDAD_CORS_ORIGENES` | Orígenes permitidos (coma) | `http://localhost:4200` |
+| `IDENTIDAD_LIMITE_IP_MAXIMO` / `_VENTANA` | Tope por IP en rutas públicas | `30` / `PT1M` |
+| `IDENTIDAD_LIMITE_INVITACIONES_MAXIMO` / `_VENTANA` | Invitaciones por persona que invita | `20` / `PT1H` |
+| `IDENTIDAD_LIMITE_RESTABLECIMIENTOS_MAXIMO` / `_VENTANA` | Restablecimientos por correo | `10` / `PT1H` |
+| `IDENTIDAD_LIMITE_MAX_LLAVES` | Contadores en memoria | `100000` |
+| `IDENTIDAD_PROXY_CONFIABLE` | Leer la IP de `CF-Connecting-IP` (obligatorio en producción detrás del túnel) | `false` |
+| `IDENTIDAD_CONTRASENA_TEMPORAL_VIGENCIA` | Vida de la contraseña temporal | `P7D` |
 | `IDENTIDAD_JWT_CLAVE_PRIVADA_RUTA` (o `IDENTIDAD_JWT_CLAVE_PRIVADA`) | Clave **privada** RSA PKCS#8 que firma el JWT (RS256, decisión 241). Una u otra, no las dos; sin ella el servicio **no arranca** | `cambiar_en_produccion` |
 | `IDENTIDAD_SEGUNDO_PASO_CLAVE` | Clave AES-256 (32 bytes en Base64, `openssl rand -base64 32`) que cifra el secreto de la app autenticadora; sin ella el servicio **no arranca** | `cambiar_en_produccion` |
 | `IDENTIDAD_INVITACION_VIGENCIA` | Vigencia del enlace de invitación en ISO-8601 (por defecto `PT48H`, decisión 257). No es secreto. |

@@ -11,7 +11,9 @@ import mx.rutaluvianos.identidad.application.dto.InvitacionCreada;
 import mx.rutaluvianos.identidad.application.dto.SolicitudDeInvitacion;
 import mx.rutaluvianos.identidad.application.port.entrada.InvitarPersona;
 import mx.rutaluvianos.identidad.application.port.salida.EnviadorDeInvitaciones;
+import mx.rutaluvianos.identidad.application.dto.TopeDeTasa;
 import mx.rutaluvianos.identidad.application.port.salida.GeneradorDeTokenDeInvitacion;
+import mx.rutaluvianos.identidad.application.port.salida.LimitadorDeTasa;
 import mx.rutaluvianos.identidad.application.port.salida.Reloj;
 import mx.rutaluvianos.identidad.application.port.salida.RepositorioInvitaciones;
 import mx.rutaluvianos.identidad.application.port.salida.RepositorioRoles;
@@ -20,6 +22,7 @@ import mx.rutaluvianos.identidad.application.soporte.AuditoriaDeInvitaciones;
 import mx.rutaluvianos.identidad.application.soporte.Enmascarador;
 import mx.rutaluvianos.identidad.application.soporte.HuellaDeToken;
 import mx.rutaluvianos.identidad.application.soporte.OperacionAuditada;
+import mx.rutaluvianos.identidad.domain.error.DemasiadasPeticiones;
 import mx.rutaluvianos.identidad.domain.error.SegundoPasoRequerido;
 import mx.rutaluvianos.identidad.domain.estado.ResultadoDeAuditoria;
 import mx.rutaluvianos.identidad.domain.estado.Rol;
@@ -61,9 +64,14 @@ public final class ServicioInvitarPersona implements InvitarPersona {
     private final OperacionAuditada auditada;
     private final Reloj reloj;
     private final Duration vigencia;
+    private final LimitadorDeTasa limitador;
+    private final TopeDeTasa topePorInvitador;
 
     /**
-     * @param vigencia cuánto dura el enlace (48 h, decisión 257); viene de la configuración
+     * @param vigencia         cuánto dura el enlace (48 h, decisión 257); viene de la configuración
+     * @param limitador        límite de tasa (docs/85 §5, R7)
+     * @param topePorInvitador cuántas invitaciones puede mandar cada persona por ventana (20 por hora por
+     *                         defecto, decisión 272); viene de la configuración, nunca fijo
      */
     public ServicioInvitarPersona(RepositorioInvitaciones invitaciones,
             RepositorioRoles roles,
@@ -72,7 +80,9 @@ public final class ServicioInvitarPersona implements InvitarPersona {
             EnviadorDeInvitaciones enviador,
             OperacionAuditada auditada,
             Reloj reloj,
-            Duration vigencia) {
+            Duration vigencia,
+            LimitadorDeTasa limitador,
+            TopeDeTasa topePorInvitador) {
         this.invitaciones = Objects.requireNonNull(invitaciones, "El repositorio de invitaciones es obligatorio");
         this.roles = Objects.requireNonNull(roles, "El repositorio de roles es obligatorio");
         this.usuarios = Objects.requireNonNull(usuarios, "El repositorio de usuarios es obligatorio");
@@ -87,6 +97,8 @@ public final class ServicioInvitarPersona implements InvitarPersona {
                     "La vigencia de la invitación tiene que ser mayor que cero: %s".formatted(vigencia));
         }
         this.vigencia = vigencia;
+        this.limitador = Objects.requireNonNull(limitador, "El limitador de tasa es obligatorio");
+        this.topePorInvitador = Objects.requireNonNull(topePorInvitador, "El tope por invitador es obligatorio");
     }
 
     @Override
@@ -94,6 +106,14 @@ public final class ServicioInvitarPersona implements InvitarPersona {
         Objects.requireNonNull(solicitud, "La solicitud de invitación es obligatoria");
         Objects.requireNonNull(solicitud.invitador(), "Quien invita es obligatorio");
         Instant ahora = reloj.ahora();
+
+        // Tope por quien invita (R7): ANTES de la operación auditada, a propósito. Un 429 no se audita
+        // (R12, decisión 274): la auditoría es inmutable y quien insiste no debe poder inflarla.
+        LimitadorDeTasa.Decision decision = limitador.intentar(
+                "invitar:%s".formatted(solicitud.invitador().valor()), topePorInvitador);
+        if (!decision.permitida()) {
+            throw new DemasiadasPeticiones(decision.esperar());
+        }
 
         Creada creada = auditada.ejecutar(
                 () -> crear(solicitud, ahora),

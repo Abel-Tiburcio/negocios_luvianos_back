@@ -128,6 +128,14 @@ public class UsuarioFila {
     @Column(name = "baja_motivo")
     private String bajaMotivo;
 
+    /** V9: la contraseña la dejó el sistema y solo sirve para cambiarse (decisión 270). */
+    @Column(name = "contrasena_temporal", nullable = false)
+    private boolean contrasenaTemporal;
+
+    /** V9: hasta cuándo sirve la temporal; {@code null} si la contraseña no es temporal. */
+    @Column(name = "contrasena_temporal_vence_en")
+    private Instant contrasenaTemporalVenceEn;
+
     /**
      * Versión para el bloqueo optimista (decisión 158, docs/56 §10.1).
      *
@@ -343,6 +351,22 @@ public class UsuarioFila {
 
     public void setBajaEn(Instant bajaEn) {
         this.bajaEn = bajaEn;
+    }
+
+    public boolean isContrasenaTemporal() {
+        return contrasenaTemporal;
+    }
+
+    public void setContrasenaTemporal(boolean contrasenaTemporal) {
+        this.contrasenaTemporal = contrasenaTemporal;
+    }
+
+    public Instant getContrasenaTemporalVenceEn() {
+        return contrasenaTemporalVenceEn;
+    }
+
+    public void setContrasenaTemporalVenceEn(Instant contrasenaTemporalVenceEn) {
+        this.contrasenaTemporalVenceEn = contrasenaTemporalVenceEn;
     }
 
     public String getBajaMotivo() {

@@ -1,8 +1,11 @@
 package mx.rutaluvianos.identidad.application.caso;
 
+import mx.rutaluvianos.identidad.application.soporte.AuditoriaDeContrasena;
 import mx.rutaluvianos.identidad.application.soporte.HuellaDeToken;
+import mx.rutaluvianos.identidad.application.soporte.OperacionAuditada;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -29,6 +32,7 @@ import mx.rutaluvianos.identidad.domain.modelo.AsignacionDeRol;
 import mx.rutaluvianos.identidad.domain.modelo.Sesion;
 import mx.rutaluvianos.identidad.domain.valor.SesionId;
 import mx.rutaluvianos.identidad.domain.modelo.Usuario;
+import mx.rutaluvianos.identidad.domain.error.CambioDeContrasenaRequerido;
 import mx.rutaluvianos.identidad.domain.error.CorreoInvalido;
 import mx.rutaluvianos.identidad.domain.error.CredencialesInvalidas;
 import mx.rutaluvianos.identidad.domain.error.SegundoPasoRequerido;
@@ -91,6 +95,7 @@ public final class IniciarSesion {
     private final Reloj reloj;
     private final Transaccion transaccion;
     private final PrepararDesafioDeSegundoPaso desafios;
+    private final OperacionAuditada auditada;
 
     public IniciarSesion(RepositorioUsuarios usuarios,
                          RepositorioSesiones sesiones,
@@ -102,7 +107,8 @@ public final class IniciarSesion {
                          VigenciasDelRefresco vigencias,
                          Reloj reloj,
                          Transaccion transaccion,
-                         PrepararDesafioDeSegundoPaso desafios) {
+                         PrepararDesafioDeSegundoPaso desafios,
+                         OperacionAuditada auditada) {
         this.usuarios = Objects.requireNonNull(usuarios, "El repositorio de usuarios es obligatorio");
         this.sesiones = Objects.requireNonNull(sesiones, "El repositorio de sesiones es obligatorio");
         this.intentos = Objects.requireNonNull(intentos, "El repositorio de intentos es obligatorio");
@@ -117,6 +123,7 @@ public final class IniciarSesion {
         this.reloj = Objects.requireNonNull(reloj, "El reloj es obligatorio");
         this.transaccion = Objects.requireNonNull(transaccion, "La transacción es obligatoria");
         this.desafios = Objects.requireNonNull(desafios, "El preparador del segundo paso es obligatorio");
+        this.auditada = Objects.requireNonNull(auditada, "La operación auditada es obligatoria");
     }
 
     /**
@@ -127,6 +134,7 @@ public final class IniciarSesion {
         return switch (iniciar(solicitud)) {
             case ResultadoDeInicio.Completo completo -> completo.sesion();
             case ResultadoDeInicio.RequiereSegundoPaso pendiente -> throw new SegundoPasoRequerido();
+            case ResultadoDeInicio.RequiereCambioDeContrasena cambio -> throw new CambioDeContrasenaRequerido();
         };
     }
 
@@ -156,10 +164,34 @@ public final class IniciarSesion {
             throw new CredencialesInvalidas();
         }
 
+        // 4 bis. Una contraseña temporal CADUCADA no sirve para nada (decisión 270, T7): responde igual que
+        //    una contraseña mala, sin delatar que era la temporal. Se mira antes que el estado de la
+        //    cuenta para que una contraseña que no vale no dé ni siquiera el aviso de «bloqueada».
+        if (usuario.contrasenaTemporalVencida(ahora)) {
+            intentos.registrar(correo.valor(), ip, false, ahora);
+            throw new CredencialesInvalidas();
+        }
+
         // 5. Quien entra y con que error lo decide el agregado (decision 137): PENDIENTE y
         //    SUSPENDIDO entran; BLOQUEADO se anuncia porque ya demostro la contrasena; BAJA
         //    responde igual que una credencial mala. El caso de uso no conoce los estados.
         usuario.exigirEntradaPermitida();
+
+        // 5 bis. Contraseña temporal VIGENTE (T1): no hay sesión ni desafío del segundo paso, solo un acceso
+        //    intermedio que sirve para cambiarla. El segundo paso llega después, en el siguiente inicio.
+        if (usuario.contrasenaTemporalVigente(ahora)) {
+            // T10: quedó el rastro de que se entró con la temporal, junto con el intento exitoso (decisión 254).
+            TokenDeAcceso intermedio = auditada.ejecutar(
+                    () -> {
+                        intentos.registrar(correo.valor(), ip, true, ahora);
+                        return emisorDeTokens.emitirIntermedioDeCambioDeContrasena(usuario.id(), ahora);
+                    },
+                    emitido -> AuditoriaDeContrasena.ok(AuditoriaDeContrasena.ENTRADA_CON_TEMPORAL,
+                            usuario.id(), ahora, ip, null, Map.of("temporal", true)),
+                    rechazo -> AuditoriaDeContrasena.negado(AuditoriaDeContrasena.ENTRADA_CON_TEMPORAL,
+                            usuario.id(), ahora, ip, null, rechazo.getClass().getSimpleName()));
+            return new ResultadoDeInicio.RequiereCambioDeContrasena(intermedio);
+        }
 
         // 6. El exito se anota dentro de la transaccion del paso 8, junto con la sesion: las dos
         //    filas quedan o no queda ninguna.

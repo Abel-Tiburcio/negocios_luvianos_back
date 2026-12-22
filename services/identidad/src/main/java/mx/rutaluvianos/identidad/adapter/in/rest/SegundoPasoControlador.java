@@ -57,8 +57,11 @@ public class SegundoPasoControlador {
 
     private final ConfigurarSegundoPaso configurar;
     private final CompletarSegundoPaso completar;
+    private final ResolvedorDeIp resolvedorDeIp;
 
-    public SegundoPasoControlador(ConfigurarSegundoPaso configurar, CompletarSegundoPaso completar) {
+    public SegundoPasoControlador(ConfigurarSegundoPaso configurar, CompletarSegundoPaso completar,
+            ResolvedorDeIp resolvedorDeIp) {
+        this.resolvedorDeIp = resolvedorDeIp;
         this.configurar = configurar;
         this.completar = completar;
     }
@@ -96,7 +99,7 @@ public class SegundoPasoControlador {
                 solicitud.codigoDeRecuperacion(),
                 Boolean.TRUE.equals(recordarme),
                 acceso.getClaimAsString(EmisorDeTokensJwt.CLAIM_DISPOSITIVO),
-                peticion.getRemoteAddr(),
+                resolvedorDeIp.ipDe(peticion),
                 peticion.getHeader(HttpHeaders.USER_AGENT),
                 acceso.getId(),
                 acceso.getExpiresAt()));
@@ -111,8 +114,8 @@ public class SegundoPasoControlador {
                 iniciada.motivoSuspension().orElse(null));
     }
 
-    private static ContextoDeSegundoPaso contexto(Jwt acceso, HttpServletRequest peticion) {
-        return new ContextoDeSegundoPaso(usuarioDe(acceso), peticion.getRemoteAddr(),
+    private ContextoDeSegundoPaso contexto(Jwt acceso, HttpServletRequest peticion) {
+        return new ContextoDeSegundoPaso(usuarioDe(acceso), resolvedorDeIp.ipDe(peticion),
                 peticion.getHeader(HttpHeaders.USER_AGENT));
     }
 

@@ -37,6 +37,10 @@ public class RepositorioSesionesJpa implements RepositorioSesiones {
             UPDATE SesionFila s SET s.revocadaEn = :ahora, s.version = s.version + 1
             WHERE s.usuarioId = :usuarioId AND s.revocadaEn IS NULL
             """;
+    private static final String REVOCAR_VIGENTES_MENOS_UNA = """
+            UPDATE SesionFila s SET s.revocadaEn = :ahora, s.version = s.version + 1
+            WHERE s.usuarioId = :usuarioId AND s.id <> :conservar AND s.revocadaEn IS NULL
+            """;
     private static final String REVOCAR_FAMILIA = """
             UPDATE SesionFila s SET s.revocadaEn = :ahora, s.version = s.version + 1
             WHERE s.familia = :familia AND s.revocadaEn IS NULL
@@ -124,6 +128,22 @@ public class RepositorioSesionesJpa implements RepositorioSesiones {
         em.createQuery(REVOCAR_VIGENTES)
                 .setParameter("ahora", micros(ahora))
                 .setParameter("usuarioId", usuarioId.valor())
+                .executeUpdate();
+        em.flush();
+    }
+
+    /**
+     * Igual que {@link #revocarTodasDe} pero deja viva la sesion {@code conservar} (la de quien acaba de
+     * cambiar su contrasena, decision 269). El filtro por {@code usuario_id} sigue puesto: no se puede
+     * usar para cerrar sesiones de otra persona aunque el {@code conservar} sea ajeno.
+     */
+    @Override
+    @Transactional
+    public void revocarTodasMenos(UsuarioId usuarioId, SesionId conservar, Instant ahora) {
+        em.createQuery(REVOCAR_VIGENTES_MENOS_UNA)
+                .setParameter("ahora", micros(ahora))
+                .setParameter("usuarioId", usuarioId.valor())
+                .setParameter("conservar", conservar.valor())
                 .executeUpdate();
         em.flush();
     }

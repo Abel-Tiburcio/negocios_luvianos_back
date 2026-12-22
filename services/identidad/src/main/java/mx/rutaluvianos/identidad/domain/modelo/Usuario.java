@@ -96,6 +96,9 @@ public final class Usuario {
     private String suspensionMotivo;
     private Instant bajaEn;
     private String bajaMotivo;
+    /** Contraseña que dejó el sistema (el comando del primer admin): solo sirve para cambiarse. */
+    private boolean contrasenaTemporal;
+    private Instant contrasenaTemporalVenceEn;
     private final List<Object> eventos = new ArrayList<>();
 
     private Usuario(UsuarioId id,
@@ -209,6 +212,11 @@ public final class Usuario {
         usuario.suspensionMotivo = datos.suspensionMotivo();
         usuario.bajaEn = datos.bajaEn();
         usuario.bajaMotivo = datos.bajaMotivo();
+        if (datos.contrasenaTemporal() && datos.contrasenaTemporalVenceEn() == null) {
+            throw new HashInvalido("Una contraseña temporal necesita su fecha de caducidad");
+        }
+        usuario.contrasenaTemporal = datos.contrasenaTemporal();
+        usuario.contrasenaTemporalVenceEn = datos.contrasenaTemporalVenceEn();
         return usuario;
     }
 
@@ -467,6 +475,47 @@ public final class Usuario {
         contrasenaHash = hash;
         contrasenaActualizadaEn = ahora;
         actualizadoEn = ahora;
+        // Una contraseña elegida por la persona ya no es la temporal: la marca se apaga siempre
+        // (cambio con sesión, restablecimiento o cambio forzoso), nunca queda una temporal viva.
+        contrasenaTemporal = false;
+        contrasenaTemporalVenceEn = null;
+    }
+
+    /**
+     * Marca la contraseña actual como <strong>temporal</strong>: la dejó el sistema (decisión 270) y
+     * solo sirve para entrar a cambiarla, hasta {@code venceEn}. Después de esa fecha ya no sirve ni
+     * para eso: la persona recupera la cuenta con el código de recuperación.
+     */
+    public void marcarContrasenaTemporal(Instant venceEn, Instant ahora) {
+        exigir(venceEn, "La caducidad de la contraseña temporal es obligatoria");
+        exigir(ahora, "La fecha de la marca es obligatoria");
+        if (!venceEn.isAfter(ahora)) {
+            throw new HashInvalido("La contraseña temporal tiene que vencer en el futuro");
+        }
+        contrasenaTemporal = true;
+        contrasenaTemporalVenceEn = venceEn;
+        actualizadoEn = ahora;
+    }
+
+    /** {@code true} si la contraseña actual es la temporal, esté vigente o ya caducada. */
+    public boolean tieneContrasenaTemporal() {
+        return contrasenaTemporal;
+    }
+
+    /** La temporal sirve solo antes de su caducidad (el instante exacto de caducar ya no sirve). */
+    public boolean contrasenaTemporalVigente(Instant ahora) {
+        exigir(ahora, "La fecha de consulta es obligatoria");
+        return contrasenaTemporal && contrasenaTemporalVenceEn != null
+                && ahora.isBefore(contrasenaTemporalVenceEn);
+    }
+
+    /** {@code true} si la contraseña es temporal y ya caducó: no sirve para nada. */
+    public boolean contrasenaTemporalVencida(Instant ahora) {
+        return contrasenaTemporal && !contrasenaTemporalVigente(ahora);
+    }
+
+    public Optional<Instant> contrasenaTemporalVenceEn() {
+        return Optional.ofNullable(contrasenaTemporalVenceEn);
     }
 
     /**

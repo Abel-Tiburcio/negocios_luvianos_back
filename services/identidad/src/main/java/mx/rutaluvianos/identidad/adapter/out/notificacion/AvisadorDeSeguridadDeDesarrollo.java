@@ -25,4 +25,10 @@ public class AvisadorDeSeguridadDeDesarrollo implements AvisadorDeSeguridad {
         REGISTRO.info("aviso de bloqueo del segundo paso ({} s) a {} no ejecutado: sin proveedor configurado",
                 duracion.toSeconds(), Enmascarador.correo(destino == null ? null : destino.valor()));
     }
+
+    @Override
+    public void avisarCambioDeContrasena(Correo destino) {
+        REGISTRO.info("aviso de cambio de contraseña a {} no ejecutado: sin proveedor configurado",
+                Enmascarador.correo(destino == null ? null : destino.valor()));
+    }
 }

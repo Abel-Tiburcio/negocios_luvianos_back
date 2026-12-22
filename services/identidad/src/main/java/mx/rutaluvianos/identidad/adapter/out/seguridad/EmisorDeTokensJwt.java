@@ -74,6 +74,8 @@ public class EmisorDeTokensJwt implements EmisorDeTokens {
     /** Claim con el propósito del acceso intermedio: lo que distingue ese token de un acceso completo. */
     public static final String CLAIM_PROPOSITO = "prp";
     public static final String PROPOSITO_SEGUNDO_PASO = "segundo-paso";
+    /** Propósito del acceso intermedio que sale de la contraseña temporal (decisión 270, docs/85 T1 a T4). */
+    public static final String PROPOSITO_CAMBIO_DE_CONTRASENA = "cambio-contrasena";
     public static final String CLAIM_RECORDARME = "rec";
     public static final String CLAIM_DISPOSITIVO = "dsp";
 
@@ -154,6 +156,27 @@ public class EmisorDeTokensJwt implements EmisorDeTokens {
             claims.claim(CLAIM_DISPOSITIVO, dispositivo.trim());
         }
         return firmar(claims.build(), expira);
+    }
+
+    /**
+     * El acceso intermedio del cambio de contraseña: mismo molde que el del segundo paso (sin {@code sid},
+     * {@code est} ni {@code rol}; con {@code jti} para gastarlo) pero con otro {@code prp}, así que cada
+     * uno solo lo acepta su propia cadena de seguridad.
+     */
+    @Override
+    public TokenDeAcceso emitirIntermedioDeCambioDeContrasena(UsuarioId usuarioId, Instant emitidoEn) {
+        Objects.requireNonNull(usuarioId, "El usuario del token es obligatorio");
+        Objects.requireNonNull(emitidoEn, "El instante de emisión es obligatorio");
+        Instant expira = emitidoEn.plus(vigenciaIntermedio);
+        JwtClaimsSet claims = JwtClaimsSet.builder()
+                .issuer(emisor)
+                .subject(usuarioId.valor().toString())
+                .id(UUID.randomUUID().toString())
+                .claim(CLAIM_PROPOSITO, PROPOSITO_CAMBIO_DE_CONTRASENA)
+                .issuedAt(emitidoEn)
+                .expiresAt(expira)
+                .build();
+        return firmar(claims, expira);
     }
 
     private JwtClaimsSet.Builder clavesDeAcceso(SesionId sesionId, UsuarioId usuarioId,

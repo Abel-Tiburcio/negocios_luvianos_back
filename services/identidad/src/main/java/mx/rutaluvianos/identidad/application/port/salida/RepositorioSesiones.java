@@ -28,6 +28,12 @@ public interface RepositorioSesiones {
      */
     void revocarTodasDe(UsuarioId usuarioId, Instant ahora);
 
+    /**
+     * Cierra todas las sesiones vigentes de una persona <strong>menos una</strong>: la que acaba de
+     * cambiar su contraseña conserva la suya (docs/85 W4, decisión 269). Las demás personas no se tocan.
+     */
+    void revocarTodasMenos(UsuarioId usuarioId, SesionId conservar, Instant ahora);
+
     Optional<Sesion> buscarPorId(SesionId id);
 
     /**

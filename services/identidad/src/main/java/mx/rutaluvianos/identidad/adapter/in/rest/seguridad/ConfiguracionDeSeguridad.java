@@ -19,12 +19,14 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 /**
  * La cadena de Spring Security (docs/70 §4, decisión 192).
  *
- * <p>Hay <strong>tres cadenas</strong> y el orden importa:</p>
+ * <p>Hay <strong>cuatro cadenas</strong> y el orden importa:</p>
  *
  * <ol>
  *   <li><strong>El segundo paso</strong> ({@link #cadenaDelSegundoPaso}, orden 0):
  *       {@code /v1/sesiones/segundo-paso/**}. Solo acepta el <em>acceso intermedio</em> (docs/83 S3, S4):
  *       el token de un solo propósito que nace de la contraseña correcta de quien exige segundo paso.</li>
+ *   <li><strong>El cambio de la contraseña temporal</strong> ({@link #cadenaDelCambioDeContrasena}):
+ *       {@code /v1/sesiones/cambio-contrasena}, solo con el acceso intermedio de ese propósito.</li>
  *   <li><strong>Rutas públicas</strong> ({@link #cadenaDeRutasPublicas}): registro, códigos, las dos
  *       verificaciones, {@code POST /v1/sesiones}, {@code POST /v1/sesiones/refrescar} —que llega en
  *       7b-2— y {@code GET /actuador/salud}. Se resuelven <strong>sin mirar la cabecera</strong>.</li>
@@ -74,7 +76,9 @@ public class ConfiguracionDeSeguridad {
             "/v1/sesiones",
             "/v1/sesiones/refrescar",
             // Aceptar una invitación sin cuenta: el enlace (en el cuerpo) es la credencial.
-            "/v1/invitaciones/aceptar"};
+            "/v1/invitaciones/aceptar",
+            // Restablecer la contraseña olvidada: el código que llegó al correo es la credencial.
+            "/v1/contrasena/restablecimiento"};
 
     /** El JWKS (decisión 241): la clave pública con la que otros servicios validan el acceso. */
     private static final String[] PUBLICAS_GET = {"/actuador/salud", "/.well-known/jwks.json"};
@@ -122,13 +126,42 @@ public class ConfiguracionDeSeguridad {
     }
 
     /**
-     * Cadena 1: lo público se resuelve sin token, aunque llegue un Bearer viejo o roto.
+     * Cadena 1: la ruta del cambio de contraseña temporal (decisión 270, docs/85 T2 a T4). Autentica
+     * <strong>solo</strong> con el acceso intermedio de propósito {@code cambio-contrasena}: ni un acceso
+     * completo ni el intermedio del segundo paso sirven aquí, y este intermedio no sirve en ninguna otra
+     * ruta (el decodificador principal lo rechaza por llevar {@code prp}).
+     */
+    @Bean
+    @Order(1)
+    SecurityFilterChain cadenaDelCambioDeContrasena(HttpSecurity http,
+            @Qualifier("corsConfigurationSource") CorsConfigurationSource cors,
+            @Qualifier("decodificadorDeCambioDeContrasena") JwtDecoder decodificadorDeCambio,
+            ObjectMapper json) throws Exception {
+        PuntoDeEntradaNoAutenticado noAutenticado = new PuntoDeEntradaNoAutenticado(json);
+        ManejadorDeAccesoDenegado sinPermiso = new ManejadorDeAccesoDenegado(json);
+        return http
+                .securityMatcher("/v1/sesiones/cambio-contrasena")
+                .cors(c -> c.configurationSource(cors))
+                .csrf(AbstractHttpConfigurer::disable)
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
+                .oauth2ResourceServer(recurso -> recurso
+                        .authenticationEntryPoint(noAutenticado)
+                        .jwt(jwt -> jwt.decoder(decodificadorDeCambio)))
+                .exceptionHandling(excepciones -> excepciones
+                        .authenticationEntryPoint(noAutenticado)
+                        .accessDeniedHandler(sinPermiso))
+                .build();
+    }
+
+    /**
+     * Cadena 2: lo público se resuelve sin token, aunque llegue un Bearer viejo o roto.
      *
      * <p>Sin resource server a propósito: aquí no se valida credencial ninguna, así que un token
      * vencido no puede impedir volver a entrar.</p>
      */
     @Bean
-    @Order(1)
+    @Order(2)
     SecurityFilterChain cadenaDeRutasPublicas(HttpSecurity http,
             @Qualifier("corsConfigurationSource") CorsConfigurationSource cors)
             throws Exception {
@@ -145,14 +178,14 @@ public class ConfiguracionDeSeguridad {
     }
 
     /**
-     * Cadena 2: todo lo demás exige un JWT válido y lo valida el resource server.
+     * Cadena 3: todo lo demás exige un JWT válido y lo valida el resource server.
      *
      * <p>Al 401 y al 403 se les da el mismo tratamiento: cuerpo RFC 7807 con la traza de la petición.
      * El punto de entrada se declara dos veces porque el filtro del Bearer tiene el suyo propio
      * ({@code oauth2ResourceServer}) y el resto de denegaciones pasan por {@code exceptionHandling}.</p>
      */
     @Bean
-    @Order(2)
+    @Order(3)
     SecurityFilterChain cadenaDeLaApi(HttpSecurity http,
             @Qualifier("corsConfigurationSource") CorsConfigurationSource cors,
             ObjectMapper json, JwtAuthenticationConverter conversorDeRoles) throws Exception {

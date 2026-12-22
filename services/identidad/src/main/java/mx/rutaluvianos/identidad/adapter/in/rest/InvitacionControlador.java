@@ -59,8 +59,11 @@ public class InvitacionControlador {
     private final InvitarPersona invitar;
     private final AnularInvitacion anular;
     private final AceptarInvitacion aceptar;
+    private final ResolvedorDeIp resolvedorDeIp;
 
-    public InvitacionControlador(InvitarPersona invitar, AnularInvitacion anular, AceptarInvitacion aceptar) {
+    public InvitacionControlador(InvitarPersona invitar, AnularInvitacion anular, AceptarInvitacion aceptar,
+            ResolvedorDeIp resolvedorDeIp) {
+        this.resolvedorDeIp = resolvedorDeIp;
         this.invitar = invitar;
         this.anular = anular;
         this.aceptar = aceptar;
@@ -89,7 +92,7 @@ public class InvitacionControlador {
     public void anular(@AuthenticationPrincipal Jwt token, @PathVariable UUID id,
             HttpServletRequest peticion) {
         anular.ejecutar(new SolicitudDeAnulacionDeInvitacion(usuarioDe(token), new InvitacionId(id),
-                AutorizacionDeSegundoPaso.pasoElSegundoPaso(token), peticion.getRemoteAddr(),
+                AutorizacionDeSegundoPaso.pasoElSegundoPaso(token), resolvedorDeIp.ipDe(peticion),
                 peticion.getHeader(HttpHeaders.USER_AGENT)));
     }
 
@@ -100,7 +103,7 @@ public class InvitacionControlador {
             @Valid @RequestBody SolicitudDeAltaPorInvitacionRest solicitud, HttpServletRequest peticion) {
         return InvitacionAceptadaRespuesta.de(aceptar.crearCuentaYAceptar(new SolicitudDeAltaPorInvitacion(
                 solicitud.token(), solicitud.nombre(), solicitud.apellidos(), solicitud.telefono(),
-                solicitud.contrasena(), peticion.getRemoteAddr(),
+                solicitud.contrasena(), resolvedorDeIp.ipDe(peticion),
                 peticion.getHeader(HttpHeaders.USER_AGENT))));
     }
 
@@ -111,14 +114,14 @@ public class InvitacionControlador {
             @Valid @RequestBody SolicitudDeAceptacionRest solicitud, HttpServletRequest peticion) {
         return InvitacionAceptadaRespuesta.de(aceptar.aceptarConSesion(new SolicitudDeAceptacionConSesion(
                 usuarioDe(token), solicitud.token(), AutorizacionDeSegundoPaso.pasoElSegundoPaso(token),
-                peticion.getRemoteAddr(), peticion.getHeader(HttpHeaders.USER_AGENT))));
+                resolvedorDeIp.ipDe(peticion), peticion.getHeader(HttpHeaders.USER_AGENT))));
     }
 
     private InvitacionRespuesta invitarA(Jwt token, UUID negocioId, SolicitudDeInvitacionRest solicitud,
             HttpServletRequest peticion) {
         return InvitacionRespuesta.de(invitar.ejecutar(new SolicitudDeInvitacion(
                 usuarioDe(token), solicitud.correo(), solicitud.rol(), negocioId,
-                AutorizacionDeSegundoPaso.pasoElSegundoPaso(token), peticion.getRemoteAddr(),
+                AutorizacionDeSegundoPaso.pasoElSegundoPaso(token), resolvedorDeIp.ipDe(peticion),
                 peticion.getHeader(HttpHeaders.USER_AGENT))));
     }
 

@@ -74,7 +74,9 @@ public class MapeadorUsuario {
                 micros(fila.getSuspensionEn()),
                 fila.getSuspensionMotivo(),
                 micros(fila.getBajaEn()),
-                fila.getBajaMotivo()));
+                fila.getBajaMotivo(),
+                fila.isContrasenaTemporal(),
+                micros(fila.getContrasenaTemporalVenceEn())));
     }
 
     /** Objeto de dominio -> fila nueva; no toca el agregado. */
@@ -109,6 +111,8 @@ public class MapeadorUsuario {
         fila.setSuspensionMotivo(usuario.suspensionMotivo().orElse(null));
         fila.setBajaEn(micros(usuario.bajaEn().orElse(null)));
         fila.setBajaMotivo(usuario.bajaMotivo().orElse(null));
+        fila.setContrasenaTemporal(usuario.tieneContrasenaTemporal());
+        fila.setContrasenaTemporalVenceEn(micros(usuario.contrasenaTemporalVenceEn().orElse(null)));
         return fila;
     }
 

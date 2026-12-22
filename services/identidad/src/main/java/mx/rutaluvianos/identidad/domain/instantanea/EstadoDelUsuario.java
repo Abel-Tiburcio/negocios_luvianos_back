@@ -34,6 +34,8 @@ import java.time.LocalDate;
  * @param bloqueadoEn / bloqueoMotivo    solo para una cuenta BLOQUEADA
  * @param suspensionEn / suspensionMotivo solo para una cuenta SUSPENDIDA (decision 138)
  * @param bajaEn / bajaMotivo            obligatorios para una cuenta BAJA
+ * @param contrasenaTemporal             {@code true} si la contraseña la dejó el sistema y solo sirve para cambiarse
+ * @param contrasenaTemporalVenceEn      caducidad de la temporal; {@code null} si no es temporal
  */
 public record EstadoDelUsuario(
         UsuarioId id,
@@ -60,5 +62,26 @@ public record EstadoDelUsuario(
         Instant suspensionEn,
         String suspensionMotivo,
         Instant bajaEn,
-        String bajaMotivo) {
+        String bajaMotivo,
+        boolean contrasenaTemporal,
+        Instant contrasenaTemporalVenceEn) {
+
+    /**
+     * Forma corta de siempre (25 datos): una cuenta cuya contraseña no es temporal. Existe para que
+     * quien reconstruye un usuario sin esa marca no tenga que escribirla.
+     */
+    public EstadoDelUsuario(UsuarioId id, NombrePersona nombre, Correo correo, Telefono telefono,
+            String contrasenaHash, Instant correoVerificadoEn, Instant telefonoVerificadoEn,
+            EstadoUsuario estado, NivelConfianza nivelConfianza, int pedidosEntregados,
+            Dinero montoCompradoTotal, BigDecimal calificacionInterna, LocalDate fechaNacimiento,
+            boolean aceptaMarketing, Instant creadoEn, Instant actualizadoEn,
+            Instant contrasenaActualizadaEn, Correo correoPendiente,
+            Instant correoPendienteVerificacionEn, Instant bloqueadoEn, String bloqueoMotivo,
+            Instant suspensionEn, String suspensionMotivo, Instant bajaEn, String bajaMotivo) {
+        this(id, nombre, correo, telefono, contrasenaHash, correoVerificadoEn, telefonoVerificadoEn,
+                estado, nivelConfianza, pedidosEntregados, montoCompradoTotal, calificacionInterna,
+                fechaNacimiento, aceptaMarketing, creadoEn, actualizadoEn, contrasenaActualizadaEn,
+                correoPendiente, correoPendienteVerificacionEn, bloqueadoEn, bloqueoMotivo, suspensionEn,
+                suspensionMotivo, bajaEn, bajaMotivo, false, null);
+    }
 }

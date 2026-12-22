@@ -15,4 +15,11 @@ public interface AvisadorDeSeguridad {
 
     /** Avisa que el segundo paso se bloqueó por códigos incorrectos durante {@code duracion}. */
     void avisarBloqueoDelSegundoPaso(Correo destino, Duration duracion);
+
+    /**
+     * Avisa que la contraseña de la cuenta cambió (restablecer, cambiar con sesión o cambio forzoso;
+     * docs/85 C8, W7). Si quien lee no fue quien la cambió, sabe que debe recuperar la cuenta. Nunca
+     * lleva la contraseña.
+     */
+    void avisarCambioDeContrasena(Correo destino);
 }

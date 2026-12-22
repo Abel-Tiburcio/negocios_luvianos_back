@@ -59,6 +59,11 @@ final class ContextoDeInvitaciones {
     final PublicadorEventosFalso publicador = new PublicadorEventosFalso();
     final SesionesVivasEnMemoria sesionesVivas = new SesionesVivasEnMemoria();
     final SesionesRevocadasFalsas revocadas = new SesionesRevocadasFalsas(reloj);
+    /** Tope por defecto de docs/85 (20 por hora); las pruebas del límite lo cambian con otro limitador. */
+    static final mx.rutaluvianos.identidad.application.dto.TopeDeTasa TOPE_POR_INVITADOR =
+            new mx.rutaluvianos.identidad.application.dto.TopeDeTasa(20, Duration.ofHours(1));
+    final mx.rutaluvianos.identidad.adapter.out.limitedetasa.LimitadorDeTasaEnMemoria limitador =
+            new mx.rutaluvianos.identidad.adapter.out.limitedetasa.LimitadorDeTasaEnMemoria(reloj, 1000);
     final LibretaEnMemoria libreta = new LibretaEnMemoria();
     final OperacionAuditada auditada =
             new OperacionAuditadaTransaccional(libreta.transaccion(), libreta.registro());
@@ -71,7 +76,7 @@ final class ContextoDeInvitaciones {
 
     ServicioInvitarPersona invitarConVigencia(Duration vigencia) {
         return new ServicioInvitarPersona(invitaciones, roles, usuarios, generadorDeToken, enviador,
-                auditada, reloj, vigencia);
+                auditada, reloj, vigencia, limitador, TOPE_POR_INVITADOR);
     }
 
     ServicioAnularInvitacion anular() {

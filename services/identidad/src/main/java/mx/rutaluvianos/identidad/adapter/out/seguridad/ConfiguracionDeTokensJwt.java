@@ -142,6 +142,28 @@ public class ConfiguracionDeTokensJwt {
         return decodificador;
     }
 
+    /**
+     * El decodificador del <strong>acceso intermedio del cambio de contraseña</strong> (decisión 270, docs/85
+     * T3 y T4): igual de estricto que el del segundo paso pero exige {@code prp=cambio-contrasena}. El del
+     * segundo paso no sirve aquí, este no sirve en el segundo paso ni en el decodificador principal, y su
+     * {@code jti} se gasta al cambiar la contraseña (un solo uso).
+     */
+    @Bean
+    JwtDecoder decodificadorDeCambioDeContrasena(SesionesRevocadas revocadas) {
+        NimbusJwtDecoder decodificador = decodificadorRs256(claveCompleta);
+        OAuth2Error error = new OAuth2Error("invalid_token", "El acceso intermedio no es válido", null);
+        OAuth2TokenValidator<Jwt> propositoCorrecto = token ->
+                EmisorDeTokensJwt.PROPOSITO_CAMBIO_DE_CONTRASENA.equals(
+                        token.getClaimAsString(EmisorDeTokensJwt.CLAIM_PROPOSITO))
+                        && token.getClaimAsString("sid") == null
+                        ? OAuth2TokenValidatorResult.success()
+                        : OAuth2TokenValidatorResult.failure(error);
+        decodificador.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
+                new JwtTimestampValidator(), new JwtIssuerValidator(emisor), propositoCorrecto,
+                noEstaGastado(revocadas)));
+        return decodificador;
+    }
+
     /** El acceso intermedio es de un solo uso: su {@code jti} se gasta al completar el segundo paso. */
     private static OAuth2TokenValidator<Jwt> noEstaGastado(SesionesRevocadas revocadas) {
         OAuth2Error error = new OAuth2Error("invalid_token", "El acceso intermedio ya no es válido", null);

@@ -1,6 +1,6 @@
 # 85 — Qué se espera de cada prueba: contraseña (recuperar y cambiar) y límite de tasa en `identidad`
 
-**Estado:** 🟡 Escrito el 22-12-2026 a partir de lo que pediste ("no hay endpoint para cambio de contraseña" y "el límite de tasa hay que corregirlo", `docs/83` §9) · **Base:** `dev` en `6db0fe8` · **Reglas:** `AGENTS.md` 11.1 (primero lo esperado, después las pruebas).
+**Estado:** ✅ Construido y revisado el 22-12-2026 (API 1.9.0, V9, 1015 pruebas). Las decisiones 267 a 274 siguen «por confirmar». Escrito el 22-12-2026 a partir de lo que pediste ("no hay endpoint para cambio de contraseña" y "el límite de tasa hay que corregirlo", `docs/83` §9) · **Base:** `dev` en `6db0fe8` · **Reglas:** `AGENTS.md` 11.1 (primero lo esperado, después las pruebas).
 
 > **Para qué sirve.** Es la lista de lo que debe pasar en cada caso, escrita **antes** de programar, igual que `docs/83`. Las pruebas salen de aquí y no del código.
 > Las decisiones **267 a 274** (en `docs/14`) son **mi propuesta**: las tomé con la opción más segura y las marqué «por confirmar». Si alguna no te gusta, se cambia aquí.

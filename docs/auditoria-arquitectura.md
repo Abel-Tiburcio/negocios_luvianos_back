@@ -195,3 +195,19 @@ la huella SHA-256, vigencia de 48 h, un solo uso atómico, respuesta idéntica e
 **Límites conocidos:** sin límite de tasa en el servicio (hay que ponerlo antes de conectar el correo real); sin proveedor de correo; la prueba de tiempo constante solo detecta diferencias gruesas.
 Detalle y decisiones por confirmar: `docs/83` §9.
 
+## Entrega P (22-12-2026): contraseña (restablecer y cambiar), contraseña temporal y límite de tasa (`docs/85`, decisiones 267 a 274)
+
+**Quien audita:** el coordinador · **Revisión independiente:** dos rondas (48 mutaciones propias; 10 sobrevivieron y de ellas salieron las pruebas nuevas).
+
+| # | Regla | Comando | Salida real (resumen) | ✅/❌ | Si ❌: qué falta |
+|---|---|---|---|---|---|
+| 3-4 | Cero frameworks ni imports del borde en el núcleo | `grep -rnE "org.springframework\|jakarta.persistence\|java.sql\|java.net.http" domain application` | 0 coincidencias | ✅ | — |
+| 8 | Java 21 | `./scripts/check-java21.sh` | «Java 21 respetado ✅ (avisos: 0)» | ✅ | — |
+| 9 | Arquitectura | `./scripts/check-arquitectura.sh --estricto` | «arquitectura respetada ✅ (modo estricto)» | ✅ | — |
+| 10 | Pruebas | `mvn -B clean test` en `services/identidad` | **`Tests run: 1015, Failures: 0, Errors: 0, Skipped: 1`** (shellcheck no instalado) | ✅ | — |
+| 11 | Ningún secreto en el repositorio | `git grep "BEGIN .*PRIVATE KEY"` | solo las cadenas con las que el código reconoce el formato | ✅ | — |
+| 12 | Sin `.orig` ni `.rej` | `find . -name '*.orig' -o -name '*.rej'` | 0 | ✅ | — |
+
+**Qué trae:** restablecer con el código `RECUPERAR`, cambiar con sesión, contraseña temporal de un solo uso (7 días) con cambio forzoso, límite de 30 por minuto por IP, 20 invitaciones por hora y 10 restablecimientos por hora por correo, IP real detrás de Cloudflare (`IDENTIDAD_PROXY_CONFIABLE`). V9, API 1.9.0.
+
+**Límites conocidos:** contadores en memoria (con más de una instancia hace falta Redis, `docs/71` §5); el resto, en `docs/83` §9.

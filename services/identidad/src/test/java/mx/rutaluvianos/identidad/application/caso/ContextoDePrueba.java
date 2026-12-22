@@ -73,6 +73,8 @@ final class ContextoDePrueba {
     final RelojFijo reloj = new RelojFijo(INICIO);
     final SesionesRevocadasFalsas revocadas = new SesionesRevocadasFalsas(reloj);
     final TransaccionDirecta transaccion = new TransaccionDirecta();
+    final mx.rutaluvianos.identidad.application.dobles.LibretaEnMemoria libreta =
+            new mx.rutaluvianos.identidad.application.dobles.LibretaEnMemoria();
 
     RegistrarUsuario registrarUsuario() {
         return registrarCon(publicador);
@@ -125,7 +127,9 @@ final class ContextoDePrueba {
     IniciarSesion iniciarSesion() {
         return new IniciarSesion(usuarios, sesiones, intentos, roles, servicioHash,
                 generadorRefresco, emisorDeTokens, vigencias, reloj, transaccion,
-                new mx.rutaluvianos.identidad.application.dobles.SinSegundoPaso());
+                new mx.rutaluvianos.identidad.application.dobles.SinSegundoPaso(),
+                new mx.rutaluvianos.identidad.application.soporte.OperacionAuditadaTransaccional(
+                        libreta.transaccion(), libreta.registro()));
     }
 
     CerrarSesion cerrarSesion() {

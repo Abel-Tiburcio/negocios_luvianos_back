@@ -17,7 +17,10 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 
 import mx.rutaluvianos.identidad.domain.error.AmbitoInvalido;
 import mx.rutaluvianos.identidad.domain.error.CalificacionInvalida;
+import mx.rutaluvianos.identidad.domain.error.CambioDeContrasenaRequerido;
 import mx.rutaluvianos.identidad.domain.error.CodigoAgotado;
+import mx.rutaluvianos.identidad.domain.error.ContrasenaActualIncorrecta;
+import mx.rutaluvianos.identidad.domain.error.DemasiadasPeticiones;
 import mx.rutaluvianos.identidad.domain.error.CodigoInvalido;
 import mx.rutaluvianos.identidad.domain.error.CodigoVencido;
 import mx.rutaluvianos.identidad.domain.error.CodigoYaUsado;
@@ -119,6 +122,9 @@ public class ManejadorDeErrores extends ResponseEntityExceptionHandler {
             Map.entry("CUENTA_BLOQUEADA", "La cuenta no puede entrar"),
             Map.entry("DEMASIADOS_INTENTOS", "Demasiados intentos"),
             Map.entry("DEMASIADOS_ENVIOS", "Demasiadas solicitudes de código"),
+            Map.entry("DEMASIADAS_PETICIONES", "Demasiadas peticiones"),
+            Map.entry("CONTRASENA_ACTUAL_INCORRECTA", "La contraseña actual no es correcta"),
+            Map.entry("CAMBIO_DE_CONTRASENA_REQUERIDO", "Tienes que cambiar tu contraseña"),
             Map.entry("RUTA_NO_ENCONTRADA", "La dirección no existe"),
             Map.entry("METODO_NO_PERMITIDO", "Ese método no se permite"),
             Map.entry("FORMATO_NO_ACEPTABLE", "No podemos responder en ese formato"),
@@ -147,6 +153,14 @@ public class ManejadorDeErrores extends ResponseEntityExceptionHandler {
         String traza = FiltroDeTraza.trazaActual();
         REGISTRO.warn("traza={} codigo={} status={} detalle={}",
                 traza, traduccion.codigo(), traduccion.estado().value(), traduccion.detalle());
+        if (error instanceof DemasiadasPeticiones tope) {
+            // El límite de tasa avisa la espera SOLO en la cabecera Retry-After: el cuerpo es genérico
+            // (sin IP, sin tope, sin segundos) igual que el 429 del filtro (docs/85 R10).
+            return ResponseEntity.status(traduccion.estado())
+                    .header(HttpHeaders.RETRY_AFTER, Long.toString(tope.espera().toSeconds()))
+                    .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                    .body(cuerpo(traduccion, traza));
+        }
         return problema(traduccion, traza);
     }
 
@@ -288,6 +302,18 @@ public class ManejadorDeErrores extends ResponseEntityExceptionHandler {
         }
         if (error instanceof ConcurrenciaEnConflicto) {
             return new Traduccion(HttpStatus.CONFLICT, "DATOS_DESACTUALIZADOS", detalle);
+        }
+        if (error instanceof DemasiadasPeticiones) {
+            return new Traduccion(HttpStatus.TOO_MANY_REQUESTS, "DEMASIADAS_PETICIONES",
+                    DemasiadasPeticiones.MENSAJE);
+        }
+        if (error instanceof ContrasenaActualIncorrecta) {
+            return new Traduccion(HttpStatus.FORBIDDEN, "CONTRASENA_ACTUAL_INCORRECTA",
+                    ContrasenaActualIncorrecta.MENSAJE);
+        }
+        if (error instanceof CambioDeContrasenaRequerido) {
+            return new Traduccion(HttpStatus.FORBIDDEN, "CAMBIO_DE_CONTRASENA_REQUERIDO",
+                    CambioDeContrasenaRequerido.MENSAJE);
         }
         if (error instanceof DemasiadosIntentos bloqueo) {
             return new Traduccion(HttpStatus.TOO_MANY_REQUESTS, "DEMASIADOS_INTENTOS", detalle,

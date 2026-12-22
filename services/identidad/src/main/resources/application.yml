@@ -99,6 +99,34 @@ rutaluvianos:
     # El enlace dura 48 horas y se usa una sola vez (decisión 257). Es configuración, no una constante.
     vigencia: ${IDENTIDAD_INVITACION_VIGENCIA:PT48H}
 
+  # Contraseña temporal (cambio P, decisión 270, docs/85 §4): la que deja `crear-admin` solo sirve para cambiarse.
+  contrasena-temporal:
+    # Cuánto sirve antes de caducar: 7 días. Caducada, la cuenta se recupera con el código de recuperación.
+    vigencia: ${IDENTIDAD_CONTRASENA_TEMPORAL_VIGENCIA:P7D}
+
+  # Límite de tasa (cambio P, decisiones 271 a 274, docs/85 §5). TODOS los topes y ventanas son configuración;
+  # ninguno está fijo en el código. Un 429 lleva Retry-After y no se audita.
+  limite-de-tasa:
+    # Por IP, en las rutas públicas (registro, códigos, entrar, refrescar, verificaciones, restablecer, aceptar
+    # invitación): 30 peticiones por minuto, todas juntas.
+    por-ip:
+      maximo: ${IDENTIDAD_LIMITE_IP_MAXIMO:30}
+      ventana: ${IDENTIDAD_LIMITE_IP_VENTANA:PT1M}
+    # Por persona que invita (dueño o admin): 20 invitaciones por hora.
+    invitaciones:
+      maximo: ${IDENTIDAD_LIMITE_INVITACIONES_MAXIMO:20}
+      ventana: ${IDENTIDAD_LIMITE_INVITACIONES_VENTANA:PT1H}
+    # Por correo, exista o no la cuenta: 10 restablecimientos de contraseña por hora.
+    restablecimientos:
+      maximo: ${IDENTIDAD_LIMITE_RESTABLECIMIENTOS_MAXIMO:10}
+      ventana: ${IDENTIDAD_LIMITE_RESTABLECIMIENTOS_VENTANA:PT1H}
+    # Cuántas llaves (IP o correos) recuerda el contador como máximo; pasado esto se olvidan las menos usadas
+    # (la memoria no crece con millones de IP falsas).
+    max-llaves: ${IDENTIDAD_LIMITE_MAX_LLAVES:100000}
+    # SOLO si el servicio está detrás del túnel de Cloudflare y es su única entrada: entonces se cuenta la IP
+    # de CF-Connecting-IP. Con tráfico directo debe quedar en false (X-Forwarded-For nunca se lee).
+    proxy-confiable: ${IDENTIDAD_PROXY_CONFIABLE:false}
+
 # Auditoría (decisiones 253 y 254): una sola tabla `identidad.auditoria`, sin UPDATE ni
 # DELETE. POLÍTICA DE RETENCIÓN: 2 años. No hay borrado automático ni propiedad que lo
 # controle; depurar lo vencido será una migración o procedimiento aprobado aparte.

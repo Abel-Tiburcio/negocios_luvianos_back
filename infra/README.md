@@ -92,6 +92,7 @@ niegue antes de arrancar: un valor de ejemplo es un secreto sin definir.
 | `El comando no pudo arrancar el servicio` (código 4) | La base no contesta o la configuración está rota. No se creó nada |
 | Código 3 | Fallo técnico (por ejemplo la auditoría): se canceló todo, no se creó nada; se puede repetir |
 
-**Pendiente (A7):** `docs/52` §2 pide forzar el cambio de la contraseña temporal en el primer inicio de sesión. Todavía no existe el
-flujo de cambiar/recuperar contraseña; hasta entonces la temporal queda vigente (el segundo paso sí es obligatorio desde el primer
-acceso: el primer login del admin devuelve el desafío `CONFIGURAR`).
+**Contraseña temporal (A7, cerrado en API 1.9.0):** la que muestra el comando es **temporal**: el primer inicio de sesión no da acceso
+ni desafío del segundo paso, sino un acceso intermedio que solo sirve para cambiarla (`POST /v1/sesiones/cambio-contrasena`). Caduca
+a los **7 días** (`IDENTIDAD_CONTRASENA_TEMPORAL_VIGENCIA`); si caduca sin cambiarla, la cuenta se recupera con el código de
+recuperación (`POST /v1/contrasena/restablecimiento`). Ya cambiada, el primer login devuelve el desafío `CONFIGURAR` del segundo paso.

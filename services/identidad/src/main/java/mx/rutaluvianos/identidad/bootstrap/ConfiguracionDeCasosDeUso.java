@@ -1,5 +1,6 @@
 package mx.rutaluvianos.identidad.bootstrap;
 
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -14,7 +15,17 @@ import mx.rutaluvianos.identidad.application.caso.DarDeBajaUsuario;
 import mx.rutaluvianos.identidad.application.caso.IniciarSesion;
 import mx.rutaluvianos.identidad.application.caso.RegistrarUsuario;
 import mx.rutaluvianos.identidad.application.caso.RevocarRol;
+import mx.rutaluvianos.identidad.application.caso.ServicioCambiarContrasena;
+import mx.rutaluvianos.identidad.application.caso.ServicioCompletarCambioDeContrasena;
 import mx.rutaluvianos.identidad.application.caso.ServicioCrearPrimerAdmin;
+import mx.rutaluvianos.identidad.application.caso.ServicioRestablecerContrasena;
+import mx.rutaluvianos.identidad.application.dto.TopeDeTasa;
+import mx.rutaluvianos.identidad.application.port.entrada.CambiarContrasena;
+import mx.rutaluvianos.identidad.application.port.entrada.CompletarCambioDeContrasena;
+import mx.rutaluvianos.identidad.application.port.entrada.RestablecerContrasena;
+import mx.rutaluvianos.identidad.application.port.salida.LimitadorDeTasa;
+import mx.rutaluvianos.identidad.application.soporte.CierreDeSesiones;
+import mx.rutaluvianos.identidad.application.soporte.CierreDeSesionesBasico;
 import mx.rutaluvianos.identidad.application.caso.ServicioAceptarInvitacion;
 import mx.rutaluvianos.identidad.application.caso.ServicioAnularInvitacion;
 import mx.rutaluvianos.identidad.application.caso.ServicioInvitarPersona;
@@ -147,12 +158,13 @@ public class ConfiguracionDeCasosDeUso {
             Reloj reloj,
             Transaccion transaccion,
             PrepararDesafioDeSegundoPaso desafios,
+            OperacionAuditada auditada,
             @Value("${rutaluvianos.jwt.refresco-ttl}") Duration vigenciaRefresco,
             @Value("${rutaluvianos.jwt.refresco-recordarme-ttl}") Duration vigenciaRecordarme) {
         return new IniciarSesion(usuarios, sesiones, intentos, roles, servicioHash,
                 generadorDeRefresco,
                 emisorDeTokens, new VigenciasDelRefresco(vigenciaRefresco, vigenciaRecordarme),
-                reloj, transaccion, desafios);
+                reloj, transaccion, desafios, auditada);
     }
 
     // ------------------------------------------------------------------
@@ -283,9 +295,11 @@ public class ConfiguracionDeCasosDeUso {
     InvitarPersona invitarPersona(RepositorioInvitaciones invitaciones, RepositorioRoles roles,
             RepositorioUsuarios usuarios, GeneradorDeTokenDeInvitacion generadorDeToken,
             EnviadorDeInvitaciones enviador, OperacionAuditada auditada, Reloj reloj,
+            LimitadorDeTasa limitador,
+            @Qualifier("topeDeInvitaciones") TopeDeTasa topeDeInvitaciones,
             @Value("${rutaluvianos.invitaciones.vigencia}") Duration vigencia) {
         return new ServicioInvitarPersona(invitaciones, roles, usuarios, generadorDeToken, enviador,
-                auditada, reloj, vigencia);
+                auditada, reloj, vigencia, limitador, topeDeInvitaciones);
     }
 
     /** Cambio I: anular una invitación pendiente (docs/83 I14). */
@@ -368,8 +382,50 @@ public class ConfiguracionDeCasosDeUso {
     CrearPrimerAdmin crearPrimerAdmin(RepositorioUsuarios usuarios, RepositorioRoles roles,
             ControlDelPrimerAdmin control, ServicioHash servicioHash,
             GeneradorDeContrasenaTemporal generadorDeContrasena, GeneradorId generadorId, Reloj reloj,
-            OperacionAuditada auditada) {
+            OperacionAuditada auditada,
+            @Value("${rutaluvianos.contrasena-temporal.vigencia}") Duration vigenciaDeLaTemporal) {
         return new ServicioCrearPrimerAdmin(usuarios, roles, control, servicioHash, generadorDeContrasena,
-                generadorId, reloj, auditada);
+                generadorId, reloj, auditada, vigenciaDeLaTemporal);
+    }
+
+    // ------------------------------------------------------------------
+    // Cambio P: contraseña (restablecer, cambiar, temporal) y límite de tasa. Los topes salen de
+    // ConfiguracionDeLimiteDeTasa; ninguno está escrito aquí.
+    // ------------------------------------------------------------------
+
+    /** Cierra sesiones al cambiar la contraseña: refresco en la base y acceso en la lista negra (decisión 204). */
+    @Bean
+    CierreDeSesiones cierreDeSesiones(RepositorioSesiones sesiones, SesionesVivas sesionesVivas,
+            SesionesRevocadas revocadas,
+            @Value("${rutaluvianos.jwt.acceso-ttl}") Duration vigenciaDelAcceso) {
+        return new CierreDeSesionesBasico(sesiones, sesionesVivas, revocadas, vigenciaDelAcceso);
+    }
+
+    /** Restablecer la contraseña olvidada con el código RECUPERAR (docs/85 §2). */
+    @Bean
+    RestablecerContrasena restablecerContrasena(RepositorioUsuarios usuarios, RepositorioCodigos codigos,
+            RepositorioIntentosLogin intentos, ServicioHash servicioHash, CierreDeSesiones cierre,
+            AvisadorDeSeguridad avisador, OperacionAuditada auditada, LimitadorDeTasa limitador,
+            @Qualifier("topeDeRestablecimientos") TopeDeTasa topeDeRestablecimientos, Reloj reloj) {
+        return new ServicioRestablecerContrasena(usuarios, codigos, intentos, servicioHash, cierre, avisador,
+                auditada, limitador, topeDeRestablecimientos, reloj);
+    }
+
+    /** Cambiar la contraseña con la sesión abierta (docs/85 §3). */
+    @Bean
+    CambiarContrasena cambiarContrasena(RepositorioUsuarios usuarios, RepositorioRoles roles,
+            RepositorioIntentosLogin intentos, ServicioHash servicioHash, CierreDeSesiones cierre,
+            AvisadorDeSeguridad avisador, OperacionAuditada auditada, Reloj reloj) {
+        return new ServicioCambiarContrasena(usuarios, roles, intentos, servicioHash, cierre, avisador,
+                auditada, reloj);
+    }
+
+    /** Cambiar la contraseña temporal con el acceso intermedio (docs/85 §4). */
+    @Bean
+    CompletarCambioDeContrasena completarCambioDeContrasena(RepositorioUsuarios usuarios,
+            ServicioHash servicioHash, CierreDeSesiones cierre, SesionesRevocadas intermediosGastados,
+            AvisadorDeSeguridad avisador, OperacionAuditada auditada, Reloj reloj) {
+        return new ServicioCompletarCambioDeContrasena(usuarios, servicioHash, cierre, intermediosGastados,
+                avisador, auditada, reloj);
     }
 }

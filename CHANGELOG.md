@@ -8,6 +8,30 @@ Formato: `[API MAYOR.MENOR.PARCHE]`. Reglas en `docs/63-versionado-de-la-api.md`
 
 > **Siempre en orden: la versión más nueva arriba, y cada versión aparece una sola vez.**
 
+## [API 1.9.0] — 2026-12-22
+
+### Añadido (cambio P: contraseña —recuperar, cambiar y temporal— y límite de tasa; docs/85, decisiones 267 a 274, docs/83 A7)
+- `POST /v1/contrasena/restablecimiento` (204, **pública**): `{ correo, codigo, nuevaContrasena }` con el código `RECUPERAR` que llegó al correo. De un solo uso.
+  Código vencido, equivocado, de otra cuenta, cuenta inexistente, `BAJA` o `BLOQUEADA`: **el mismo 400 `CODIGO_INVALIDO`**, mismo cuerpo y mismo trabajo (hash ficticio).
+  Cinco códigos malos bloquean 15 min (`LimiteDeIntentos`). Contraseña débil: 400 `CONTRASENA_DEBIL` sin gastar el código. Cierra **todas** las sesiones, avisa por correo y
+  audita `RESTABLECER_CONTRASENA`. Las cuentas de plataforma siguen necesitando el segundo paso al volver a entrar. Tope: 10 por hora por correo, exista o no la cuenta.
+- `PUT /v1/usuarios/yo/contrasena` (204, con sesión): `{ actual, nueva }`. La persona sale del token (nada en el cuerpo ni la ruta cambia a otra). Contraseña actual mala: 403
+  `CONTRASENA_ACTUAL_INCORRECTA` (mismo mensaje siempre; cuenta para el bloqueo). Nueva igual a la actual: 400 `CONTRASENA_DEBIL`. Cierra las **otras** sesiones y deja la actual.
+  Cuenta de plataforma sin segundo paso en el token: 403 `SEGUNDO_PASO_REQUERIDO`. Audita `CAMBIAR_CONTRASENA` y avisa por correo.
+- `POST /v1/sesiones/cambio-contrasena` (204): `{ nueva }`, **solo** con el acceso intermedio de propósito `cambio-contrasena` (10 min, un solo uso; no sirve en otras rutas y el
+  intermedio del segundo paso no sirve aquí). Cierra todas las sesiones, quita la marca temporal y audita `CAMBIAR_CONTRASENA_TEMPORAL`.
+- `POST /v1/sesiones` con contraseña **temporal vigente** devuelve `{ requiereCambioDeContrasena: true, tokenIntermedio, expiraEn }` (ni acceso ni desafío del segundo paso).
+  Temporal vencida: credenciales inválidas genéricas; se recupera por `restablecimiento`. Sin marca, todo igual que antes.
+- `crear-admin` deja la contraseña **temporal** (7 días, `IDENTIDAD_CONTRASENA_TEMPORAL_VIGENCIA`), cerrando la deuda A7.
+- **Límite de tasa** (429, `DEMASIADAS_PETICIONES`, cabecera `Retry-After`, cuerpo genérico sin IP ni tope, **sin auditoría**): 30 por minuto por IP en
+  `POST /v1/usuarios`, `/v1/codigos`, `/v1/sesiones`, `/v1/sesiones/refrescar`, `/v1/usuarios/correo/verificacion`, `/v1/usuarios/telefono/verificacion`,
+  `/v1/contrasena/restablecimiento` y `/v1/invitaciones/aceptar`; 20 invitaciones por hora por quien invita. Salud y JWKS nunca se limitan. La IP es la de la
+  conexión; solo con `IDENTIDAD_PROXY_CONFIABLE=true` se lee `CF-Connecting-IP` (`X-Forwarded-For` nunca). Todos los topes: `IDENTIDAD_LIMITE_*` (ver `.env.example`).
+- **Carreras (409):** si dos peticiones usan a la vez el mismo código de recuperación, o el mismo acceso intermedio de cambio de contraseña, una gana (204) y la otra
+  recibe **409** `DATOS_DESACTUALIZADOS` (bloqueo optimista): nunca se aplican dos cambios con el mismo código o token.
+- La IP que se audita y con la que se cuenta el bloqueo del login, del segundo paso y de las invitaciones es la misma del límite de tasa (conexión, o `CF-Connecting-IP` con `IDENTIDAD_PROXY_CONFIABLE=true`).
+- Migración **V9**: `usuario.contrasena_temporal` (boolean, por defecto `false`) y `usuario.contrasena_temporal_vence_en` (timestamptz), con restricción de que una temporal siempre caduca.
+
 ## [API 1.8.0] — 2026-12-22
 
 ### Añadido (cambio I: invitación de empleados y de personal de plataforma; docs/83 §4, decisiones 204, 218, 222, 234, 250, 253, 254, 257 y 258)

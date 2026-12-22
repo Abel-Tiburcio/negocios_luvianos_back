@@ -226,7 +226,10 @@ class SesionAtomicaTest {
         return new IniciarSesion(usuarios, repositorioDeSesiones, intentos, repositorioDeRoles,
                 servicioHash, generadorDeRefresco, emisorDeTokens,
                 new VigenciasDelRefresco(Duration.ofHours(12), Duration.ofDays(30)),
-                reloj, transaccion, new mx.rutaluvianos.identidad.application.dobles.SinSegundoPaso());
+                reloj, transaccion, new mx.rutaluvianos.identidad.application.dobles.SinSegundoPaso(),
+                new mx.rutaluvianos.identidad.application.soporte.OperacionAuditadaTransaccional(
+                        new mx.rutaluvianos.identidad.application.dobles.LibretaEnMemoria().transaccion(),
+                        evento -> { }));
     }
 
     private UsuarioId usuarioActivoGuardado() {
@@ -293,6 +296,11 @@ class SesionAtomicaTest {
         @Override
         public void revocarTodasDe(UsuarioId usuarioId, Instant ahora) {
             real.revocarTodasDe(usuarioId, ahora);
+        }
+
+        @Override
+        public void revocarTodasMenos(UsuarioId usuarioId, SesionId conservar, Instant ahora) {
+            real.revocarTodasMenos(usuarioId, conservar, ahora);
         }
 
         @Override
@@ -371,6 +379,11 @@ class SesionAtomicaTest {
         public TokenDeAcceso emitirIntermedio(UsuarioId usuarioId, boolean recordarme,
                 String dispositivo, Instant emitidoEn) {
             return new TokenDeAcceso("intermedio-de-prueba", emitidoEn.plus(Duration.ofMinutes(10)));
+        }
+
+        @Override
+        public TokenDeAcceso emitirIntermedioDeCambioDeContrasena(UsuarioId usuarioId, Instant emitidoEn) {
+            return new TokenDeAcceso("intermedio-de-cambio-de-prueba", emitidoEn.plus(Duration.ofMinutes(10)));
         }
     }
 }

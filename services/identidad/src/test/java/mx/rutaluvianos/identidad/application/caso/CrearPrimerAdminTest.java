@@ -61,6 +61,8 @@ class CrearPrimerAdminTest {
             new SolicitudDePrimerAdmin("Rafael", "Vega Torres", "dueno@rutaluvianos.com", "7221234567");
     private static final OrigenDelComando ORIGEN = new OrigenDelComando("rafa", "servidor-casa", null);
 
+    private static final java.time.Duration VIGENCIA_DE_LA_TEMPORAL = java.time.Duration.ofDays(7);
+
     private final List<String> bitacora = new ArrayList<>();
     private final RepositorioUsuariosEnMemoria usuarios = new RepositorioUsuariosEnMemoria();
     private final RepositorioRolesEnMemoria roles = new RepositorioRolesEnMemoria();
@@ -75,7 +77,8 @@ class CrearPrimerAdminTest {
     private ServicioCrearPrimerAdmin caso(RepositorioUsuarios repositorio) {
         return new ServicioCrearPrimerAdmin(repositorio, roles, control, new ServicioHashFalso(),
                 new GeneradorDeContrasenaTemporalFijo(), new GeneradorIdFijo(), new RelojFijo(AHORA),
-                new OperacionAuditadaTransaccional(libreta.transaccion(), libreta.registro()));
+                new OperacionAuditadaTransaccional(libreta.transaccion(), libreta.registro()),
+                VIGENCIA_DE_LA_TEMPORAL);
     }
 
     private static Usuario cuentaExistente(String correo, String telefono) {
@@ -86,6 +89,19 @@ class CrearPrimerAdminTest {
     // ------------------------------------------------------------------
     // A1
     // ------------------------------------------------------------------
+
+    @Test
+    @DisplayName("T1: la cuenta nace con la contrasena temporal marcada y caduca a los 7 dias (cierra A7)")
+    void t1_laContrasenaQuedaTemporalConCaducidad() {
+        PrimerAdminCreado creado = caso().ejecutar(DUENO, ORIGEN);
+
+        Usuario guardado = usuarios.buscarPorId(creado.id()).orElseThrow();
+        assertAll(
+                () -> assertTrue(guardado.tieneContrasenaTemporal(), "marcada como temporal"),
+                () -> assertEquals(AHORA.plus(VIGENCIA_DE_LA_TEMPORAL), guardado.contrasenaTemporalVenceEn().orElseThrow()),
+                () -> assertTrue(guardado.contrasenaTemporalVigente(AHORA)),
+                () -> assertTrue(guardado.contrasenaTemporalVencida(AHORA.plus(VIGENCIA_DE_LA_TEMPORAL).plusSeconds(1))));
+    }
 
     @Test
     @DisplayName("A1: sin ningun admin crea un usuario ACTIVO, con correo y telefono verificados y rol admin")

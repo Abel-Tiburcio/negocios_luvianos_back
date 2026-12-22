@@ -198,11 +198,18 @@ class CrearPrimerAdminIntegracionTest {
     }
 
     @Test
-    @DisplayName("A1/A7: el primer login del admin devuelve el desafio CONFIGURAR; sin completarlo no hay acceso")
+    @DisplayName("A1/A7 (T1/T2): el primer login pide cambiar la temporal; ya cambiada, devuelve el desafio CONFIGURAR; sin completarlo no hay acceso")
     void a1_elPrimerLoginExigeElSegundoPaso() throws Exception {
         PrimerAdminCreado creado = crearPrimerAdmin.ejecutar(solicitud("dueno@rutaluvianos.com"), ORIGEN);
 
-        JsonNode desafio = leer(login("dueno@rutaluvianos.com", creado.contrasenaTemporal())
+        JsonNode primero = leer(login("dueno@rutaluvianos.com", creado.contrasenaTemporal())
+                .andExpect(status().isOk()).andReturn());
+        assertTrue(primero.get("requiereCambioDeContrasena").asBoolean(), "la temporal obliga a cambiarla primero");
+        assertNull(primero.get("requiereSegundoPaso"), "todavia no hay desafio del segundo paso");
+        assertNull(primero.get("token"), "ni acceso");
+        String nueva = cambiarLaTemporal(primero.get("tokenIntermedio").asText());
+
+        JsonNode desafio = leer(login("dueno@rutaluvianos.com", nueva)
                 .andExpect(status().isOk()).andReturn());
         String intermedio = desafio.get("tokenIntermedio").asText();
         assertAll(
@@ -220,13 +227,28 @@ class CrearPrimerAdminIntegracionTest {
         }
         // Con una contraseña distinta, ni el desafio.
         login("dueno@rutaluvianos.com", creado.contrasenaTemporal() + "x").andExpect(status().isUnauthorized());
+        // La temporal ya no sirve: se cambió (T6).
+        login("dueno@rutaluvianos.com", creado.contrasenaTemporal()).andExpect(status().isUnauthorized());
+    }
+
+    /** Cambia la contraseña temporal con el acceso intermedio de cambio (docs/85 §4) y devuelve la nueva. */
+    private String cambiarLaTemporal(String intermedioDeCambio) throws Exception {
+        String nueva = "contrasena-nueva-del-admin-2026";
+        mvc.perform(post("/v1/sesiones/cambio-contrasena")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + intermedioDeCambio)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("nueva", nueva))))
+                .andExpect(status().isNoContent());
+        return nueva;
     }
 
     @Test
     @DisplayName("A1: tras configurar la app y dar el codigo, el admin recibe su acceso con rol admin y marca mfa")
     void a1_completandoElSegundoPasoEntra() throws Exception {
         PrimerAdminCreado creado = crearPrimerAdmin.ejecutar(solicitud("dueno@rutaluvianos.com"), ORIGEN);
-        String intermedio = leer(login("dueno@rutaluvianos.com", creado.contrasenaTemporal()).andReturn())
+        String nueva = cambiarLaTemporal(leer(login("dueno@rutaluvianos.com", creado.contrasenaTemporal())
+                .andReturn()).get("tokenIntermedio").asText());
+        String intermedio = leer(login("dueno@rutaluvianos.com", nueva).andReturn())
                 .get("tokenIntermedio").asText();
 
         JsonNode configuracion = leer(mvc.perform(post("/v1/sesiones/segundo-paso/app")

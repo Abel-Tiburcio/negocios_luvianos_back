@@ -23,6 +23,7 @@ import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.web.bind.annotation.RequestHeader;
 import jakarta.validation.Valid;
 
+import mx.rutaluvianos.identidad.adapter.in.rest.dto.CambioDeContrasenaRequeridoRespuesta;
 import mx.rutaluvianos.identidad.adapter.in.rest.dto.DesafioDeSegundoPasoRespuesta;
 import mx.rutaluvianos.identidad.adapter.in.rest.dto.RefrescoRespuesta;
 import mx.rutaluvianos.identidad.adapter.in.rest.dto.SesionRespuesta;
@@ -48,7 +49,7 @@ import mx.rutaluvianos.identidad.domain.estado.MetodoDeSegundoPaso;
  * aplicacion, llama al caso de uso y traduce la salida. Quien entra, con que error y cuanto dura
  * la sesion lo deciden {@link IniciarSesion}, el dominio y la politica de intentos.</p>
  *
- * <p>La IP de origen se toma de la conexion ({@code getRemoteAddr}), no de una cabecera que el
+ * <p>La IP de origen sale de {@link ResolvedorDeIp} (la de la conexion; {@code CF-Connecting-IP} solo con proxy confiable), no de una cabecera que el
  * cliente pueda inventar; se usa solo para contar intentos por correo + IP (docs/55 seccion 3).</p>
  *
  * <p><strong>Dos tokens desde la entrega 7b-1 (docs/70 §5):</strong> {@code token} es el JWT de
@@ -68,13 +69,16 @@ public class SesionControlador {
     private final RefrescarSesion refrescarSesion;
     private final CerrarSesion cerrarSesion;
     private final JwtDecoder decodificadorDeCierre;
+    private final ResolvedorDeIp resolvedorDeIp;
 
     private static final String PREFIJO_BEARER = "Bearer ";
 
     public SesionControlador(IniciarSesion iniciarSesion,
                              RefrescarSesion refrescarSesion,
                              CerrarSesion cerrarSesion,
-                             @Qualifier("decodificadorDeCierre") JwtDecoder decodificadorDeCierre) {
+                             @Qualifier("decodificadorDeCierre") JwtDecoder decodificadorDeCierre,
+                             ResolvedorDeIp resolvedorDeIp) {
+        this.resolvedorDeIp = resolvedorDeIp;
         this.iniciarSesion = iniciarSesion;
         this.refrescarSesion = refrescarSesion;
         this.cerrarSesion = cerrarSesion;
@@ -95,7 +99,7 @@ public class SesionControlador {
                 solicitud.contrasena(),
                 solicitud.recordarme(),
                 solicitud.dispositivo(),
-                peticion.getRemoteAddr()));
+                resolvedorDeIp.ipDe(peticion)));
 
         return switch (resultado) {
             case ResultadoDeInicio.Completo completo -> {
@@ -110,6 +114,9 @@ public class SesionControlador {
                         iniciada.puedeVender(),
                         iniciada.motivoSuspension().orElse(null)));
             }
+            case ResultadoDeInicio.RequiereCambioDeContrasena cambio -> ResponseEntity.ok(
+                    new CambioDeContrasenaRequeridoRespuesta(true, cambio.accesoIntermedio().valor(),
+                            cambio.accesoIntermedio().expiraEn()));
             case ResultadoDeInicio.RequiereSegundoPaso exige -> {
                 DesafioDeSegundoPaso desafio = exige.desafio();
                 yield ResponseEntity.ok(new DesafioDeSegundoPasoRespuesta(
