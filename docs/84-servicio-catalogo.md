@@ -1,6 +1,6 @@
 # 84 — Servicio `catalogo`: negocios, categorías, productos y artículos
 
-**Estado:** 🟡 borrador para revisión del dueño (22-12-2026) · **Base:** `dev` en `10d28b3` · **Exigido por:** decisión 99 («ningún servicio nuevo se empieza sin su documento aprobado») y el plan maestro (`docs/82` §4, Fase 2)
+**Estado:** ✅ aprobado por el dueño el 22-12-2026 («dale»); K1 a K7 contestadas · **Base:** `dev` en `10d28b3` · **Exigido por:** decisión 99 («ningún servicio nuevo se empieza sin su documento aprobado») y el plan maestro (`docs/82` §4, Fase 2)
 
 > **Para qué sirve.** Es el documento que hay que aprobar **antes** de programar `catalogo`. Dice qué guarda, qué
 > reglas cumple, qué llamadas ofrece, qué espera de los demás servicios y qué se espera de sus pruebas. Si algo no es lo
@@ -277,4 +277,4 @@ Cada paso lo hace **un agente desarrollador y lo revisa otro** (`AGENTS.md`).
 ## 11. Qué sigue
 
 1. ✅ Contestadas **K1 a K7** (decisiones **260 a 266**, `docs/14`).
-2. Apruebas `docs/84` y, cuando `identidad` esté lista (RS256 y auditoría), se empieza el **paso 1** de §9.
+2. ✅ `docs/84` aprobado el 22-12-2026 e `identidad` lista (RS256, auditoría, API 1.9.0): se empieza el **paso 1** de §9. El dueño pidió avanzar **sin preguntarle**: los pasos 1 a 8 se hacen en orden, cada uno con su commit local; las dudas que salgan se juntan en una lista para el final.

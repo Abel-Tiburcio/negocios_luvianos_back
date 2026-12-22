@@ -189,6 +189,7 @@ su motivo.
 | 22-12-2026 | 85 (nuevo), 14 | Lo que se espera de cada prueba para recuperar y cambiar la contraseña, la contraseña temporal (caso A7) y el límite de tasa | `docs/85` con 12+8+10+13 casos y las decisiones 267 a 274 por confirmar | 🟡 Pendiente de construir |
 | 22-12-2026 | 84, 14 | Preguntas K1 a K7 contestadas por el dueño | Decisiones 260 a 266; el costo pasa a ser el permiso configurable `ver_costo` (R12, C22b, C22c); `AGOTADO` se oculta | ✅ Aplicado |
 | 22-12-2026 | 59, 60, 72, 83, 85 | Cambio P (contraseña, contraseña temporal y límite de tasa, API 1.9.0, V9) hecho y revisado en dos rondas | Contrato en `docs/59` §3.12; variables en `docs/60`; cierra A7 de `docs/83`; decisiones 267 a 274 siguen por confirmar |
+| 22-12-2026 | 84 | `docs/84` aprobado por el dueño; empieza la construcción de `catalogo` | Cumple la decisión 99; orden de construcción en `docs/84` §9 |
 
 ## Cómo se usa de aquí en adelante
 
