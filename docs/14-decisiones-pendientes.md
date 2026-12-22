@@ -371,3 +371,7 @@ Se conservan aquí como historial, **ya resueltas**:
 | 246 | **El cliente cancela solo hasta `PAGADO`;** después, con aprobación del negocio | El dueño (22-12-2026, E4) | Corrige `docs/04` RF-E07 (decía «hasta `PREPARANDO`») |
 | 247 | **Un solo reintento tras un `FALLIDO`,** pagando otro envío; el segundo fallo devuelve el producto (`DEVUELTO`) | El dueño (22-12-2026, E5) | El reintento crea un envío **nuevo**; no existe el estado `REINTENTO` |
 | 248 | **El MVP es solo a domicilio:** recoger en tienda queda para después | El dueño (22-12-2026, E6) | `docs/08` §8 bis (`CLIENTE_NO_RECOGIO`) queda fuera del MVP |
+| 249 | **PROD corre en un VPS al abrir al público;** tu PC queda para DEV y QA. PROD en casa solo si algún día cumple los 9 requisitos de `docs/35` §4 | El dueño (22-12-2026, P1 de `docs/82`) | Concilia la decisión 213 con `docs/35` §6. Hay que elegir y contratar el VPS antes del piloto |
+| 250 | **Primero los 4 cambios pendientes de `identidad`** (RS256, segundo paso del admin, invitación de empleados, script del primer admin) y después `catalogo` | El dueño (22-12-2026, P2) | Orden de trabajo de la Fase 1 |
+| 251 | **El front arranca en la Fase 1,** junto con el back: librería de sesión y pantallas de acceso | El dueño (22-12-2026, P3) | Aplica al repositorio `negocios_luvianos_front` |
+| 252 | **Se aprueba la regla de cambio controlado** de `docs/82` §2: texto, configurable y contrato, este último con ficha y aprobación del dueño | El dueño (22-12-2026, P4) | Aplica a toda la línea base de `docs/82` §1 |

@@ -1,6 +1,6 @@
 # 82 — Plan maestro: línea base, servidor, back y front por fase
 
-**Estado:** 🟡 borrador para revisión del dueño (22-12-2026) · **Base:** `dev` en `917fc9d` · **Cierra:** la planificación de `docs/74` (pasos 1 a 3 y la auditoría de `docs/80`)
+**Estado:** ✅ P1 a P4 contestadas (decisiones 249–252); la regla de cambio de §2 queda **vigente** (22-12-2026) · **Base:** `dev` en `917fc9d` · **Cierra:** la planificación de `docs/74` (pasos 1 a 3 y la auditoría de `docs/80`)
 
 > **Para qué sirve.** Es lo que pediste desde el principio: **planificar para no estar cambiando cosas en el futuro**.
 > Junta en un solo lugar (1) qué queda **congelado**, (2) la **regla para cambiarlo** si hace falta, (3) cómo se
@@ -84,7 +84,7 @@
 |---|---|---|---|
 | **DEV** | Tu PC con Linux | Docker Compose (decisión 238) | Solo tú y los agentes |
 | **QA** | Tu PC con Linux | Docker Compose, se enciende al probar | Tú, para aprobar cada fase |
-| **PROD** | 🟡 por decidir (ver **P1**) | Docker Compose | La gente de Luvianos |
+| **PROD** | Un **VPS** al abrir al público (decisión 249) | Docker Compose | La gente de Luvianos |
 
 ### 3.2 Qué ya está decidido
 
@@ -132,7 +132,7 @@ Las fases son las de `docs/13`. Lo nuevo es la columna **«Qué hay que tener li
 | **4 · Dinero** | `pagos`: transferencia con referencia, efectivo con corte, suscripciones, planes configurables | Documento de `pagos` aprobado; qué es el **corte** del repartidor y del negocio | Cobras la primera mensualidad y la primera entrega sin tocar la base a mano |
 | **5 · Confianza** | Calificaciones anónimas, disputas, antifraude, consentimientos, bajas | Revisión del **abogado** (aviso de privacidad, términos, decisión 228) | Una disputa simulada se resuelve en menos de 48 h |
 | **6 · Bot y pulido** | Bot, cupo de mensajes, métricas | Decidir si el bot entra o se recorta (`docs/13`, «orden de riesgo») | El bot solo responde con productos que existen |
-| **7 · Piloto** | 10 a 20 negocios, 20 entregas medidas | Servidor de PROD decidido (**P1**) | Las decisiones de precio salen de costo medido |
+| **7 · Piloto** | 10 a 20 negocios, 20 entregas medidas | VPS de PROD contratado (decisión 249) | Las decisiones de precio salen de costo medido |
 
 **Antes de cada servicio nuevo** (`catalogo`, `pedidos`, `envios`, `pagos`): su documento aprobado, la lista de qué se espera de
 cada prueba (`AGENTS.md` 11.1), y el revisor independiente.
@@ -190,18 +190,14 @@ existe en el back. Primero el contrato, después la pantalla.
 
 ## 8. Preguntas para el dueño
 
-| # | Pregunta | Opciones | Mi recomendación | Por qué |
-|---|---|---|---|---|
-| **P1** | ¿Dónde corre PROD cuando se abra al público? | a) En un VPS (`docs/35` §6 lo estima en ~$236) y tu PC queda para DEV y QA · b) En tu PC, cuando cumpla los 9 requisitos | **a) VPS** al abrir al público | Hoy no hay ninguno de los 9 requisitos instalado y no tienes no-break; es lo que ya recomendaba `docs/35` §6. Tu PC sigue siendo DEV y QA |
-| **P2** | ¿Empezamos por los 4 cambios pendientes de `identidad` antes de `catalogo`? | a) Sí · b) Empezamos `catalogo` en paralelo | **a) Sí, primero `identidad`** | `catalogo` depende del JWT en RS256 y de la invitación de empleados; así no se construye sobre algo que luego cambia |
-| **P3** | ¿Arrancamos el front en la Fase 1 junto con el back? | a) Sí: librería de sesión y pantallas de acceso · b) Hasta la Fase 2 | **a) Sí** | `identidad` ya existe, así que hay algo real que probar desde el primer día |
-| **P4** | ¿Apruebas la regla de cambio controlado de §2 tal como está? | a) Sí · b) Con cambios | **a) Sí** | Cuesta una ficha corta por cada cambio de contrato y evita rehacer código |
+**Contestadas el 22-12-2026 (aceptó todas las recomendaciones):** P1 → decisión 249 (PROD en un VPS al abrir al público) · P2 → 250 (primero `identidad`) · P3 → 251 (el front arranca en la Fase 1) · P4 → 252 (regla de cambio aprobada).
+
+Sin preguntas abiertas.
 
 ---
 
 ## 9. Qué sigue
 
-1. Contestas **P1 a P4**.
-2. Registro las respuestas como decisiones **249 en adelante** en `docs/14` y dejo `docs/13` al día con ellas.
-3. Con el plan aprobado, el siguiente trabajo real es el **documento de `catalogo`** (paso 8a de `docs/72`) y los 4 cambios de
+1. Revisas `docs/82` completo (P1 a P4 ya son decisiones 249 a 252).
+2. Con el plan aprobado, el siguiente trabajo real es el **documento de `catalogo`** (paso 8a de `docs/72`) y los 4 cambios de
    `identidad`, cada uno con su revisor independiente.

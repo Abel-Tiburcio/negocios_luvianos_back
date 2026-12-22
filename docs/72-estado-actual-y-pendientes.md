@@ -19,7 +19,7 @@
 | **79** | Pantallas de la app `admin` (13 pantallas) | ✅ A1 a A6 contestadas (decisiones 230–235) |
 | **80** | Auditoría de coherencia de los documentos (8 hallazgos) | ✅ Q1 a Q7 contestadas (decisiones 236–242) |
 | **81** | Estados del pedido, del envío y del pago | ✅ E1 a E6 contestadas (decisiones 243–248) |
-| **82** | Plan maestro: línea base, regla de cambio, servidor, back y front por fase | 🟡 Por revisar: faltan las respuestas P1 a P4 |
+| **82** | Plan maestro: línea base, regla de cambio, servidor, back y front por fase | ✅ P1 a P4 contestadas (decisiones 249–252). Siguiente: los 4 cambios de `identidad` y el documento de `catalogo` |
 | **75** | Descripción de cómo es y cómo funciona, con las pantallas de acceso al detalle | ✅ 9 preguntas contestadas (decisiones 205–213). Siguiente: pantallas de la app `cliente` |
 | **8a** | Catálogo: producto / artículo (nunca «variante»), precio y stock en el artículo | ⏳ después de `docs/75`, **documentar antes de codificar** (decisión 99). Plan de arranque: `docs/74` |
 
