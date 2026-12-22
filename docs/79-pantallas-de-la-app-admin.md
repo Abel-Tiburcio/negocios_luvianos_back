@@ -244,7 +244,7 @@ Igual que M3, para las solicitudes de `docs/78` R1: ver INE, licencia, vehículo
 |---|---|
 | Lista | Quién, qué hizo, sobre qué, cuándo, con qué llave y por cuánto tiempo |
 | Filtros | Por persona, por negocio, por tipo de acción y por fechas |
-| Exportar | 🟡 no está escrito; ver **A-F** |
+| Exportar | **No en el MVP** (decisión 230) |
 
 **Llamadas:** ❌ `GET /v1/admin/auditoria` (no existe).
 **Regla:** **solo lectura, para siempre**: nadie borra registros, ni el admin.
@@ -260,7 +260,7 @@ Igual que M3, para las solicitudes de `docs/78` R1: ver INE, licencia, vehículo
 | **A-C** | `docs/36` y `docs/46` §5 hablan de **mover negocios entre nodos** (PC ↔ servidor externo); `docs/75` y `docs/27` ya tienen **un solo servidor central** | Quitar M-nodos del MVP y dejarlo para la auditoría de coherencia |
 | **A-D** | La llave del dueño dura **15 min** por defecto en `docs/42` §4.1 y **30 min** en `docs/42` §4.4 | Elegir uno |
 | **A-E** | Cuánto tiempo puede estar un pedido en `LISTO` sin repartidor antes de alertar al admin | No está en ningún documento |
-| **A-F** | Si la auditoría se puede **exportar** (por ejemplo para el abogado) | No está en ningún documento |
+| **A-F** ✅ | Exportar la auditoría | **Resuelto** con la decisión 230: no en el MVP |
 | **A-G** | `docs/52` y la decisión 135 mencionan `infra/scripts/crear-admin.sh`, pero **esa carpeta no existe** | Hay que construir el script; hoy no se puede crear el primer admin |
 
 ---
@@ -274,7 +274,7 @@ Igual que M3, para las solicitudes de `docs/78` R1: ver INE, licencia, vehículo
 | **A3** | ¿Cuánto dura la llave del dueño por defecto? | a) 15 min · b) 30 min | **a) 15 min** | Es el valor de la definición original (decisión 115) y reduce el tiempo en que el admin puede ver datos privados; si no alcanza, el dueño genera otra |
 | **A4** | ¿En el MVP puede haber **más de un admin**? | a) No, solo tú · b) Sí, pero solo los crea otro admin | **a) Solo tú** al inicio | Menos cuentas con el máximo poder mientras la plataforma es nueva; el personal ya cubre operador, soporte y cobranza |
 | **A5** | ¿Cuánto tiempo sin repartidor antes de alertar? | a) 10 min · b) 15 min · c) Lo defino después de las 20 entregas de prueba | **c) Después de las entregas de prueba** | Igual que el pago del repartidor (decisión 227): fijar un número sin medir sería inventarlo |
-| **A6** | ¿Se puede exportar la auditoría? | a) Sí, solo el admin y solo por rango de fechas · b) No en el MVP | **b) No en el MVP** | Sacar la auditoría del sistema es en sí mismo un acceso sensible; se agrega cuando el abogado lo pida |
+| **A6** ✅ | ¿Se puede exportar la auditoría? | **Contestada:** no en el MVP (decisión 230) | — | — |
 
 ---
 
