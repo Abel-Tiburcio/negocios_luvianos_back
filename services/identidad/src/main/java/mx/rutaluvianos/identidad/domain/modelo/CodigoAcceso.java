@@ -79,8 +79,36 @@ public final class CodigoAcceso {
         if (hashLimpio.isEmpty()) {
             throw new CodigoInvalido();
         }
+        if (tipo.vigencia().isZero()) {
+            // El tipo define su vigencia por política: hay que usar la variante que la recibe.
+            throw new CodigoInvalido();
+        }
         return new CodigoAcceso(id, usuarioId, tipo, hashLimpio,
                 ahora.plus(tipo.vigencia()), null, 0, ahora);
+    }
+
+    /**
+     * Igual que {@link #generar(CodigoId, UsuarioId, TipoCodigo, String, Instant)} pero con la
+     * vigencia que decide la configuración (el código del segundo paso, decisión 256).
+     */
+    public static CodigoAcceso generar(CodigoId id,
+                                       UsuarioId usuarioId,
+                                       TipoCodigo tipo,
+                                       String hash,
+                                       Instant ahora,
+                                       java.time.Duration vigencia) {
+        exigir(id, "El identificador del código es obligatorio");
+        exigir(usuarioId, "El usuario del código es obligatorio");
+        exigir(ahora, "La fecha de creación del código es obligatoria");
+        exigir(vigencia, "La vigencia del código es obligatoria");
+        if (tipo == null || vigencia.isZero() || vigencia.isNegative()) {
+            throw new CodigoInvalido();
+        }
+        String hashLimpio = hash == null ? "" : hash.trim();
+        if (hashLimpio.isEmpty()) {
+            throw new CodigoInvalido();
+        }
+        return new CodigoAcceso(id, usuarioId, tipo, hashLimpio, ahora.plus(vigencia), null, 0, ahora);
     }
 
     /**

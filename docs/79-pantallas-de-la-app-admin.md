@@ -97,7 +97,7 @@
 | Segundo paso | **Obligatorio siempre**; se elige entre app autenticadora y código por correo (decisión 231) |
 | Recuperar | Códigos de recuperación (8, guardados fuera del teléfono); si se pierden, el comando del servidor |
 
-**Llamadas:** ✅ `POST /v1/sesiones` (correo y contraseña) · ❌ el **segundo paso no existe** en el back; hay que construirlo (decisión 231).
+**Llamadas:** ✅ `POST /v1/sesiones` (correo y contraseña) · ✅ el **segundo paso existe** (API 1.7.0): `POST /v1/sesiones` devuelve un acceso intermedio y se completa en `POST /v1/sesiones/segundo-paso/{app,correo,correo/reenvio,verificacion}`.
 **Errores:** los de `docs/75` P1 y «Código incorrecto» (texto propuesto).
 **Lleva a:** M2.
 
@@ -255,7 +255,7 @@ Igual que M3, para las solicitudes de `docs/78` R1: ver INE, licencia, vehículo
 
 | # | Qué dicen los documentos | Qué hay que decidir |
 |---|---|---|
-| **A-A** ✅ | El **segundo paso (2 pasos)** es obligatorio para el admin (decisión 64), pero `identidad` **no lo tiene**: solo contraseña y código por correo | **Decisión 231:** app o correo a elección; hay que construirlo |
+| **A-A** ✅ | El **segundo paso (2 pasos)** es obligatorio para el admin (decisión 64) | ✅ **Hecho** (API 1.7.0, decisión 231): app o correo a elección, un solo método por persona |
 | **A-B** ✅ | Decisión 103: **una sola aplicación** con selector de modo (Comprar / Mi negocio / Repartir) y admin aparte. `docs/40` y `docs/75` hablan de **4 apps** (`cliente`, `negocios`, `reparto`, `admin`) | **Decisión 232:** dos apps (usuarios con modos, y admin). `docs/40` y `docs/75` corregidos |
 | **A-C** | `docs/36` y `docs/46` §5 hablan de **mover negocios entre nodos** (PC ↔ servidor externo); `docs/75` y `docs/27` ya tienen **un solo servidor central** | Quitar M-nodos del MVP y dejarlo para la auditoría de coherencia |
 | **A-D** ✅ | La llave del dueño dura 15 o 30 min según la sección | **Decisión 233:** 15 minutos. `docs/42` corregido |

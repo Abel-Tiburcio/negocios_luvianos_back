@@ -183,6 +183,7 @@ su motivo.
 | 22-12-2026 | 83 (nuevo) | Lista de lo que se espera de cada prueba (`AGENTS.md` 11.1) para RS256, segundo paso del admin, invitación de empleados y primer admin; se descubre que **`identidad` no tiene tabla de auditoría** | `docs/83` con 5 cambios (U, J, S, I, A), unos 80 casos y siete preguntas Q1 a Q7; decisiones **253–259** en `docs/14`; **sin** código todavía | ✅ Aplicado |
 | 22-12-2026 | 84 (nuevo) | Documento del servicio `catalogo` (exigido por la decisión 99 antes de programarlo) | `docs/84` con 11 tablas, estados, llamadas, 16 reglas, 29 casos de prueba y siete preguntas K1 a K7; todavía **sin** decisiones nuevas en `docs/14` y sin código | 🟡 Por revisar |
 | 22-12-2026 | 14, 55, 59, 70, 71 | Cambio J (JWT con RS256, API 1.6.0) hecho y revisado en dos rondas | Documentos de JWT actualizados de HS256 a RS256; decisiones 241 y 255 marcadas como hechas; `CLAUDE.md` en API 1.6.0 | ✅ Aplicado |
+| 22-12-2026 | 59, 60, 70, 79, 83 | Cambio S (segundo paso del admin, API 1.7.0) hecho y revisado en dos rondas | Contrato del segundo paso en `docs/59` §3.10 y `docs/70` §3.0; variables en `docs/60`; `docs/79` ya no dice que no existe; `docs/83` S17 corregido a 10 min y §9 con las decisiones de diseño D-S1 a D-S6 por confirmar | ✅ Aplicado |
 
 ## Cómo se usa de aquí en adelante
 

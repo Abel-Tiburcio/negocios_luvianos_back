@@ -270,6 +270,41 @@ porque es su propia cuenta), estado, nivel de confianza y qué puede hacer.
 
 **Nunca** en la respuesta: `contrasenaHash`, `bloqueoMotivo`, `calificacionInterna`, ni datos de otras cuentas.
 
+### 3.10 Segundo paso del personal de plataforma (API 1.7.0, cambio S)
+
+Los usuarios con rol `admin`, `operador`, `soporte` o `cobranza` necesitan, **además de la contraseña**, un segundo código
+(decisiones 64 y 231). Los demás roles **no cambian**. Cada persona usa **un solo método**: app autenticadora (TOTP) o código por
+correo; no se ofrece uno como respaldo del otro.
+
+**Cambia `POST /v1/sesiones`:** con contraseña correcta de una de esas cuentas **no** devuelve el acceso, sino un **desafío**:
+
+| Campo | Tipo | Qué es |
+|---|---|---|
+| `requiereSegundoPaso` | boolean | Siempre `true` en este caso |
+| `tokenIntermedio` | string | JWT RS256 con `prp=segundo-paso` y **sin** `sid`, `rol`, `est` ni `amr`. Vive 10 min, **no sirve para ninguna otra ruta** (401) y se **gasta** al completar el paso |
+| `expiraEn` | string ISO-8601 UTC | Vencimiento del intermedio |
+| `estado` | string | `CONFIGURAR` (aún no tiene método) o `VERIFICAR` |
+| `metodo` | string \| null | `APP` o `CORREO` si ya eligió |
+| `metodosDisponibles` | string[] | Los que puede elegir mientras está en `CONFIGURAR` |
+
+Las cuatro llamadas siguientes llevan `Authorization: Bearer <tokenIntermedio>` (un acceso completo da 401 aquí):
+
+| Llamada | Qué hace | Respuestas |
+|---|---|---|
+| `POST /v1/sesiones/segundo-paso/app` | Prepara la app: devuelve `secreto` (Base32), `enlace` (`otpauth://`) y `codigosDeRecuperacion` (**8, una sola vez**) | 200 · 409 `SEGUNDO_PASO_YA_CONFIGURADO` si ya está activo (no se reconfigura con solo la contraseña) · 429 si está bloqueado |
+| `POST /v1/sesiones/segundo-paso/correo` | Elige el correo como método y manda un código de 6 dígitos | 202 `{enviado, canal}` · 429 `DEMASIADOS_ENVIOS` |
+| `POST /v1/sesiones/segundo-paso/correo/reenvio` | Reenvía el código | 202 idéntico exista o no la cuenta · 429 antes de 60 s o al pasar el tope por hora/día |
+| `POST /v1/sesiones/segundo-paso/verificacion` | Cuerpo `{codigo}` **o** `{codigoDeRecuperacion}`; si es correcto devuelve la **sesión completa** (la misma forma de `3.5`) | 200 · 400 `CODIGO_INVALIDO` (mensaje genérico) · 409 · 429 `SEGUNDO_PASO_BLOQUEADO` con `reintentarEnSegundos` |
+
+**Reglas (todas con valor de configuración, `docs/60`):** código de 6 dígitos; TOTP con ventana de ±1 paso y sin reutilizar el mismo
+código; código por correo de **10 min** y de un solo uso (decisión 256); **5 intentos fallidos bloquean la cuenta 15 min** y se
+avisa por correo; 60 s entre reenvíos; **3 por hora y 10 por día**; 8 códigos de recuperación guardados solo con hash.
+
+**El acceso completo** que sale de aquí lleva `amr=["pwd","mfa","app"|"correo"|"recuperacion"]`. Las rutas de `/v1/admin/**` exigen
+`mfa` **siempre**; en las demás se exige si el token trae un rol de plataforma. Además `POST /v1/roles` y `DELETE /v1/roles/{id}`
+miran los roles del solicitante **en la base** y exigen `mfa` si tiene uno de plataforma, aunque su token no lo diga. Al **dar** un rol de plataforma se
+cierran las sesiones vivas de esa persona, igual que al quitarlo (decisión 204). Sin `mfa`, `403 SEGUNDO_PASO_REQUERIDO`.
+
 ### 3.6 bis Cómo se valida el token (Spring Security, desde 7b-1)
 
 > **Antes** lo hacía un `FiltroDeToken` propio que buscaba el token opaco en la base en cada llamada.

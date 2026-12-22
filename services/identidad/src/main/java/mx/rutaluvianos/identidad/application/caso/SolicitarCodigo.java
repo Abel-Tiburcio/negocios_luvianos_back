@@ -135,7 +135,9 @@ public final class SolicitarCodigo {
      * tiene su propio camino con segundo factor (docs/43 seccion 5): no se pide por aqui.
      */
     private static TipoCodigo tipoQueSePuedePedir(TipoCodigo tipo) {
-        if (tipo == null || tipo == TipoCodigo.AUTORIZAR_ACCESO) {
+        // SEGUNDO_PASO tiene su propio camino, atado al acceso intermedio (docs/83 S18): pedirlo por
+        // aqui, sin haber probado la contrasena, mandaria codigos del admin a su correo a cualquiera.
+        if (tipo == null || tipo == TipoCodigo.AUTORIZAR_ACCESO || tipo == TipoCodigo.SEGUNDO_PASO) {
             throw new CodigoInvalido();
         }
         return tipo;

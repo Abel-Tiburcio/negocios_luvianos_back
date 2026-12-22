@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
@@ -17,7 +18,9 @@ import com.nimbusds.jose.jwk.JWKSet;
 
 import mx.rutaluvianos.identidad.application.dto.TokenDeAcceso;
 import mx.rutaluvianos.identidad.application.port.salida.EmisorDeTokens;
+import mx.rutaluvianos.identidad.application.soporte.MarcaDeSegundoPaso;
 import mx.rutaluvianos.identidad.domain.estado.EstadoUsuario;
+import mx.rutaluvianos.identidad.domain.estado.ViaDelSegundoPaso;
 import mx.rutaluvianos.identidad.domain.modelo.AsignacionDeRol;
 import mx.rutaluvianos.identidad.domain.valor.SesionId;
 import mx.rutaluvianos.identidad.domain.valor.UsuarioId;
@@ -35,7 +38,12 @@ import mx.rutaluvianos.identidad.domain.valor.UsuarioId;
  * rol  roles vigentes con su ámbito: dueno:&lt;negocioId&gt;, encargado:&lt;negocioId&gt;, repartidor…
  * iat  instante de emisión
  * exp  iat + rutaluvianos.jwt.acceso-ttl (15 min; 12 h en el perfil qa)
+ * amr  SOLO si la sesión pasó el segundo paso (docs/83 S21): ["pwd", "mfa", "app"|"correo"|"recuperacion"]
  * </pre>
+ *
+ * <p><strong>El acceso intermedio</strong> ({@link #emitirIntermedio}) es otro token, de un solo propósito:
+ * lleva {@code prp=segundo-paso} y NO lleva {@code sid}, {@code rol} ni {@code est}. Ninguna ruta lo acepta
+ * salvo las del segundo paso (docs/83 S3).</p>
  *
  * <p><strong>El claim {@code rol} (entrega 7a, docs/69 §8):</strong> cada asignación vigente viaja como
  * {@code <rol>:<negocioId>}; los roles que no son de negocio —repartidor, transportista, cliente, admin—
@@ -63,14 +71,22 @@ public class EmisorDeTokensJwt implements EmisorDeTokens {
     /** Claim con los roles vigentes, con su ámbito (docs/69 §8: {@code elTokenLlevaLosRoles}). */
     static final String CLAIM_ROLES = "rol";
 
+    /** Claim con el propósito del acceso intermedio: lo que distingue ese token de un acceso completo. */
+    public static final String CLAIM_PROPOSITO = "prp";
+    public static final String PROPOSITO_SEGUNDO_PASO = "segundo-paso";
+    public static final String CLAIM_RECORDARME = "rec";
+    public static final String CLAIM_DISPOSITIVO = "dsp";
+
     private final JwtEncoder codificador;
     private final String kid;
     private final String emisor;
     private final Duration vigencia;
+    private final Duration vigenciaIntermedio;
 
     public EmisorDeTokensJwt(JwtEncoder codificador, JWKSet clavesPublicas,
             @Value("${rutaluvianos.jwt.emisor}") String emisor,
-            @Value("${rutaluvianos.jwt.acceso-ttl}") Duration vigencia) {
+            @Value("${rutaluvianos.jwt.acceso-ttl}") Duration vigencia,
+            @Value("${rutaluvianos.segundo-paso.acceso-intermedio-ttl}") Duration vigenciaIntermedio) {
         this.codificador = Objects.requireNonNull(codificador, "El codificador de JWT es obligatorio");
         Objects.requireNonNull(clavesPublicas, "El conjunto de claves de firma es obligatorio");
         if (clavesPublicas.getKeys().size() != 1 || clavesPublicas.getKeys().getFirst().getKeyID() == null) {
@@ -84,6 +100,13 @@ public class EmisorDeTokensJwt implements EmisorDeTokens {
                     "rutaluvianos.jwt.acceso-ttl tiene que ser mayor que cero: %s".formatted(vigencia));
         }
         this.vigencia = vigencia;
+        Objects.requireNonNull(vigenciaIntermedio, "La vigencia del acceso intermedio es obligatoria");
+        if (vigenciaIntermedio.isZero() || vigenciaIntermedio.isNegative()) {
+            throw new IllegalStateException(
+                    "rutaluvianos.segundo-paso.acceso-intermedio-ttl tiene que ser mayor que cero: %s"
+                            .formatted(vigenciaIntermedio));
+        }
+        this.vigenciaIntermedio = vigenciaIntermedio;
     }
 
     @Override
@@ -93,17 +116,59 @@ public class EmisorDeTokensJwt implements EmisorDeTokens {
         Objects.requireNonNull(usuarioId, "El usuario del token es obligatorio");
         Objects.requireNonNull(estado, "El estado del token es obligatorio");
         Objects.requireNonNull(emitidoEn, "El instante de emisión es obligatorio");
+        return firmar(clavesDeAcceso(sesionId, usuarioId, estado, rolesVigentes, emitidoEn).build(),
+                emitidoEn.plus(vigencia));
+    }
 
-        Instant expira = emitidoEn.plus(vigencia);
-        JwtClaimsSet claims = JwtClaimsSet.builder()
+    @Override
+    public TokenDeAcceso emitirConSegundoPaso(SesionId sesionId, UsuarioId usuarioId,
+            EstadoUsuario estado, List<AsignacionDeRol> rolesVigentes, Instant emitidoEn,
+            ViaDelSegundoPaso via) {
+        Objects.requireNonNull(sesionId, "La sesión del token es obligatoria");
+        Objects.requireNonNull(usuarioId, "El usuario del token es obligatorio");
+        Objects.requireNonNull(estado, "El estado del token es obligatorio");
+        Objects.requireNonNull(emitidoEn, "El instante de emisión es obligatorio");
+        Objects.requireNonNull(via, "Con qué se pasó el segundo paso es obligatorio");
+        // La marca solo se pone aquí: no hay otro camino que la escriba (docs/83 S21).
+        JwtClaimsSet.Builder claims = clavesDeAcceso(sesionId, usuarioId, estado, rolesVigentes, emitidoEn)
+                .claim(MarcaDeSegundoPaso.CLAIM, MarcaDeSegundoPaso.valores(via));
+        return firmar(claims.build(), emitidoEn.plus(vigencia));
+    }
+
+    @Override
+    public TokenDeAcceso emitirIntermedio(UsuarioId usuarioId, boolean recordarme, String dispositivo,
+            Instant emitidoEn) {
+        Objects.requireNonNull(usuarioId, "El usuario del token es obligatorio");
+        Objects.requireNonNull(emitidoEn, "El instante de emisión es obligatorio");
+        Instant expira = emitidoEn.plus(vigenciaIntermedio);
+        // Sin sid, sin est y sin rol: no es una sesión y no concede nada fuera del segundo paso.
+        JwtClaimsSet.Builder claims = JwtClaimsSet.builder()
+                .issuer(emisor)
+                .subject(usuarioId.valor().toString())
+                .id(UUID.randomUUID().toString())
+                .claim(CLAIM_PROPOSITO, PROPOSITO_SEGUNDO_PASO)
+                .claim(CLAIM_RECORDARME, recordarme)
+                .issuedAt(emitidoEn)
+                .expiresAt(expira);
+        if (dispositivo != null && !dispositivo.isBlank()) {
+            claims.claim(CLAIM_DISPOSITIVO, dispositivo.trim());
+        }
+        return firmar(claims.build(), expira);
+    }
+
+    private JwtClaimsSet.Builder clavesDeAcceso(SesionId sesionId, UsuarioId usuarioId,
+            EstadoUsuario estado, List<AsignacionDeRol> rolesVigentes, Instant emitidoEn) {
+        return JwtClaimsSet.builder()
                 .issuer(emisor)
                 .subject(usuarioId.valor().toString())
                 .claim(CLAIM_SESION, sesionId.valor().toString())
                 .claim(CLAIM_ESTADO, estado.name())
                 .claim(CLAIM_ROLES, reclamosDeRoles(rolesVigentes, emitidoEn))
                 .issuedAt(emitidoEn)
-                .expiresAt(expira)
-                .build();
+                .expiresAt(emitidoEn.plus(vigencia));
+    }
+
+    private TokenDeAcceso firmar(JwtClaimsSet claims, Instant expira) {
         // RS256 explícito, typ=JWT (docs/70 §3.1) y el kid de la clave que firma (docs/83 J1): el
         // decodificador rechaza cualquier otro algoritmo y cualquier kid que no conozca.
         JwsHeader cabecera = JwsHeader.with(SignatureAlgorithm.RS256).type("JWT").keyId(kid).build();

@@ -8,7 +8,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
 import java.util.Optional;
+
+import org.springframework.http.ResponseEntity;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -20,6 +23,7 @@ import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.web.bind.annotation.RequestHeader;
 import jakarta.validation.Valid;
 
+import mx.rutaluvianos.identidad.adapter.in.rest.dto.DesafioDeSegundoPasoRespuesta;
 import mx.rutaluvianos.identidad.adapter.in.rest.dto.RefrescoRespuesta;
 import mx.rutaluvianos.identidad.adapter.in.rest.dto.SesionRespuesta;
 import mx.rutaluvianos.identidad.adapter.in.rest.dto.SolicitudDeInicio;
@@ -28,11 +32,14 @@ import mx.rutaluvianos.identidad.adapter.in.rest.seguridad.IdentidadDelToken;
 import mx.rutaluvianos.identidad.domain.valor.SesionId;
 import mx.rutaluvianos.identidad.application.caso.CerrarSesion;
 import mx.rutaluvianos.identidad.application.caso.IniciarSesion;
+import mx.rutaluvianos.identidad.application.dto.DesafioDeSegundoPaso;
+import mx.rutaluvianos.identidad.application.dto.ResultadoDeInicio;
 import mx.rutaluvianos.identidad.application.dto.SesionIniciada;
 import mx.rutaluvianos.identidad.application.dto.SesionRefrescada;
 import mx.rutaluvianos.identidad.application.dto.SolicitudInicio;
 import mx.rutaluvianos.identidad.application.port.entrada.RefrescarSesion;
 import mx.rutaluvianos.identidad.domain.error.SesionInvalida;
+import mx.rutaluvianos.identidad.domain.estado.MetodoDeSegundoPaso;
 
 /**
  * {@code POST /v1/sesiones} y {@code DELETE /v1/sesiones/actual} (docs/59 secciones 3.5 y 3.6).
@@ -74,25 +81,46 @@ public class SesionControlador {
         this.decodificadorDeCierre = decodificadorDeCierre;
     }
 
+    /**
+     * Inicia sesión. Con la contraseña correcta puede pasar una de dos cosas: si el rol no exige segundo
+     * paso, la {@link SesionRespuesta} de siempre; si lo exige (admin, operador, soporte, cobranza), un
+     * {@link DesafioDeSegundoPasoRespuesta} con un acceso intermedio y <strong>sin</strong> acceso
+     * completo (docs/83 S1, S3). Es compatible: quien no tiene esos roles no ve ningún cambio (S2).
+     */
     @PostMapping
-    public SesionRespuesta iniciar(@Valid @RequestBody SolicitudDeInicio solicitud,
+    public ResponseEntity<Object> iniciar(@Valid @RequestBody SolicitudDeInicio solicitud,
             HttpServletRequest peticion) {
-        SesionIniciada iniciada = iniciarSesion.ejecutar(new SolicitudInicio(
+        ResultadoDeInicio resultado = iniciarSesion.iniciar(new SolicitudInicio(
                 solicitud.correo(),
                 solicitud.contrasena(),
                 solicitud.recordarme(),
                 solicitud.dispositivo(),
                 peticion.getRemoteAddr()));
 
-        return new SesionRespuesta(
-                iniciada.token(),
-                iniciada.expiraEn(),
-                iniciada.tokenDeRefresco(),
-                iniciada.expiraRefresco(),
-                iniciada.estado(),
-                iniciada.puedeComprar(),
-                iniciada.puedeVender(),
-                iniciada.motivoSuspension().orElse(null));
+        return switch (resultado) {
+            case ResultadoDeInicio.Completo completo -> {
+                SesionIniciada iniciada = completo.sesion();
+                yield ResponseEntity.ok(new SesionRespuesta(
+                        iniciada.token(),
+                        iniciada.expiraEn(),
+                        iniciada.tokenDeRefresco(),
+                        iniciada.expiraRefresco(),
+                        iniciada.estado(),
+                        iniciada.puedeComprar(),
+                        iniciada.puedeVender(),
+                        iniciada.motivoSuspension().orElse(null)));
+            }
+            case ResultadoDeInicio.RequiereSegundoPaso exige -> {
+                DesafioDeSegundoPaso desafio = exige.desafio();
+                yield ResponseEntity.ok(new DesafioDeSegundoPasoRespuesta(
+                        true,
+                        desafio.accesoIntermedio().valor(),
+                        desafio.accesoIntermedio().expiraEn(),
+                        desafio.pendiente().name(),
+                        desafio.metodo().map(MetodoDeSegundoPaso::codigo).orElse(null),
+                        List.of(MetodoDeSegundoPaso.APP.codigo(), MetodoDeSegundoPaso.CORREO.codigo())));
+            }
+        };
     }
 
     /**

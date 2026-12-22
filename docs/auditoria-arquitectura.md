@@ -127,3 +127,26 @@ algoritmo dan 401.
 **Límites conocidos (no bloquean):** sigue habiendo **una sola clave** en el JWKS (la rotación sigue pendiente, `docs/70` §9); el
 arranque real con `spring-boot:run` y un `curl` al JWKS no se probaron (solo Testcontainers); la ruta del JWKS queda fuera de `/v1`
 por ser el descubrimiento estándar y hay que confirmarla con el dueño.
+
+---
+
+## Entrega S (22-12-2026): segundo paso del admin (`docs/83` §3, decisiones 64, 231, 254, 256; API 1.7.0, V7)
+
+**Quien audita:** el coordinador, tras **dos rondas** del agente revisor (veredicto final `APROBADO`; 28 mutaciones en la primera ronda
+y 21 en la segunda; sus hallazgos H-01 a H-06 y H-09 corregidos, cada uno con prueba que falla si se quita la corrección).
+
+| # | Regla | Comando | Salida real (resumen) | ✅/❌ | Si ❌: qué falta |
+|---|---|---|---|---|---|
+| 3-4 | Cero frameworks ni imports del borde en el núcleo | `grep -rn "org.springframework\|jakarta.persistence\|java.sql\|java.net.http" domain/ application/` | **vacío** (0 líneas); `Totp.java` usa `javax.crypto` de la JDK, no un framework | ✅ | — |
+| 8 | Java 21 | `./scripts/check-java21.sh` | «Java 21 respetado ✅ (avisos: 0)» | ✅ | — |
+| 9 | Arquitectura | `./scripts/check-arquitectura.sh --estricto` | «arquitectura respetada ✅ (modo estricto)» | ✅ | — |
+| 10 | Pruebas | `mvn -B clean test` en `services/identidad` | **`Tests run: 709, Failures: 0, Errors: 0, Skipped: 0`** · BUILD SUCCESS | ✅ | — |
+| 10b | Pruebas con el script del repo | `./scripts/test-todo.sh` | **no se pudo correr aquí** (falta `.tools/junit-console.jar`) | ❌ | Correrlo en la máquina del dueño |
+| 11 | Ningún secreto real en el repositorio | `git grep "IDENTIDAD_SEGUNDO_PASO_CLAVE="` | solo el marcador `cambiar_en_produccion`, que **no es** una clave válida: el servicio no arranca con él | ✅ | — |
+
+**Qué trae:** TOTP (RFC 6238, vectores del RFC en las pruebas), 8 códigos de recuperación con hash argon2id y de un solo uso atómico,
+código por correo de 10 min, bloqueo de 15 min tras 5 fallos, topes de 3 por hora y 10 por día, acceso intermedio de un solo uso,
+marca `amr`, secreto TOTP cifrado con AES-256-GCM, y `/v1/admin/**` y la asignación de roles exigen `mfa`.
+
+**Límites conocidos:** ver `docs/83` §9 (riesgos aceptados y decisiones D-S1 a D-S6). El aviso de bloqueo y el código por correo no se
+entregan hasta que haya proveedor de correo; el comando de servidor para recuperar a un admin aún no existe.

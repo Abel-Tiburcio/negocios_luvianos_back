@@ -112,8 +112,13 @@ public final class ServicioRefrescarSesion implements RefrescarSesion {
         // El token renovado lleva los roles de hoy, no los del login: si cambiaron en estos minutos,
         // el acceso nuevo nace con la verdad vigente (docs/69 §8).
         List<AsignacionDeRol> rolesVigentes = roles.vigentesDe(usuario.id(), ahora);
-        TokenDeAcceso acceso = emisorDeTokens.emitir(
-                nuevoId, usuario.id(), usuario.estado(), rolesVigentes, ahora);
+        // La marca del segundo paso se hereda con la sesión (docs/83 S21): si no, el admin perdería el
+        // acceso a sus rutas a los 15 minutos. Y nunca se concede de más: solo la tiene quien la tenía.
+        TokenDeAcceso acceso = actual.segundoPaso()
+                .map(via -> emisorDeTokens.emitirConSegundoPaso(
+                        nuevoId, usuario.id(), usuario.estado(), rolesVigentes, ahora, via))
+                .orElseGet(() -> emisorDeTokens.emitir(
+                        nuevoId, usuario.id(), usuario.estado(), rolesVigentes, ahora));
 
         transaccion.ejecutar(() -> {
             sesiones.guardar(actual);

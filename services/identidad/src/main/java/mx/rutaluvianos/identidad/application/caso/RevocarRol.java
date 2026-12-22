@@ -11,9 +11,11 @@ import mx.rutaluvianos.identidad.application.port.salida.RepositorioRoles;
 import mx.rutaluvianos.identidad.application.port.salida.SesionesRevocadas;
 import mx.rutaluvianos.identidad.application.port.salida.SesionesVivas;
 import mx.rutaluvianos.identidad.application.port.salida.Transaccion;
+import mx.rutaluvianos.identidad.domain.error.SegundoPasoRequerido;
 import mx.rutaluvianos.identidad.domain.estado.EstadoRol;
 import mx.rutaluvianos.identidad.domain.modelo.AsignacionDeRol;
 import mx.rutaluvianos.identidad.domain.politica.ReglasDeAsignacionDeRoles;
+import mx.rutaluvianos.identidad.domain.politica.SegundoPasoObligatorio;
 import mx.rutaluvianos.identidad.domain.valor.AsignacionDeRolId;
 import mx.rutaluvianos.identidad.domain.valor.SesionId;
 import mx.rutaluvianos.identidad.domain.valor.UsuarioId;
@@ -88,10 +90,15 @@ public final class RevocarRol {
      * @param quienPide    quién ejecuta el {@code DELETE}; sale del token, no del cuerpo
      * @param asignacionId rol que se quiere quitar
      */
-    public void ejecutar(UsuarioId quienPide, AsignacionDeRolId asignacionId) {
+    public void ejecutar(UsuarioId quienPide, AsignacionDeRolId asignacionId, boolean conSegundoPaso) {
         Objects.requireNonNull(quienPide, "Quien pide revocar el rol es obligatorio");
         Objects.requireNonNull(asignacionId, "La asignación a revocar es obligatoria");
         Instant ahora = reloj.ahora();
+
+        // Deny-by-default (docs/83 S22): lo que manda es la base, no el token (ver AsignarRol).
+        if (!conSegundoPaso && SegundoPasoObligatorio.aplicaA(roles.vigentesDe(quienPide, ahora), ahora)) {
+            throw new SegundoPasoRequerido();
+        }
 
         Optional<AsignacionDeRol> hallada = roles.buscarPorId(asignacionId);
         if (hallada.isEmpty()) {

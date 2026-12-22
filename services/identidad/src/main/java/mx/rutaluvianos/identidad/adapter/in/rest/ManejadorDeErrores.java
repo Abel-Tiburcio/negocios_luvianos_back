@@ -39,6 +39,10 @@ import mx.rutaluvianos.identidad.domain.error.NombreInvalido;
 import mx.rutaluvianos.identidad.domain.error.NoPuedesAsignarteEseRol;
 import mx.rutaluvianos.identidad.domain.error.RolInvalido;
 import mx.rutaluvianos.identidad.domain.error.RolYaAsignado;
+import mx.rutaluvianos.identidad.domain.error.SegundoPasoBloqueado;
+import mx.rutaluvianos.identidad.domain.error.SegundoPasoNoConfigurado;
+import mx.rutaluvianos.identidad.domain.error.SegundoPasoRequerido;
+import mx.rutaluvianos.identidad.domain.error.SegundoPasoYaConfigurado;
 import mx.rutaluvianos.identidad.domain.error.SesionInvalida;
 import mx.rutaluvianos.identidad.domain.error.SesionRevocada;
 import mx.rutaluvianos.identidad.domain.error.SesionVencida;
@@ -125,6 +129,10 @@ public class ManejadorDeErrores extends ResponseEntityExceptionHandler {
             Map.entry("NO_PUEDES_ASIGNARTE_ESE_ROL", "No puedes asignarte ese rol"),
             Map.entry("SIN_PERMISO_PARA_ASIGNAR", "No puedes gestionar esos roles"),
             Map.entry("SIN_PERMISO", "No puedes hacer esa operación"),
+            Map.entry("SEGUNDO_PASO_BLOQUEADO", "El segundo paso está bloqueado un rato"),
+            Map.entry("SEGUNDO_PASO_YA_CONFIGURADO", "El segundo paso ya está configurado"),
+            Map.entry("SEGUNDO_PASO_NO_CONFIGURADO", "Falta configurar el segundo paso"),
+            Map.entry("SEGUNDO_PASO_REQUERIDO", "Falta el segundo paso"),
             Map.entry("PETICION_INVALIDA", "La petición no es válida"),
             Map.entry("ERROR_INTERNO", "Algo salió mal"));
 
@@ -276,6 +284,19 @@ public class ManejadorDeErrores extends ResponseEntityExceptionHandler {
         if (error instanceof DemasiadosEnvios bloqueo) {
             return new Traduccion(HttpStatus.TOO_MANY_REQUESTS, "DEMASIADOS_ENVIOS", detalle,
                     bloqueo.espera().toSeconds(), null);
+        }
+        if (error instanceof SegundoPasoBloqueado bloqueo) {
+            return new Traduccion(HttpStatus.TOO_MANY_REQUESTS, "SEGUNDO_PASO_BLOQUEADO", detalle,
+                    bloqueo.espera().toSeconds(), null);
+        }
+        if (error instanceof SegundoPasoYaConfigurado) {
+            return new Traduccion(HttpStatus.CONFLICT, "SEGUNDO_PASO_YA_CONFIGURADO", detalle);
+        }
+        if (error instanceof SegundoPasoNoConfigurado) {
+            return new Traduccion(HttpStatus.CONFLICT, "SEGUNDO_PASO_NO_CONFIGURADO", detalle);
+        }
+        if (error instanceof SegundoPasoRequerido) {
+            return new Traduccion(HttpStatus.FORBIDDEN, "SEGUNDO_PASO_REQUERIDO", detalle);
         }
         if (error instanceof TransicionInvalida || error instanceof MotivoRequerido
                 || error instanceof HashInvalido) {

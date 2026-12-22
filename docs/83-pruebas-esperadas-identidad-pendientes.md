@@ -115,7 +115,7 @@ decisiones 64, 135 y 231, `docs/52` §1, §2 y §6.
 | # | Dado | Cuando | Entonces |
 |---|---|---|---|
 | S16 | Un admin que **eligió el correo** como segundo paso (decisión 231) | Inicia sesión | Recibe un **código de 6 dígitos por correo**; entra al escribirlo ✅ |
-| S17 | Ese código | Se usa o pasan **15 minutos** | **Deja de valer** (un solo uso) 🟡 Q4 |
+| S17 | Ese código | Se usa o pasan **10 minutos** | **Deja de valer** (un solo uso) ✅ decisión 256 (antes decía 15) |
 | S18 | `[Caso de abuso]` Un código pedido **para otro usuario** | Se escribe en la sesión de este | **Rechazado** (el código está atado a quien lo pidió) ✅ |
 | S19 | Pedir un código de nuevo | Se pide antes de **60 s** | **Rechazado por límite** ✅ (`docs/75` §4.0: 60 s entre reenvíos) |
 | S20 | La respuesta cuando el usuario **existe y cuando no** | Se pide el segundo paso | **Idéntica** en los dos casos (no se revela si la cuenta existe) ✅ (`docs/75`) |
@@ -233,4 +233,35 @@ Sin preguntas abiertas.
 1. Revisas la lista completa (Q1 a Q7 ya son decisiones 253 a 259).
 2. Cuando apruebes `docs/83`, se empieza por **U** (auditoría) y después **J**, **S**, **A** e **I**, con un agente que
    desarrolla y otro que revisa cada uno.
-3. **No se escribe código** de ninguno de los cinco hasta que esta lista esté aprobada.
+3. ~~No se escribe código hasta que esta lista esté aprobada~~ → aprobada el 22-12-2026; **U, J y S ya están hechos y revisados** (ver §9).
+
+---
+
+## 9. Lo construido y lo que se decidió sobre la marcha (22-12-2026)
+
+**Hecho y revisado (un agente desarrolla, otro revisa, el coordinador verifica):**
+
+| Cambio | Qué quedó | Commit local | Pruebas |
+|---|---|---|---|
+| **U** auditoría | Tabla única inmutable (V5), `OperacionAuditada` | `35065d2` | 584 |
+| **J** RS256 | Firma RS256 con `kid`, JWKS, cierre de sesiones (V6), API 1.6.0 | `1478a4d` | 617 |
+| **S** segundo paso | App autenticadora o correo, recuperación, bloqueo, `amr`, V7, API 1.7.0 | pendiente de commit en este documento | 709 |
+
+**Decisiones de diseño que tomó el equipo al construir S** (no estaban en tu lista; están en el código y el revisor las aprobó, pero son **tuyas**: si alguna no te gusta, se cambia):
+
+| # | Qué se decidió | Por qué |
+|---|---|---|
+| D-S1 | **Un solo método por persona** (app **o** correo), sin dar el correo como respaldo de quien eligió la app | Dos métodos duplican la forma de entrar; con el correo de respaldo, quien robe el correo salta la app |
+| D-S2 | **Con el segundo paso ya activo no se reconfigura con solo la contraseña** (409) | Si se pudiera, quien robe la contraseña registraría su propia app. Recuperarse exige los códigos de recuperación o el comando del servidor, que **aún no existe** |
+| D-S3 | `/v1/admin/**` exige `mfa` **siempre**; en las demás rutas solo si el token trae un rol de plataforma; y asignar o quitar roles lo exige según los roles **en la base** | El revisor probó que mirar solo el token deja un hueco de 15 min |
+| D-S4 | Dar un rol de plataforma **cierra las sesiones vivas** de esa persona | Igual que al quitarlo (decisión 204) |
+| D-S5 | El acceso intermedio **se gasta** al completar el paso (lista negra en memoria) | No reutilizable; con varias instancias pasa a Redis (`docs/71` §5) |
+| D-S6 | Topes de código por correo: **3 por hora y 10 por día**, configurables | `docs/54` §6.9.3 |
+
+**Riesgos conocidos y aceptados (el revisor los anotó; no bloquean):**
+- Quien tiene primero la contraseña de una cuenta de plataforma sin segundo paso lo configura él: **el flujo de `crear-admin` (cambio A) debe forzar la activación inmediata**.
+- Con la contraseña de un admin que usa correo, se pueden agotar sus 3 códigos por hora y 10 por día (negación de servicio contra esa persona). Quien ya tiene la contraseña ya está dentro de lo comprometido.
+- `GET /v1/negocios/{id}/roles` solo lee la base y no exige `mfa` (solo lectura); se puede cerrar al construir las pantallas de admin.
+- Diferencia de ~2 ms en el login de una cuenta inexistente (preexistente, dentro del ruido por red).
+- El cifrado del secreto TOTP no tiene rotación de clave (solo el prefijo `v1.`); perder la clave obliga a reconfigurar las apps.
+- El aviso de bloqueo y el código por correo **no se entregan todavía**: no hay proveedor de correo (Resend). Hasta entonces el método correo no se puede completar a mano en desarrollo.

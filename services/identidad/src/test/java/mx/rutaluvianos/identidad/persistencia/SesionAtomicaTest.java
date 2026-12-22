@@ -226,7 +226,7 @@ class SesionAtomicaTest {
         return new IniciarSesion(usuarios, repositorioDeSesiones, intentos, repositorioDeRoles,
                 servicioHash, generadorDeRefresco, emisorDeTokens,
                 new VigenciasDelRefresco(Duration.ofHours(12), Duration.ofDays(30)),
-                reloj, transaccion);
+                reloj, transaccion, new mx.rutaluvianos.identidad.application.dobles.SinSegundoPaso());
     }
 
     private UsuarioId usuarioActivoGuardado() {
@@ -358,6 +358,19 @@ class SesionAtomicaTest {
         public TokenDeAcceso emitir(SesionId sesionId, UsuarioId usuarioId, EstadoUsuario estado,
                 List<AsignacionDeRol> roles, Instant emitidoEn) {
             return new TokenDeAcceso("jwt-de-prueba", emitidoEn.plus(Duration.ofMinutes(15)));
+        }
+
+        @Override
+        public TokenDeAcceso emitirConSegundoPaso(SesionId sesionId, UsuarioId usuarioId,
+                EstadoUsuario estado, List<AsignacionDeRol> roles, Instant emitidoEn,
+                mx.rutaluvianos.identidad.domain.estado.ViaDelSegundoPaso via) {
+            return emitir(sesionId, usuarioId, estado, roles, emitidoEn);
+        }
+
+        @Override
+        public TokenDeAcceso emitirIntermedio(UsuarioId usuarioId, boolean recordarme,
+                String dispositivo, Instant emitidoEn) {
+            return new TokenDeAcceso("intermedio-de-prueba", emitidoEn.plus(Duration.ofMinutes(10)));
         }
     }
 }

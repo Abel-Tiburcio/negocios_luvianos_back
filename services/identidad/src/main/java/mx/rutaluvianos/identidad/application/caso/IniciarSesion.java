@@ -6,10 +6,13 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
+import mx.rutaluvianos.identidad.application.dto.DesafioDeSegundoPaso;
+import mx.rutaluvianos.identidad.application.dto.ResultadoDeInicio;
 import mx.rutaluvianos.identidad.application.dto.SesionIniciada;
 import mx.rutaluvianos.identidad.application.dto.SolicitudInicio;
 import mx.rutaluvianos.identidad.application.dto.TokenDeAcceso;
 import mx.rutaluvianos.identidad.application.dto.VigenciasDelRefresco;
+import mx.rutaluvianos.identidad.application.port.entrada.PrepararDesafioDeSegundoPaso;
 import mx.rutaluvianos.identidad.application.port.salida.EmisorDeTokens;
 import mx.rutaluvianos.identidad.application.port.salida.GeneradorDeRefresco;
 import mx.rutaluvianos.identidad.application.port.salida.Reloj;
@@ -28,6 +31,7 @@ import mx.rutaluvianos.identidad.domain.valor.SesionId;
 import mx.rutaluvianos.identidad.domain.modelo.Usuario;
 import mx.rutaluvianos.identidad.domain.error.CorreoInvalido;
 import mx.rutaluvianos.identidad.domain.error.CredencialesInvalidas;
+import mx.rutaluvianos.identidad.domain.error.SegundoPasoRequerido;
 
 /**
  * CU-04: entrar con correo y contrasena y abrir una sesion (docs/55 seccion 5).
@@ -62,6 +66,13 @@ import mx.rutaluvianos.identidad.domain.error.CredencialesInvalidas;
  * ni sesion ni intento a medias, y el cliente recibe el error en vez de un token de una sesion que
  * el servidor no conoce.</p>
  *
+ * <p><strong>Segundo paso del admin (decision 231, docs/83 seccion 3).</strong> Si la persona tiene un
+ * rol que lo exige (admin, operador, soporte, cobranza), la contrasena correcta <strong>no abre
+ * sesion</strong>: {@link #iniciar} devuelve un {@link ResultadoDeInicio.RequiereSegundoPaso} con un
+ * acceso intermedio. Los demas roles entran igual que siempre. {@link #ejecutar} sigue devolviendo
+ * solo una sesion completa y, ante una cuenta que exige el segundo paso, lanza
+ * {@link SegundoPasoRequerido}: no existe camino por este caso de uso que abra sesion sin el.</p>
+ *
  * <p>El token se genera <strong>fuera</strong> de la transaccion: un generador no es un dato que se
  * pueda revertir y no debe alargar el bloque de base de datos. Los intentos fallidos tambien se
  * anotan fuera de la transaccion de exito, porque su razon de ser es persistir aunque la entrada
@@ -79,6 +90,7 @@ public final class IniciarSesion {
     private final VigenciasDelRefresco vigencias;
     private final Reloj reloj;
     private final Transaccion transaccion;
+    private final PrepararDesafioDeSegundoPaso desafios;
 
     public IniciarSesion(RepositorioUsuarios usuarios,
                          RepositorioSesiones sesiones,
@@ -89,7 +101,8 @@ public final class IniciarSesion {
                          EmisorDeTokens emisorDeTokens,
                          VigenciasDelRefresco vigencias,
                          Reloj reloj,
-                         Transaccion transaccion) {
+                         Transaccion transaccion,
+                         PrepararDesafioDeSegundoPaso desafios) {
         this.usuarios = Objects.requireNonNull(usuarios, "El repositorio de usuarios es obligatorio");
         this.sesiones = Objects.requireNonNull(sesiones, "El repositorio de sesiones es obligatorio");
         this.intentos = Objects.requireNonNull(intentos, "El repositorio de intentos es obligatorio");
@@ -103,9 +116,22 @@ public final class IniciarSesion {
                 "Las vigencias del refresco son obligatorias");
         this.reloj = Objects.requireNonNull(reloj, "El reloj es obligatorio");
         this.transaccion = Objects.requireNonNull(transaccion, "La transacción es obligatoria");
+        this.desafios = Objects.requireNonNull(desafios, "El preparador del segundo paso es obligatorio");
     }
 
+    /**
+     * Entrada que solo admite una sesion completa: para quien exige segundo paso lanza
+     * {@link SegundoPasoRequerido}. La API usa {@link #iniciar}.
+     */
     public SesionIniciada ejecutar(SolicitudInicio solicitud) {
+        return switch (iniciar(solicitud)) {
+            case ResultadoDeInicio.Completo completo -> completo.sesion();
+            case ResultadoDeInicio.RequiereSegundoPaso pendiente -> throw new SegundoPasoRequerido();
+        };
+    }
+
+    /** La entrada de la API: o una sesion, o el desafio del segundo paso (docs/83 S1 y S2). */
+    public ResultadoDeInicio iniciar(SolicitudInicio solicitud) {
         Objects.requireNonNull(solicitud, "La solicitud de inicio de sesión es obligatoria");
         Instant ahora = reloj.ahora();
         String ip = textoLimpio(solicitud.ip());
@@ -146,6 +172,15 @@ public final class IniciarSesion {
         boolean puedeVender = usuario.puedeVender(
                 PermisosPorRol.hayRolDeNegocioVigente(rolesVigentes, ahora));
 
+        // Segundo paso (decision 231): la contrasena ya fue correcta, pero quien tiene un rol de
+        // plataforma NO recibe sesion todavia, solo un acceso intermedio de un solo proposito.
+        Optional<DesafioDeSegundoPaso> desafio = desafios.preparar(
+                usuario, rolesVigentes, solicitud.recordarme(), solicitud.dispositivo(), ip, ahora);
+        if (desafio.isPresent()) {
+            intentos.registrar(correo.valor(), ip, true, ahora);
+            return new ResultadoDeInicio.RequiereSegundoPaso(desafio.orElseThrow());
+        }
+
         SesionId sesionId = SesionId.generar();
         String refresco = generadorDeRefresco.generar();
         Sesion sesion = Sesion.abrir(sesionId, usuario.id(), HuellaDeToken.de(refresco),
@@ -159,7 +194,7 @@ public final class IniciarSesion {
             return null;
         });
 
-        return new SesionIniciada(acceso.valor(),
+        return new ResultadoDeInicio.Completo(new SesionIniciada(acceso.valor(),
                 acceso.expiraEn(),
                 refresco,
                 sesion.expiraEn(),
@@ -167,7 +202,7 @@ public final class IniciarSesion {
                 usuario.estado(),
                 usuario.puedeComprar(),
                 puedeVender,
-                usuario.suspensionMotivo());
+                usuario.suspensionMotivo()));
     }
 
     /** Paso 1: un correo ilegible es una credencial invalida, nunca {@code CorreoInvalido}. */

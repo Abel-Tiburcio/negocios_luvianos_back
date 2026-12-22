@@ -63,6 +63,37 @@ rutaluvianos:
     refresco-ttl: ${IDENTIDAD_JWT_REFRESCO_TTL:PT12H}
     refresco-recordarme-ttl: ${IDENTIDAD_JWT_REFRESCO_RECORDARME_TTL:P30D}
 
+  # Segundo paso del personal de plataforma (cambio S, decisiones 64, 231 y 256, docs/83 §3).
+  # TODOS los tiempos y límites son configuración; ninguno está fijo en el código.
+  segundo-paso:
+    # En producción NO se puede apagar (GuardiaDeEntorno). Apagado, admin/operador/soporte/cobranza
+    # entran solo con contraseña: solo para desarrollar.
+    habilitado: ${IDENTIDAD_SEGUNDO_PASO_HABILITADO:true}
+    # Clave AES-256 (32 bytes en Base64) con la que se cifra el secreto de la app autenticadora.
+    # NO tiene valor por defecto ni está en el repositorio: con el segundo paso habilitado y sin
+    # clave válida el servicio NO arranca. Genera una con: openssl rand -base64 32
+    clave-de-cifrado: ${IDENTIDAD_SEGUNDO_PASO_CLAVE:}
+    # Nombre con el que la app autenticadora muestra la cuenta.
+    emisor-totp: ${IDENTIDAD_SEGUNDO_PASO_EMISOR:Ruta Luvianos}
+    # Vigencia del acceso intermedio (el que sale de la contraseña y solo sirve para el segundo paso).
+    acceso-intermedio-ttl: ${IDENTIDAD_SEGUNDO_PASO_ACCESO_INTERMEDIO_TTL:PT10M}
+    # Decisión 256: el código por correo vale 10 minutos y es de un solo uso
+    # (docs/83 S17 decía 15; manda la decisión 256, que es posterior y del dueño).
+    codigo-correo-vigencia: ${IDENTIDAD_SEGUNDO_PASO_CODIGO_CORREO_VIGENCIA:PT10M}
+    # Decisión 256: 5 intentos fallidos bloquean 15 minutos y se avisa por correo.
+    intentos-maximos: ${IDENTIDAD_SEGUNDO_PASO_INTENTOS_MAXIMOS:5}
+    bloqueo: ${IDENTIDAD_SEGUNDO_PASO_BLOQUEO:PT15M}
+    # Mínimo entre dos envíos del código por correo (S19).
+    espera-reenvio: ${IDENTIDAD_SEGUNDO_PASO_ESPERA_REENVIO:PT60S}
+    # Códigos de recuperación que se entregan al configurar la app (S5).
+    codigos-de-recuperacion: ${IDENTIDAD_SEGUNDO_PASO_CODIGOS_DE_RECUPERACION:8}
+    # Ventana de TOTP: pasos hacia cada lado del actual (1 = actual ± 1) y duración de un paso (RFC 6238).
+    ventana-totp: ${IDENTIDAD_SEGUNDO_PASO_VENTANA_TOTP:1}
+    paso-totp: ${IDENTIDAD_SEGUNDO_PASO_PASO_TOTP:PT30S}
+    # Tope de códigos por correo por persona (docs/54 §6.9.3): 3 por hora y 10 por día.
+    envios-por-hora: ${IDENTIDAD_SEGUNDO_PASO_ENVIOS_POR_HORA:3}
+    envios-por-dia: ${IDENTIDAD_SEGUNDO_PASO_ENVIOS_POR_DIA:10}
+
 # Auditoría (decisiones 253 y 254): una sola tabla `identidad.auditoria`, sin UPDATE ni
 # DELETE. POLÍTICA DE RETENCIÓN: 2 años. No hay borrado automático ni propiedad que lo
 # controle; depurar lo vencido será una migración o procedimiento aprobado aparte.

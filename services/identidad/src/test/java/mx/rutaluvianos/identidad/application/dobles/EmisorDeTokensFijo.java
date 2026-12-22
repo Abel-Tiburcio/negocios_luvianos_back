@@ -7,6 +7,7 @@ import java.util.List;
 import mx.rutaluvianos.identidad.application.dto.TokenDeAcceso;
 import mx.rutaluvianos.identidad.application.port.salida.EmisorDeTokens;
 import mx.rutaluvianos.identidad.domain.estado.EstadoUsuario;
+import mx.rutaluvianos.identidad.domain.estado.ViaDelSegundoPaso;
 import mx.rutaluvianos.identidad.domain.modelo.AsignacionDeRol;
 import mx.rutaluvianos.identidad.domain.valor.SesionId;
 import mx.rutaluvianos.identidad.domain.valor.UsuarioId;
@@ -33,11 +34,40 @@ public final class EmisorDeTokensFijo implements EmisorDeTokens {
     public TokenDeAcceso emitir(SesionId sesionId, UsuarioId usuarioId, EstadoUsuario estado,
             List<AsignacionDeRol> rolesVigentes, Instant emitidoEn) {
         secuencia++;
+        ultimaVia = null;
         ultimaSesion = sesionId;
         ultimoUsuario = usuarioId;
         ultimoEstado = estado;
         ultimosRoles = rolesVigentes == null ? List.of() : List.copyOf(rolesVigentes);
         return new TokenDeAcceso("jwt-%d".formatted(secuencia), emitidoEn.plus(VIGENCIA));
+    }
+
+    private ViaDelSegundoPaso ultimaVia;
+    private boolean huboIntermedio;
+
+    @Override
+    public TokenDeAcceso emitirConSegundoPaso(SesionId sesionId, UsuarioId usuarioId, EstadoUsuario estado,
+            List<AsignacionDeRol> rolesVigentes, Instant emitidoEn, ViaDelSegundoPaso via) {
+        TokenDeAcceso token = emitir(sesionId, usuarioId, estado, rolesVigentes, emitidoEn);
+        ultimaVia = via;
+        return token;
+    }
+
+    @Override
+    public TokenDeAcceso emitirIntermedio(UsuarioId usuarioId, boolean recordarme, String dispositivo,
+            Instant emitidoEn) {
+        huboIntermedio = true;
+        ultimoUsuario = usuarioId;
+        return new TokenDeAcceso("intermedio-%d".formatted(++secuencia), emitidoEn.plus(Duration.ofMinutes(10)));
+    }
+
+    /** Con qué se pasó el segundo paso en el último acceso completo (null si no se pasó). */
+    public ViaDelSegundoPaso ultimaVia() {
+        return ultimaVia;
+    }
+
+    public boolean huboIntermedio() {
+        return huboIntermedio;
     }
 
     public SesionId ultimaSesion() {

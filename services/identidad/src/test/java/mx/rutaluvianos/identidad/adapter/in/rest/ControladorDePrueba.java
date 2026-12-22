@@ -50,6 +50,16 @@ import mx.rutaluvianos.identidad.domain.error.UsuarioNoActivo;
 @RestController
 public class ControladorDePrueba {
 
+    /**
+     * Ruta mínima de administración de plataforma (docs/83 S22). Aún no existe ninguna de M1 a M13, así
+     * que esta ruta de {@code src/test} hace de ellas: lo que la protege es la regla de
+     * {@code /v1/admin/**} de {@code ConfiguracionDeSeguridad}, no esta clase.
+     */
+    @GetMapping("/v1/admin/prueba")
+    public Map<String, String> rutaDeAdministracion() {
+        return Map.of("estado", "admin");
+    }
+
     @GetMapping("/prueba/ok")
     public Map<String, String> ok() {
         return Map.of("estado", "ok");

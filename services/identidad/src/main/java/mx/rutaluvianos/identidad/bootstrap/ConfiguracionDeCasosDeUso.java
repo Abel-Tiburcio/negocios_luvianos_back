@@ -14,14 +14,25 @@ import mx.rutaluvianos.identidad.application.caso.DarDeBajaUsuario;
 import mx.rutaluvianos.identidad.application.caso.IniciarSesion;
 import mx.rutaluvianos.identidad.application.caso.RegistrarUsuario;
 import mx.rutaluvianos.identidad.application.caso.RevocarRol;
+import mx.rutaluvianos.identidad.application.caso.ServicioCompletarSegundoPaso;
+import mx.rutaluvianos.identidad.application.caso.ServicioConfigurarSegundoPaso;
+import mx.rutaluvianos.identidad.application.caso.ServicioPrepararDesafioDeSegundoPaso;
 import mx.rutaluvianos.identidad.application.caso.ServicioConsultarPerfil;
 import mx.rutaluvianos.identidad.application.caso.ServicioRefrescarSesion;
 import mx.rutaluvianos.identidad.application.caso.SolicitarCodigo;
 import mx.rutaluvianos.identidad.application.caso.VerificarCorreo;
 import mx.rutaluvianos.identidad.application.dto.VigenciasDelRefresco;
+import mx.rutaluvianos.identidad.application.port.entrada.CompletarSegundoPaso;
+import mx.rutaluvianos.identidad.application.port.entrada.ConfigurarSegundoPaso;
 import mx.rutaluvianos.identidad.application.port.entrada.ConsultarPerfil;
+import mx.rutaluvianos.identidad.application.port.entrada.PrepararDesafioDeSegundoPaso;
 import mx.rutaluvianos.identidad.application.port.entrada.RefrescarSesion;
+import mx.rutaluvianos.identidad.application.port.salida.AvisadorDeSeguridad;
+import mx.rutaluvianos.identidad.application.port.salida.CifradorDeSecretos;
 import mx.rutaluvianos.identidad.application.port.salida.EnviadorCodigo;
+import mx.rutaluvianos.identidad.application.port.salida.GeneradorDeSecretosDeSegundoPaso;
+import mx.rutaluvianos.identidad.application.port.salida.RepositorioCodigosDeRecuperacion;
+import mx.rutaluvianos.identidad.application.port.salida.RepositorioSegundoPaso;
 import mx.rutaluvianos.identidad.application.port.salida.EmisorDeTokens;
 import mx.rutaluvianos.identidad.application.port.salida.GeneradorCodigo;
 import mx.rutaluvianos.identidad.application.port.salida.GeneradorDeRefresco;
@@ -38,8 +49,11 @@ import mx.rutaluvianos.identidad.application.port.salida.ServicioHash;
 import mx.rutaluvianos.identidad.application.port.salida.SesionesRevocadas;
 import mx.rutaluvianos.identidad.application.port.salida.SesionesVivas;
 import mx.rutaluvianos.identidad.application.port.salida.Transaccion;
+import mx.rutaluvianos.identidad.application.soporte.CodigosDeSegundoPasoPorCorreo;
+import mx.rutaluvianos.identidad.application.soporte.CodigosDeSegundoPasoPorCorreoBasico;
 import mx.rutaluvianos.identidad.application.soporte.OperacionAuditada;
 import mx.rutaluvianos.identidad.application.soporte.OperacionAuditadaTransaccional;
+import mx.rutaluvianos.identidad.domain.politica.PoliticaDelSegundoPaso;
 
 /**
  * Borde de composición de los casos de uso de la API (entrega 6b, docs/59 §5).
@@ -119,12 +133,83 @@ public class ConfiguracionDeCasosDeUso {
             EmisorDeTokens emisorDeTokens,
             Reloj reloj,
             Transaccion transaccion,
+            PrepararDesafioDeSegundoPaso desafios,
             @Value("${rutaluvianos.jwt.refresco-ttl}") Duration vigenciaRefresco,
             @Value("${rutaluvianos.jwt.refresco-recordarme-ttl}") Duration vigenciaRecordarme) {
         return new IniciarSesion(usuarios, sesiones, intentos, roles, servicioHash,
                 generadorDeRefresco,
                 emisorDeTokens, new VigenciasDelRefresco(vigenciaRefresco, vigenciaRecordarme),
-                reloj, transaccion);
+                reloj, transaccion, desafios);
+    }
+
+    // ------------------------------------------------------------------
+    // Segundo paso del personal de plataforma (cambio S). Los tiempos y límites salen de la
+    // configuración (rutaluvianos.segundo-paso.*): ninguno está fijo en el código.
+    // ------------------------------------------------------------------
+
+    @Bean
+    PoliticaDelSegundoPaso politicaDelSegundoPaso(
+            @Value("${rutaluvianos.segundo-paso.codigo-correo-vigencia}") Duration vigenciaCodigoCorreo,
+            @Value("${rutaluvianos.segundo-paso.intentos-maximos}") int intentosMaximos,
+            @Value("${rutaluvianos.segundo-paso.bloqueo}") Duration bloqueo,
+            @Value("${rutaluvianos.segundo-paso.espera-reenvio}") Duration esperaEntreReenvios,
+            @Value("${rutaluvianos.segundo-paso.codigos-de-recuperacion}") int codigosDeRecuperacion,
+            @Value("${rutaluvianos.segundo-paso.ventana-totp}") int ventanaTotp,
+            @Value("${rutaluvianos.segundo-paso.paso-totp}") Duration pasoTotp,
+            @Value("${rutaluvianos.segundo-paso.envios-por-hora}") int enviosPorHora,
+            @Value("${rutaluvianos.segundo-paso.envios-por-dia}") int enviosPorDia) {
+        return new PoliticaDelSegundoPaso(vigenciaCodigoCorreo, intentosMaximos, bloqueo,
+                esperaEntreReenvios, codigosDeRecuperacion, ventanaTotp, pasoTotp, enviosPorHora,
+                enviosPorDia);
+    }
+
+    @Bean
+    CodigosDeSegundoPasoPorCorreo codigosDeSegundoPasoPorCorreo(RepositorioCodigos codigos,
+            ServicioHash servicioHash, GeneradorCodigo generadorCodigo, EnviadorCodigo enviador,
+            PoliticaDelSegundoPaso politica) {
+        return new CodigosDeSegundoPasoPorCorreoBasico(codigos, servicioHash, generadorCodigo, enviador,
+                politica);
+    }
+
+    @Bean
+    PrepararDesafioDeSegundoPaso prepararDesafioDeSegundoPaso(
+            @Value("${rutaluvianos.segundo-paso.habilitado}") boolean habilitado,
+            RepositorioSegundoPaso segundoPasos, EmisorDeTokens emisorDeTokens,
+            CodigosDeSegundoPasoPorCorreo codigosPorCorreo, OperacionAuditada auditada) {
+        return new ServicioPrepararDesafioDeSegundoPaso(habilitado, segundoPasos, emisorDeTokens,
+                codigosPorCorreo, auditada);
+    }
+
+    @Bean
+    ConfigurarSegundoPaso configurarSegundoPaso(
+            @Value("${rutaluvianos.segundo-paso.habilitado}") boolean habilitado,
+            RepositorioUsuarios usuarios, RepositorioRoles roles, RepositorioSegundoPaso segundoPasos,
+            RepositorioCodigosDeRecuperacion recuperacion, CifradorDeSecretos cifrador,
+            GeneradorDeSecretosDeSegundoPaso generador, ServicioHash servicioHash,
+            CodigosDeSegundoPasoPorCorreo codigosPorCorreo, OperacionAuditada auditada, Reloj reloj,
+            PoliticaDelSegundoPaso politica,
+            @Value("${rutaluvianos.segundo-paso.emisor-totp}") String emisorTotp) {
+        return new ServicioConfigurarSegundoPaso(habilitado, usuarios, roles, segundoPasos, recuperacion,
+                cifrador, generador, servicioHash, codigosPorCorreo, auditada, reloj, politica,
+                emisorTotp);
+    }
+
+    @Bean
+    CompletarSegundoPaso completarSegundoPaso(
+            @Value("${rutaluvianos.segundo-paso.habilitado}") boolean habilitado,
+            RepositorioUsuarios usuarios, RepositorioRoles roles, RepositorioSegundoPaso segundoPasos,
+            RepositorioCodigosDeRecuperacion recuperacion, RepositorioCodigos codigos,
+            RepositorioSesiones sesiones, ServicioHash servicioHash, CifradorDeSecretos cifrador,
+            GeneradorDeRefresco generadorDeRefresco, EmisorDeTokens emisorDeTokens,
+            SesionesRevocadas desafiosGastados, RegistroDeAuditoria auditoria,
+            OperacionAuditada auditada, AvisadorDeSeguridad avisador,
+            Reloj reloj, PoliticaDelSegundoPaso politica,
+            @Value("${rutaluvianos.jwt.refresco-ttl}") Duration vigenciaRefresco,
+            @Value("${rutaluvianos.jwt.refresco-recordarme-ttl}") Duration vigenciaRecordarme) {
+        return new ServicioCompletarSegundoPaso(habilitado, usuarios, roles, segundoPasos, recuperacion,
+                codigos, sesiones, servicioHash, cifrador, generadorDeRefresco, emisorDeTokens,
+                new VigenciasDelRefresco(vigenciaRefresco, vigenciaRecordarme), desafiosGastados,
+                auditoria, auditada, avisador, reloj, politica);
     }
 
     /**
@@ -170,8 +255,11 @@ public class ConfiguracionDeCasosDeUso {
      * de la base resuelve la carrera de dos peticiones idénticas.
      */
     @Bean
-    AsignarRol asignarRol(RepositorioUsuarios usuarios, RepositorioRoles roles, Reloj reloj) {
-        return new AsignarRol(usuarios, roles, reloj);
+    AsignarRol asignarRol(RepositorioUsuarios usuarios, RepositorioRoles roles, Reloj reloj,
+            SesionesVivas sesionesVivas, SesionesRevocadas revocadas, Transaccion transaccion,
+            @Value("${rutaluvianos.jwt.acceso-ttl}") Duration vigenciaDelAcceso) {
+        return new AsignarRol(usuarios, roles, reloj, sesionesVivas, revocadas, transaccion,
+                vigenciaDelAcceso);
     }
 
     /**

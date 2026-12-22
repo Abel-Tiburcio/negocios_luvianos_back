@@ -4,6 +4,7 @@ import mx.rutaluvianos.identidad.adapter.out.persistencia.entidad.SesionFila;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
+import mx.rutaluvianos.identidad.domain.estado.ViaDelSegundoPaso;
 import mx.rutaluvianos.identidad.domain.modelo.Sesion;
 import mx.rutaluvianos.identidad.domain.valor.FamiliaDeSesiones;
 import mx.rutaluvianos.identidad.domain.valor.SesionId;
@@ -43,7 +44,10 @@ public class MapeadorSesion {
                 micros(fila.getRevocadaEn()),
                 fila.getReemplazadaPor() == null
                         ? null
-                        : new SesionId(fila.getReemplazadaPor()));
+                        : new SesionId(fila.getReemplazadaPor()),
+                fila.getSegundoPasoVia() == null
+                        ? null
+                        : ViaDelSegundoPaso.valueOf(fila.getSegundoPasoVia()));
     }
 
     /** Objeto de dominio -> fila nueva; no toca el agregado. */
@@ -62,6 +66,7 @@ public class MapeadorSesion {
         fila.setCreadoEn(micros(sesion.creadoEn()));
         fila.setExpiraEn(micros(sesion.expiraEn()));
         fila.setRevocadaEn(micros(sesion.revocadaEn().orElse(null)));
+        fila.setSegundoPasoVia(sesion.segundoPaso().map(Enum::name).orElse(null));
         return fila;
     }
 

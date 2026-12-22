@@ -32,7 +32,8 @@ public class GuardiaDeEntorno {
     private static final String ENTORNO_PRODUCCION = "produccion";
 
     public GuardiaDeEntorno(Environment entorno,
-            @Value("${rutaluvianos.entorno:desarrollo}") String nombreDelEntorno) {
+            @Value("${rutaluvianos.entorno:desarrollo}") String nombreDelEntorno,
+            @Value("${rutaluvianos.segundo-paso.habilitado:true}") boolean segundoPasoHabilitado) {
         boolean qaActivo = Arrays.asList(entorno.getActiveProfiles()).stream()
                 .anyMatch(perfil -> PERFIL_QA.equalsIgnoreCase(perfil));
         boolean produccion = ENTORNO_PRODUCCION.equals(
@@ -42,6 +43,14 @@ public class GuardiaDeEntorno {
                     El perfil 'qa' no puede arrancar con ENTORNO=produccion: alarga el token de \
                     acceso a 12 horas y en produccion tiene que durar 15 minutos (docs/70 §2). \
                     Quita 'qa' de SPRING_PROFILES_ACTIVE o corrige ENTORNO antes de arrancar.""");
+        }
+        // Apagar el segundo paso deja a admin, operador, soporte y cobranza con solo la contraseña
+        // (decisiones 64 y 231). Sirve para desarrollar; en producción sería un agujero (docs/83 S1).
+        if (produccion && !segundoPasoHabilitado) {
+            throw new IllegalStateException("""
+                    IDENTIDAD_SEGUNDO_PASO_HABILITADO=false no puede arrancar con ENTORNO=produccion: \
+                    el personal de plataforma entraria solo con contraseña (decisiones 64 y 231). \
+                    Quita la variable o ponla en true antes de arrancar.""");
         }
     }
 }

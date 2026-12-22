@@ -11,6 +11,7 @@ import java.util.Optional;
 import mx.rutaluvianos.identidad.domain.error.SesionInvalida;
 import mx.rutaluvianos.identidad.domain.error.SesionRevocada;
 import mx.rutaluvianos.identidad.domain.error.SesionVencida;
+import mx.rutaluvianos.identidad.domain.estado.ViaDelSegundoPaso;
 
 /**
  * Agregado: un dispositivo conectado (docs/55 seccion 2).
@@ -49,6 +50,8 @@ public final class Sesion {
     private final Instant expiraEn;
     private Instant revocadaEn;
     private SesionId reemplazadaPor;
+    /** Con qué se pasó el segundo paso al abrir esta sesión; nulo si no se pasó (docs/83 S21). */
+    private final ViaDelSegundoPaso segundoPaso;
 
     private Sesion(SesionId id,
                    UsuarioId usuarioId,
@@ -59,7 +62,8 @@ public final class Sesion {
                    Instant creadoEn,
                    Instant expiraEn,
                    Instant revocadaEn,
-                   SesionId reemplazadaPor) {
+                   SesionId reemplazadaPor,
+                   ViaDelSegundoPaso segundoPaso) {
         this.id = id;
         this.usuarioId = usuarioId;
         this.tokenHash = tokenHash;
@@ -70,6 +74,7 @@ public final class Sesion {
         this.expiraEn = expiraEn;
         this.revocadaEn = revocadaEn;
         this.reemplazadaPor = reemplazadaPor;
+        this.segundoPaso = segundoPaso;
     }
 
     /**
@@ -91,6 +96,22 @@ public final class Sesion {
                                String ip,
                                Duration vigencia,
                                Instant ahora) {
+        return abrir(id, usuarioId, tokenHash, dispositivo, ip, vigencia, ahora, null);
+    }
+
+    /**
+     * Abre la sesión que nace de haber pasado el segundo paso (docs/83 S21): guarda con qué se pasó, para
+     * que el refresco siga emitiendo el acceso con la marca {@code amr}. {@code via} nulo = sesión sin
+     * segundo paso (la de los roles que no lo exigen).
+     */
+    public static Sesion abrir(SesionId id,
+                               UsuarioId usuarioId,
+                               String tokenHash,
+                               String dispositivo,
+                               String ip,
+                               Duration vigencia,
+                               Instant ahora,
+                               ViaDelSegundoPaso via) {
         Objects.requireNonNull(id, "El identificador de la sesión es obligatorio");
         Objects.requireNonNull(ahora, "La fecha de apertura de la sesión es obligatoria");
         exigirUsuario(usuarioId);
@@ -102,7 +123,7 @@ public final class Sesion {
         }
         return new Sesion(id, usuarioId, hashLimpio, dispositivoLimpio, textoLimpio(ip),
                 new FamiliaDeSesiones(id.valor()),
-                ahora, ahora.plus(vigenciaValida), null, null);
+                ahora, ahora.plus(vigenciaValida), null, null, via);
     }
 
     /**
@@ -124,6 +145,21 @@ public final class Sesion {
                                      Instant expiraEn,
                                      Instant revocadaEn,
                                      SesionId reemplazadaPor) {
+        return reconstruir(id, usuarioId, tokenHash, dispositivo, ip, familia, creadoEn, expiraEn,
+                revocadaEn, reemplazadaPor, null);
+    }
+
+    public static Sesion reconstruir(SesionId id,
+                                     UsuarioId usuarioId,
+                                     String tokenHash,
+                                     String dispositivo,
+                                     String ip,
+                                     FamiliaDeSesiones familia,
+                                     Instant creadoEn,
+                                     Instant expiraEn,
+                                     Instant revocadaEn,
+                                     SesionId reemplazadaPor,
+                                     ViaDelSegundoPaso segundoPaso) {
         Objects.requireNonNull(id, "El identificador de la sesión es obligatorio");
         Objects.requireNonNull(creadoEn, "La fecha de creación de la sesión es obligatoria");
         exigirUsuario(usuarioId);
@@ -147,7 +183,7 @@ public final class Sesion {
             throw new SesionInvalida();
         }
         return new Sesion(id, usuarioId, hashLimpio, dispositivoLimpio, textoLimpio(ip),
-                familia, creadoEn, expiraEn, revocadaEn, reemplazadaPor);
+                familia, creadoEn, expiraEn, revocadaEn, reemplazadaPor, segundoPaso);
     }
 
     /**
@@ -169,7 +205,7 @@ public final class Sesion {
         origen.exigirVigente(ahora);
         String hashLimpio = exigirHash(tokenHash);
         return new Sesion(id, origen.usuarioId, hashLimpio, origen.dispositivo, origen.ip,
-                origen.familia, ahora, origen.expiraEn, null, null);
+                origen.familia, ahora, origen.expiraEn, null, null, origen.segundoPaso);
     }
 
     /** Vigente = no revocada <strong>y</strong> no vencida (docs/55 seccion 2.3). Consulta, no lanza. */
@@ -273,6 +309,11 @@ public final class Sesion {
     }
 
     /** Ya se uso una vez: si vuelve a llegar, es reuso y hay que revocar la familia. */
+    /** Con qué pasó el segundo paso esta sesión; vacío si no lo pasó (roles que no lo exigen). */
+    public Optional<ViaDelSegundoPaso> segundoPaso() {
+        return Optional.ofNullable(segundoPaso);
+    }
+
     public boolean fueReemplazada() {
         return reemplazadaPor != null;
     }

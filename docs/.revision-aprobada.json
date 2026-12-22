@@ -1,8 +1,8 @@
 {
-  "veredicto": "APROBADO — cambio J: JWT con RS256 (2 rondas de revisión; 617 pruebas verificadas por el coordinador)",
-  "fecha": "2026-12-22T05:41:53Z",
-  "commit": "35065d2",
-  "huella_codigo": "e4c63cdbebf598a2361024ff434bb04214dc8a20d1f606e1ae312163e0e84458",
-  "archivos_revisados": 368,
+  "veredicto": "APROBADO — cambio S: segundo paso del admin (2 rondas de revisión; 709 pruebas verificadas por el coordinador)",
+  "fecha": "2026-12-22T07:48:37Z",
+  "commit": "1478a4d",
+  "huella_codigo": "1a1504ccbea25d55b1c665255ecde51732c07faab1e36a55f7fb04ecad056016",
+  "archivos_revisados": 434,
   "alcance": "services/"
 }

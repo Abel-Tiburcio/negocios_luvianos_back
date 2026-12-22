@@ -51,6 +51,9 @@ tú se las dictes por chat. Es la lista de la compra, no la compra.
 | `IDENTIDAD_DB_USUARIO` | Usuario de la base | `rutaluvianos` |
 | `IDENTIDAD_DB_CONTRASENA` | Contraseña de la base | `rutaluvianos_dev` |
 | `IDENTIDAD_CORS_ORIGENES` | Orígenes permitidos (coma) | `http://localhost:4200` |
+| `IDENTIDAD_JWT_CLAVE_PRIVADA_RUTA` (o `IDENTIDAD_JWT_CLAVE_PRIVADA`) | Clave **privada** RSA PKCS#8 que firma el JWT (RS256, decisión 241). Una u otra, no las dos; sin ella el servicio **no arranca** | `cambiar_en_produccion` |
+| `IDENTIDAD_SEGUNDO_PASO_CLAVE` | Clave AES-256 (32 bytes en Base64, `openssl rand -base64 32`) que cifra el secreto de la app autenticadora; sin ella el servicio **no arranca** | `cambiar_en_produccion` |
+| `IDENTIDAD_SEGUNDO_PASO_*` | Tiempos y topes del segundo paso (intentos, bloqueo, espera, envíos por hora y por día, vigencias); ver `.env.example` | *(ver archivo)* |
 | `RESEND_API_KEY` | Correo transaccional | *(vacío en desarrollo)* |
 | `MERCADOPAGO_ACCESS_TOKEN` | Cobros | *(vacío hasta la fase de pagos)* |
 | `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` | Fotos | *(vacío)* |

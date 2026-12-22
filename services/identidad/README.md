@@ -37,3 +37,27 @@ repositorio**: se da con `IDENTIDAD_JWT_CLAVE_PRIVADA_RUTA` (ruta de un PEM PKCS
 Los demás servicios validan con la clave **pública** en `GET /.well-known/jwks.json` (sin autenticación).
 Al pasar de HS256 a RS256 se cierran todas las sesiones abiertas (migración `V6`, decisión 255). Pasos para
 generar la clave: `README.md` de la raíz, paso 2.
+
+## Segundo paso del personal de plataforma (cambio S, API 1.7.0)
+
+`admin`, `operador`, `soporte` y `cobranza` necesitan, además de la contraseña, un segundo código: el de una
+app autenticadora (TOTP, RFC 6238) o el que se manda por correo (decisión 231). El inicio de sesión con la
+contraseña correcta devuelve un **acceso intermedio** que solo sirve en `/v1/sesiones/segundo-paso/**`; la
+sesión completa (con la marca `amr`) se emite únicamente al escribir un código bueno. Las rutas
+`/v1/admin/**` exigen esa marca.
+
+**Configuración obligatoria:** `IDENTIDAD_SEGUNDO_PASO_CLAVE` = clave AES-256 en Base64 (32 bytes) con la que
+se cifra el secreto TOTP en la base. **No está en el repositorio ni tiene valor por defecto**: sin ella el
+servicio no arranca. Genérala fuera del repo con `openssl rand -base64 32` y guárdala donde guardas la clave
+del JWT. En producción el segundo paso no se puede apagar. Si se pierde la clave, los secretos TOTP guardados **no se pueden descifrar** y, con el segundo paso ACTIVO,
+`POST /v1/sesiones/segundo-paso/app` responde 409 (no se reconfigura con solo la contraseña): solo sirven los
+**códigos de recuperación** o el comando del servidor que recupera a un admin (`docs/52` §6, **aún no existe**).
+El cifrado lleva el prefijo `v1.` y **no tiene rotación de clave** todavía: cambiar la clave exige re-cifrar
+los secretos con una migración o procedimiento aparte.
+
+Los tiempos y límites (código por correo 10 min, 5 intentos, 15 min de bloqueo, 60 s entre reenvíos, 8 códigos de
+recuperación, ventana TOTP ±1 paso, tope de 3 códigos por hora y 10 por día) son configuración (`IDENTIDAD_SEGUNDO_PASO_*`, ver `.env.example`).
+
+**Pendiente (no es de este cambio):** el envío real de correos (hoy el enviador de desarrollo no manda nada), el
+comando del servidor que recupera a un admin sin celular ni códigos (`docs/52` §6) y las rutas de
+administración M1 a M13.

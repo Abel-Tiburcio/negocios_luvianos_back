@@ -8,6 +8,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
@@ -18,9 +19,12 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 /**
  * La cadena de Spring Security (docs/70 §4, decisión 192).
  *
- * <p>Hay <strong>dos cadenas</strong> y el orden importa:</p>
+ * <p>Hay <strong>tres cadenas</strong> y el orden importa:</p>
  *
  * <ol>
+ *   <li><strong>El segundo paso</strong> ({@link #cadenaDelSegundoPaso}, orden 0):
+ *       {@code /v1/sesiones/segundo-paso/**}. Solo acepta el <em>acceso intermedio</em> (docs/83 S3, S4):
+ *       el token de un solo propósito que nace de la contraseña correcta de quien exige segundo paso.</li>
  *   <li><strong>Rutas públicas</strong> ({@link #cadenaDeRutasPublicas}): registro, códigos, las dos
  *       verificaciones, {@code POST /v1/sesiones}, {@code POST /v1/sesiones/refrescar} —que llega en
  *       7b-2— y {@code GET /actuador/salud}. Se resuelven <strong>sin mirar la cabecera</strong>.</li>
@@ -74,11 +78,46 @@ public class ConfiguracionDeSeguridad {
     private static final String[] PUBLICAS_GET = {"/actuador/salud", "/.well-known/jwks.json"};
 
     /**
+     * Prefijo de las rutas de administración de plataforma. Hoy no hay ninguna (llegan con M1 a M13);
+     * la regla ya está para que la primera que se escriba nazca protegida.
+     */
+    private static final String RUTAS_DE_ADMINISTRACION = "/v1/admin/**";
+
+    /**
      * Cerrar sesion es idempotente (docs/59 §3.6): se resuelve <strong>sin exigir</strong> token, para
      * que cerrar dos veces —o con el token ya vencido— siga devolviendo 204. El controlador verifica la
      * firma con un decodificador tolerante y revoca lo que haya.
      */
     private static final String[] PUBLICAS_DELETE = {"/v1/sesiones/actual"};
+
+    /**
+     * Cadena 0: las rutas del segundo paso. Autentican <strong>solo</strong> con el acceso intermedio
+     * ({@code prp=segundo-paso}); un acceso completo no sirve aquí, y el intermedio no sirve en ninguna
+     * otra cadena (lo rechaza el decodificador principal). Es lo que hace que «el acceso intermedio no
+     * sirva para nada más que completar el paso».
+     */
+    @Bean
+    @Order(0)
+    SecurityFilterChain cadenaDelSegundoPaso(HttpSecurity http,
+            @Qualifier("corsConfigurationSource") CorsConfigurationSource cors,
+            @Qualifier("decodificadorIntermedio") JwtDecoder decodificadorIntermedio,
+            ObjectMapper json) throws Exception {
+        PuntoDeEntradaNoAutenticado noAutenticado = new PuntoDeEntradaNoAutenticado(json);
+        ManejadorDeAccesoDenegado sinPermiso = new ManejadorDeAccesoDenegado(json);
+        return http
+                .securityMatcher("/v1/sesiones/segundo-paso/**")
+                .cors(c -> c.configurationSource(cors))
+                .csrf(AbstractHttpConfigurer::disable)
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
+                .oauth2ResourceServer(recurso -> recurso
+                        .authenticationEntryPoint(noAutenticado)
+                        .jwt(jwt -> jwt.decoder(decodificadorIntermedio)))
+                .exceptionHandling(excepciones -> excepciones
+                        .authenticationEntryPoint(noAutenticado)
+                        .accessDeniedHandler(sinPermiso))
+                .build();
+    }
 
     /**
      * Cadena 1: lo público se resuelve sin token, aunque llegue un Bearer viejo o roto.
@@ -121,7 +160,15 @@ public class ConfiguracionDeSeguridad {
                 .cors(c -> c.configurationSource(cors))
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
+                .authorizeHttpRequests(auth -> auth
+                        // Rutas de administración de plataforma (M1 a M13, docs/79): siempre con la marca
+                        // del segundo paso, sea cual sea el rol que diga el token (docs/83 S22).
+                        .requestMatchers(RUTAS_DE_ADMINISTRACION)
+                        .access(AutorizacionDeSegundoPaso.exigirSiempre())
+                        // El resto exige token y, si el token trae un rol de plataforma, la marca también:
+                        // así las rutas compartidas con los dueños (roles) no dejan pasar a un admin sin
+                        // segundo paso, y los dueños no notan nada.
+                        .anyRequest().access(AutorizacionDeSegundoPaso.exigirSiTraeRolDePlataforma()))
                 .oauth2ResourceServer(recurso -> recurso
                         .authenticationEntryPoint(noAutenticado)
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(conversorDeRoles)))

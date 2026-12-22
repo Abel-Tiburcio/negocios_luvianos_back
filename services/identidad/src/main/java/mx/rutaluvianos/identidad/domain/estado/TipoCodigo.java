@@ -24,7 +24,14 @@ public enum TipoCodigo {
     RECUPERAR(Duration.ofMinutes(30)),
 
     /** Codigo del dueno para que el admin vea datos sensibles (docs/43 seccion 5). */
-    AUTORIZAR_ACCESO(Duration.ofMinutes(15));
+    AUTORIZAR_ACCESO(Duration.ofMinutes(15)),
+
+    /**
+     * Código por correo del segundo paso del admin (decisión 231). Su vigencia NO está aquí: la fija
+     * {@code PoliticaDelSegundoPaso} (decisión 256: 10 minutos) y se pasa al generarlo, para que sea
+     * configuración y no una constante. {@link Duration#ZERO} significa «se define por política».
+     */
+    SEGUNDO_PASO(Duration.ZERO);
 
     private final Duration vigencia;
 

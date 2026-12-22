@@ -124,7 +124,8 @@ final class ContextoDePrueba {
 
     IniciarSesion iniciarSesion() {
         return new IniciarSesion(usuarios, sesiones, intentos, roles, servicioHash,
-                generadorRefresco, emisorDeTokens, vigencias, reloj, transaccion);
+                generadorRefresco, emisorDeTokens, vigencias, reloj, transaccion,
+                new mx.rutaluvianos.identidad.application.dobles.SinSegundoPaso());
     }
 
     CerrarSesion cerrarSesion() {

@@ -25,6 +25,7 @@ import mx.rutaluvianos.identidad.application.dto.UsuarioCreado;
 import mx.rutaluvianos.identidad.application.port.salida.EnviadorCodigo;
 import mx.rutaluvianos.identidad.application.port.salida.Transaccion;
 import mx.rutaluvianos.identidad.domain.modelo.CodigoAcceso;
+import mx.rutaluvianos.identidad.domain.valor.CodigoId;
 import mx.rutaluvianos.identidad.domain.valor.Correo;
 import mx.rutaluvianos.identidad.domain.valor.Telefono;
 import mx.rutaluvianos.identidad.domain.estado.TipoCodigo;
@@ -347,6 +348,24 @@ class SolicitarCodigoTest {
                 () -> assertThrows(CodigoInvalido.class, () -> contexto.solicitarCodigo()
                         .ejecutar(new SolicitudCodigo(ContextoDePrueba.CORREO, null))),
                 () -> assertEquals(1, contexto.enviador.porCorreo().size()));
+    }
+
+    @Test
+    @DisplayName("H-03 / S18: el código del segundo paso no se pide por el endpoint público: ni se envía ni se invalida el vigente")
+    void elCodigoDelSegundoPasoNoSePidePorAqui() {
+        UsuarioCreado creado = contexto.registrar();
+        CodigoAcceso vigente = CodigoAcceso.generar(CodigoId.generar(), creado.id(),
+                TipoCodigo.SEGUNDO_PASO, "hash-del-segundo-paso", contexto.reloj.ahora(), Duration.ofMinutes(10));
+        contexto.codigos.guardar(vigente);
+        int enviosAntes = contexto.enviador.porCorreo().size();
+
+        assertThrows(CodigoInvalido.class, () -> contexto.solicitarCodigo()
+                .ejecutar(new SolicitudCodigo(ContextoDePrueba.CORREO, TipoCodigo.SEGUNDO_PASO)));
+
+        assertAll(
+                () -> assertEquals(enviosAntes, contexto.enviador.porCorreo().size(), "no se manda nada"),
+                () -> assertTrue(contexto.codigos.buscarVigente(creado.id(), TipoCodigo.SEGUNDO_PASO).isPresent(),
+                        "el código vigente sigue vigente"));
     }
 
     @Test

@@ -8,6 +8,51 @@ Formato: `[API MAYOR.MENOR.PARCHE]`. Reglas en `docs/63-versionado-de-la-api.md`
 
 > **Siempre en orden: la versión más nueva arriba, y cada versión aparece una sola vez.**
 
+## [API 1.7.0] — 2026-12-22
+
+### Añadido (compatible para quien no tiene rol de plataforma)
+- **Segundo paso para `admin`, `operador`, `soporte` y `cobranza`** (cambio S; decisiones 64, 135, 230, 231,
+  235 y 256). Además de la contraseña piden un segundo código: el de una **app autenticadora** (TOTP,
+  RFC 6238) o el que se manda **por correo**. Los demás roles (cliente, dueño, encargado, empleado,
+  repartidor, transportista) **no notan ningún cambio**.
+- **`POST /v1/sesiones`** puede responder, con la contraseña correcta de esos roles, **200** con
+  `{requiereSegundoPaso: true, tokenIntermedio, expiraEn, estado: "CONFIGURAR"|"VERIFICAR", metodo, metodosDisponibles}`
+  **en lugar de** `{token, tokenDeRefresco, ...}`. El `tokenIntermedio` no es una sesión: solo sirve en las
+  rutas de abajo y vence en 10 min.
+- **`POST /v1/sesiones/segundo-paso/app`** → **200** con `{secreto, enlace, codigosDeRecuperacion[8]}`,
+  **una sola vez** (el secreto se guarda cifrado; los códigos, solo su hash).
+- **`POST /v1/sesiones/segundo-paso/correo`** → **202**: elige el correo como método y manda el primer código.
+- **`POST /v1/sesiones/segundo-paso/correo/reenvio`** → **202**; **429** si no pasaron 60 s.
+- **`POST /v1/sesiones/segundo-paso/verificacion`** con `{codigo}` **o** `{codigoDeRecuperacion}` → **200** con
+  la sesión completa (`SesionRespuesta`). Código incorrecto: **400** `CODIGO_INVALIDO` (mensaje genérico).
+  Tras 5 fallos seguidos: **429** `SEGUNDO_PASO_BLOQUEADO` durante 15 min y aviso por correo.
+- El JWT de acceso de quien pasó el segundo paso lleva **`amr: ["pwd","mfa","app"|"correo"|"recuperacion"]`**.
+- **Rutas de administración (`/v1/admin/**`) exigen `amr` con `mfa`**: sin ella, **403** `SEGUNDO_PASO_REQUERIDO`.
+  En el resto de rutas la misma regla solo aplica a un token que traiga un rol de plataforma.
+- Códigos de error nuevos: `SEGUNDO_PASO_BLOQUEADO` (429), `SEGUNDO_PASO_YA_CONFIGURADO` (409),
+  `SEGUNDO_PASO_NO_CONFIGURADO` (409), `SEGUNDO_PASO_REQUERIDO` (403).
+- Migración `V7`: tablas `segundo_paso` y `codigo_recuperacion`, columna `sesion.segundo_paso_via` y tipo de
+  código `SEGUNDO_PASO`.
+- Configuración (todo con valor por defecto menos la clave): `IDENTIDAD_SEGUNDO_PASO_CLAVE` (**obligatoria**,
+  AES-256 en Base64; sin ella el servicio no arranca), `IDENTIDAD_SEGUNDO_PASO_HABILITADO`,
+  `..._EMISOR`, `..._ACCESO_INTERMEDIO_TTL`, `..._CODIGO_CORREO_VIGENCIA` (10 min, decisión 256),
+  `..._INTENTOS_MAXIMOS` (5), `..._BLOQUEO` (15 min), `..._ESPERA_REENVIO` (60 s),
+  `..._CODIGOS_DE_RECUPERACION` (8), `..._VENTANA_TOTP` (1), `..._PASO_TOTP` (30 s).
+
+- Tope de códigos por correo del segundo paso: 3 por hora y 10 por 24 h por persona (429, `reintentarEnSegundos`
+  3600 o 86400); `..._ENVIOS_POR_HORA` y `..._ENVIOS_POR_DIA`.
+- El acceso intermedio es de **un solo uso**: al completar el segundo paso deja de valer (401).
+
+### Cambiado
+- **`POST /v1/roles` y `DELETE /v1/roles/{id}`**: si la base dice que quien pide tiene un rol de plataforma y su
+  acceso no trae `amr`/`mfa`, responden **403** `SEGUNDO_PASO_REQUERIDO` (el token puede ser anterior al rol).
+- **Dar un rol de plataforma** (admin, operador, soporte, cobranza) **cierra las sesiones vivas** de quien lo
+  recibe, igual que al revocar (decisión 204).
+- Un admin con sesión abierta **antes** de esta versión no tiene la marca `amr`: sus accesos reciben 403
+  `SEGUNDO_PASO_REQUERIDO` hasta que vuelva a iniciar sesión y pase el segundo paso.
+- **Contradicción resuelta:** `docs/83` S17 dice 15 min para el código por correo; manda la decisión 256
+  (posterior, del dueño): **10 min**, de un solo uso.
+
 ## [API 1.6.0] — 2026-12-22
 
 ### Añadido (compatible)

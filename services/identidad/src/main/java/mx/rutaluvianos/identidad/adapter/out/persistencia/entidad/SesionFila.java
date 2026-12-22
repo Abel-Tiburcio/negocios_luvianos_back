@@ -80,6 +80,10 @@ public class SesionFila {
      * {@link mx.rutaluvianos.identidad.domain.modelo.Sesion} no la conoce y el mapeador no la copia. Una
      * escritura sobre una copia leída antes del cierre falla en vez de borrar {@code revocada_en}.
      */
+    /** Con qué se pasó el segundo paso al abrir la sesión (V7); nulo si no se pasó. */
+    @Column(name = "segundo_paso_via")
+    private String segundoPasoVia;
+
     @Version
     @Column(name = "version", nullable = false)
     private long version;
@@ -166,6 +170,14 @@ public class SesionFila {
 
     public void setRevocadaEn(Instant revocadaEn) {
         this.revocadaEn = revocadaEn;
+    }
+
+    public String getSegundoPasoVia() {
+        return segundoPasoVia;
+    }
+
+    public void setSegundoPasoVia(String segundoPasoVia) {
+        this.segundoPasoVia = segundoPasoVia;
     }
 
     public long getVersion() {

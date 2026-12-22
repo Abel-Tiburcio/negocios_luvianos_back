@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 import mx.rutaluvianos.identidad.adapter.in.rest.dto.RolAsignadoRespuesta;
 import mx.rutaluvianos.identidad.adapter.in.rest.dto.RolesRespuesta;
 import mx.rutaluvianos.identidad.adapter.in.rest.dto.SolicitudDeRol;
+import mx.rutaluvianos.identidad.adapter.in.rest.seguridad.AutorizacionDeSegundoPaso;
 import mx.rutaluvianos.identidad.adapter.in.rest.seguridad.IdentidadDelToken;
 import mx.rutaluvianos.identidad.application.caso.AsignarRol;
 import mx.rutaluvianos.identidad.application.caso.ConsultarRoles;
@@ -89,7 +90,8 @@ public class RolControlador {
                 usuarioDe(token),
                 solicitud.correo(),
                 solicitud.rol(),
-                solicitud.negocioId()));
+                solicitud.negocioId()),
+                AutorizacionDeSegundoPaso.pasoElSegundoPaso(token));
         return RolAsignadoRespuesta.de(creado);
     }
 
@@ -102,7 +104,8 @@ public class RolControlador {
     @DeleteMapping("/roles/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void revocar(@AuthenticationPrincipal Jwt token, @PathVariable UUID id) {
-        revocarRol.ejecutar(usuarioDe(token), new AsignacionDeRolId(id));
+        revocarRol.ejecutar(usuarioDe(token), new AsignacionDeRolId(id),
+                AutorizacionDeSegundoPaso.pasoElSegundoPaso(token));
     }
 
     /** {@code GET /v1/negocios/{negocioId}/roles}: quién manda en ese negocio y desde cuándo. */

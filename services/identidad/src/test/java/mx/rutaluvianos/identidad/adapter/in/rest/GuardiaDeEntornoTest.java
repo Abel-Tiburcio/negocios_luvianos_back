@@ -64,4 +64,20 @@ class GuardiaDeEntornoTest {
                     assertThat(arranque).hasSingleBean(GuardiaDeEntorno.class);
                 });
     }
+
+    @Test
+    @DisplayName("S1: el segundo paso no se puede apagar con ENTORNO=produccion")
+    void elSegundoPasoNoSeApagaEnProduccion() {
+        contexto.withPropertyValues("rutaluvianos.entorno=produccion", "rutaluvianos.segundo-paso.habilitado=false")
+                .run(arranque -> {
+                    assertThat(arranque).hasFailed();
+                    assertThat(arranque.getStartupFailure())
+                            .rootCause()
+                            .isInstanceOf(IllegalStateException.class)
+                            .hasMessageContaining("IDENTIDAD_SEGUNDO_PASO_HABILITADO=false")
+                            .hasMessageContaining("produccion");
+                });
+        contexto.withPropertyValues("rutaluvianos.entorno=desarrollo", "rutaluvianos.segundo-paso.habilitado=false")
+                .run(arranque -> assertThat(arranque).hasNotFailed());
+    }
 }

@@ -67,6 +67,16 @@ CORS `*`).
 
 ## 3. Los tokens, en detalle
 
+### 3.0 Acceso intermedio y marca `amr` (cambio S, API 1.7.0)
+
+Con el segundo paso (`docs/59` §3.10) hay **dos** JWT RS256 con el mismo `kid`:
+| Token | Claims propios | Para qué sirve |
+|---|---|---|
+| **Intermedio** | `prp=segundo-paso`, `jti`; **sin** `sid`, `rol`, `est` ni `amr`; 10 min | Solo para configurar o completar el segundo paso. El decodificador principal lo rechaza y se **gasta** (`jti` a la lista negra) al completar con éxito |
+| **Acceso completo** | `amr=["pwd","mfa","app"\|"correo"\|"recuperacion"]`, `rec`, `dsp` además de los de `3.1` | Todo lo demás; `mfa` en `amr` es lo que exigen las rutas de admin |
+
+La lista negra de `jti` y de `sid` sigue **en memoria** (deuda de `docs/71` §5: Redis con más de una instancia).
+
 ### 3.1 Acceso (JWT)
 
 ```

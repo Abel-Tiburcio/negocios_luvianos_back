@@ -117,8 +117,55 @@ public class ConfiguracionDeTokensJwt {
         NimbusJwtDecoder decodificador = decodificadorRs256(claveCompleta);
         decodificador.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
                 new JwtTimestampValidator(), new JwtIssuerValidator(emisor),
-                noEstaRevocada(revocadas)));
+                noEsAccesoIntermedio(), noEstaRevocada(revocadas)));
         return decodificador;
+    }
+
+    /**
+     * El decodificador del <strong>acceso intermedio</strong> del segundo paso (docs/83 S3, S4): misma
+     * firma RS256 con {@code kid}, mismo emisor y vencimiento, pero exige {@code prp=segundo-paso}. Un
+     * acceso completo no sirve aquí y el intermedio no sirve en el decodificador principal.
+     */
+    @Bean
+    JwtDecoder decodificadorIntermedio(SesionesRevocadas revocadas) {
+        NimbusJwtDecoder decodificador = decodificadorRs256(claveCompleta);
+        OAuth2Error error = new OAuth2Error("invalid_token", "El acceso intermedio no es válido", null);
+        OAuth2TokenValidator<Jwt> propositoCorrecto = token ->
+                EmisorDeTokensJwt.PROPOSITO_SEGUNDO_PASO.equals(
+                        token.getClaimAsString(EmisorDeTokensJwt.CLAIM_PROPOSITO))
+                        && token.getClaimAsString("sid") == null
+                        ? OAuth2TokenValidatorResult.success()
+                        : OAuth2TokenValidatorResult.failure(error);
+        decodificador.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
+                new JwtTimestampValidator(), new JwtIssuerValidator(emisor), propositoCorrecto,
+                noEstaGastado(revocadas)));
+        return decodificador;
+    }
+
+    /** El acceso intermedio es de un solo uso: su {@code jti} se gasta al completar el segundo paso. */
+    private static OAuth2TokenValidator<Jwt> noEstaGastado(SesionesRevocadas revocadas) {
+        OAuth2Error error = new OAuth2Error("invalid_token", "El acceso intermedio ya no es válido", null);
+        return token -> {
+            try {
+                return token != null && token.getId() != null
+                        && !revocadas.estaRevocada(SesionId.de(token.getId()))
+                        ? OAuth2TokenValidatorResult.success()
+                        : OAuth2TokenValidatorResult.failure(error);
+            } catch (RuntimeException jtiImposible) {
+                return OAuth2TokenValidatorResult.failure(error);
+            }
+        };
+    }
+
+    /**
+     * Rechaza el acceso intermedio en todo decodificador que no sea el suyo (defensa en profundidad: sin
+     * {@code sid} ya lo rechazaría {@link #noEstaRevocada}, pero esa regla no debe ser la única).
+     */
+    private static OAuth2TokenValidator<Jwt> noEsAccesoIntermedio() {
+        OAuth2Error error = new OAuth2Error("invalid_token", "La sesión ya no es válida", null);
+        return token -> token != null && token.getClaim(EmisorDeTokensJwt.CLAIM_PROPOSITO) == null
+                ? OAuth2TokenValidatorResult.success()
+                : OAuth2TokenValidatorResult.failure(error);
     }
 
     /**

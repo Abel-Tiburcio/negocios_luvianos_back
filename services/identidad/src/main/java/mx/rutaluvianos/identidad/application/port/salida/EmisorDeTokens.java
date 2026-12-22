@@ -5,6 +5,7 @@ import java.util.List;
 
 import mx.rutaluvianos.identidad.application.dto.TokenDeAcceso;
 import mx.rutaluvianos.identidad.domain.estado.EstadoUsuario;
+import mx.rutaluvianos.identidad.domain.estado.ViaDelSegundoPaso;
 import mx.rutaluvianos.identidad.domain.modelo.AsignacionDeRol;
 import mx.rutaluvianos.identidad.domain.valor.SesionId;
 import mx.rutaluvianos.identidad.domain.valor.UsuarioId;
@@ -43,4 +44,23 @@ public interface EmisorDeTokens {
      */
     TokenDeAcceso emitir(SesionId sesionId, UsuarioId usuarioId, EstadoUsuario estado,
             List<AsignacionDeRol> rolesVigentes, Instant emitidoEn);
+
+    /**
+     * Igual que {@link #emitir}, pero el acceso lleva la marca {@code amr} de que la sesión <strong>pasó el
+     * segundo paso</strong> y con qué (docs/83 S21). Solo se llama para sesiones que de verdad lo pasaron:
+     * al completar el segundo paso y al refrescar una sesión que ya lo tenía.
+     */
+    TokenDeAcceso emitirConSegundoPaso(SesionId sesionId, UsuarioId usuarioId, EstadoUsuario estado,
+            List<AsignacionDeRol> rolesVigentes, Instant emitidoEn, ViaDelSegundoPaso via);
+
+    /**
+     * El <strong>acceso intermedio</strong>: un token de un solo propósito que solo sirve para completar o
+     * configurar el segundo paso (docs/83 S1, S3, S4). No lleva {@code sid} ni roles, no corresponde a
+     * ninguna sesión y ninguna ruta de la API lo acepta salvo las del segundo paso.
+     *
+     * @param recordarme  lo que pidió la persona al entrar; se conserva para la sesión que se abrirá
+     * @param dispositivo idem
+     */
+    TokenDeAcceso emitirIntermedio(UsuarioId usuarioId, boolean recordarme, String dispositivo,
+            Instant emitidoEn);
 }

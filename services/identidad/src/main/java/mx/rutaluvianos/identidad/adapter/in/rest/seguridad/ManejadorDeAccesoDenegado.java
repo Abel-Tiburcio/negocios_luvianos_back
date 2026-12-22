@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.web.access.AccessDeniedHandler;
 
+import mx.rutaluvianos.identidad.domain.error.SegundoPasoRequerido;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -36,6 +37,15 @@ public class ManejadorDeAccesoDenegado implements AccessDeniedHandler {
     @Override
     public void handle(HttpServletRequest peticion, HttpServletResponse respuesta,
             AccessDeniedException error) throws IOException {
+        // La decisión de AutorizacionDeSegundoPaso deja esta marca: el 403 es por el segundo paso, no
+        // por un permiso, y la app debe mandar a la persona a completarlo (docs/83 S22).
+        if (peticion != null && Boolean.TRUE.equals(peticion.getAttribute(
+                AutorizacionDeSegundoPaso.ATRIBUTO_FALTA_EL_SEGUNDO_PASO))) {
+            ProblemasDeSeguridad.escribir(respuesta, json, HttpStatus.FORBIDDEN.value(),
+                    "SEGUNDO_PASO_REQUERIDO", "Falta el segundo paso",
+                    SegundoPasoRequerido.MENSAJE);
+            return;
+        }
         ProblemasDeSeguridad.escribir(respuesta, json, HttpStatus.FORBIDDEN.value(),
                 "ACCESO_DENEGADO", "No puedes hacer eso",
                 "Tu cuenta no tiene permiso para esta acción");

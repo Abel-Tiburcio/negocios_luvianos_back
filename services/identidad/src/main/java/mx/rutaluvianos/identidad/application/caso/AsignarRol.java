@@ -1,6 +1,8 @@
 package mx.rutaluvianos.identidad.application.caso;
 
+import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Objects;
 
 import mx.rutaluvianos.identidad.application.dto.RolAsignado;
@@ -8,6 +10,12 @@ import mx.rutaluvianos.identidad.application.dto.SolicitudDeAsignacionDeRol;
 import mx.rutaluvianos.identidad.application.port.salida.Reloj;
 import mx.rutaluvianos.identidad.application.port.salida.RepositorioRoles;
 import mx.rutaluvianos.identidad.application.port.salida.RepositorioUsuarios;
+import mx.rutaluvianos.identidad.application.port.salida.SesionesRevocadas;
+import mx.rutaluvianos.identidad.application.port.salida.SesionesVivas;
+import mx.rutaluvianos.identidad.application.port.salida.Transaccion;
+import mx.rutaluvianos.identidad.domain.error.SegundoPasoRequerido;
+import mx.rutaluvianos.identidad.domain.politica.SegundoPasoObligatorio;
+import mx.rutaluvianos.identidad.domain.valor.SesionId;
 import mx.rutaluvianos.identidad.domain.estado.Rol;
 import mx.rutaluvianos.identidad.domain.error.UsuarioNoActivo;
 import mx.rutaluvianos.identidad.domain.error.UsuarioNoEncontrado;
@@ -50,11 +58,30 @@ public final class AsignarRol {
     private final RepositorioUsuarios usuarios;
     private final RepositorioRoles roles;
     private final Reloj reloj;
+    private final SesionesVivas sesionesVivas;
+    private final SesionesRevocadas revocadas;
+    private final Transaccion transaccion;
+    private final Duration vigenciaDelAcceso;
 
-    public AsignarRol(RepositorioUsuarios usuarios, RepositorioRoles roles, Reloj reloj) {
+    /**
+     * @param vigenciaDelAcceso cuánto se recuerda cada {@code sid} en la lista negra (la vida de su acceso)
+     */
+    public AsignarRol(RepositorioUsuarios usuarios, RepositorioRoles roles, Reloj reloj,
+            SesionesVivas sesionesVivas, SesionesRevocadas revocadas, Transaccion transaccion,
+            Duration vigenciaDelAcceso) {
         this.usuarios = Objects.requireNonNull(usuarios, "El repositorio de usuarios es obligatorio");
         this.roles = Objects.requireNonNull(roles, "El repositorio de roles es obligatorio");
         this.reloj = Objects.requireNonNull(reloj, "El reloj es obligatorio");
+        this.sesionesVivas = Objects.requireNonNull(sesionesVivas,
+                "El listado de sesiones vivas es obligatorio");
+        this.revocadas = Objects.requireNonNull(revocadas, "La lista de sesiones revocadas es obligatoria");
+        this.transaccion = Objects.requireNonNull(transaccion, "La transacción es obligatoria");
+        Objects.requireNonNull(vigenciaDelAcceso, "La vigencia del acceso es obligatoria");
+        if (vigenciaDelAcceso.isZero() || vigenciaDelAcceso.isNegative()) {
+            throw new IllegalArgumentException(
+                    "La vigencia del acceso tiene que ser mayor que cero: %s".formatted(vigenciaDelAcceso));
+        }
+        this.vigenciaDelAcceso = vigenciaDelAcceso;
     }
 
     /**
@@ -67,10 +94,18 @@ public final class AsignarRol {
      * @throws UsuarioNoActivo si el destinatario no está {@code ACTIVO}
      * @throws mx.rutaluvianos.identidad.domain.error.RolYaAsignado si ya tenía ese rol activo ahí
      */
-    public RolAsignado ejecutar(SolicitudDeAsignacionDeRol solicitud) {
+    public RolAsignado ejecutar(SolicitudDeAsignacionDeRol solicitud, boolean conSegundoPaso) {
         Objects.requireNonNull(solicitud, "La solicitud de asignación es obligatoria");
         Objects.requireNonNull(solicitud.solicitante(), "Quien pide el rol es obligatorio");
         Instant ahora = reloj.ahora();
+
+        // 0. Deny-by-default (docs/83 S22): si la BASE dice que quien pide tiene un rol de plataforma,
+        // su acceso tiene que traer la marca del segundo paso. El token puede ser de antes de que
+        // recibiera el rol (sin amr): lo que manda es la base, no lo que el token dice de sí mismo.
+        if (!conSegundoPaso && SegundoPasoObligatorio.aplicaA(
+                roles.vigentesDe(solicitud.solicitante(), ahora), ahora)) {
+            throw new SegundoPasoRequerido();
+        }
 
         // 1 y 2. La cuenta existe y la petición es coherente antes de hablar de permisos.
         Correo correo = new Correo(solicitud.correo());
@@ -106,7 +141,21 @@ public final class AsignarRol {
         // 6. Regla 6: no dos ACTIVO iguales en el mismo ámbito.
         asignacion.exigirQueNoChoqueCon(roles.vigentesDe(destinatario.id(), ahora));
 
-        roles.guardar(asignacion);
+        if (!SegundoPasoObligatorio.exige(rol)) {
+            roles.guardar(asignacion);
+            return RolAsignado.de(asignacion);
+        }
+        // Un rol de plataforma cierra las sesiones vivas de quien lo recibe (como al revocar, decisión
+        // 204): sus accesos abiertos no traen la marca del segundo paso y, sin esto, seguirían valiendo
+        // con el rol nuevo hasta vencer.
+        List<SesionId> vivas = sesionesVivas.vivasDe(destinatario.id(), ahora);
+        transaccion.ejecutar(() -> {
+            roles.guardar(asignacion);
+            for (SesionId sesion : vivas) {
+                revocadas.revocar(sesion, ahora.plus(vigenciaDelAcceso));
+            }
+            return null;
+        });
         return RolAsignado.de(asignacion);
     }
 }
