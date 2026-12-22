@@ -382,3 +382,11 @@ Se conservan aquí como historial, **ya resueltas**:
 | 257 | **El enlace de invitación dura 48 horas** y se usa una sola vez | El dueño (22-12-2026, Q5) | Aplica al cambio **I** |
 | 258 | **Si el invitado ya tiene cuenta,** debe iniciar sesión y aceptar; el rol no se da solo al abrir el enlace | El dueño (22-12-2026, Q6) | Aplica al cambio **I** |
 | 259 | **El script del primer admin se niega** si el correo ya pertenece a una cuenta; hay que usar otro correo | El dueño (22-12-2026, Q7) | Aplica al cambio **A** |
+| 267 | **Restablecer la contraseña** con el código `RECUPERAR` que ya existe, con respuesta idéntica exista o no la cuenta | No se inventa otro código; `docs/85` §2 | 🟡 Por confirmar (22-12-2026) |
+| 268 | **Restablecer la contraseña cierra todas las sesiones** de la persona y le avisa por correo | Si alguien robó la cuenta, queda fuera; `docs/85` §2 | 🟡 Por confirmar |
+| 269 | **Cambiar la contraseña con sesión** pide la actual, cierra las demás sesiones y deja la actual abierta | `docs/85` §3 | 🟡 Por confirmar |
+| 270 | **La contraseña temporal solo sirve para cambiarse**, antes del segundo paso, y caduca a los 7 días (cierra el caso A7) | `docs/85` §4 | 🟡 Por confirmar |
+| 271 | **Límite por IP de 30 peticiones por minuto** en las rutas públicas, configurable | Frena adivinar códigos y enlaces; `docs/85` §5 | 🟡 Por confirmar |
+| 272 | **Límite por persona:** 20 invitaciones por hora y 10 restablecimientos por hora por correo, configurables | Evita usar la plataforma para mandar correo basura | 🟡 Por confirmar |
+| 273 | **La IP real** solo se lee de `CF-Connecting-IP` si `IDENTIDAD_PROXY_CONFIABLE=true`; si no, la IP de la conexión | Una IP falsa no salta el tope | 🟡 Por confirmar |
+| 274 | **Un 429 no se audita** | La auditoría es inmutable y un atacante la inflaría | 🟡 Por confirmar |
