@@ -225,7 +225,7 @@ paquete_temporada (id, evento_id, nombre, precio, incluye jsonb, cupo, vendidos,
 ```
 CREADO ──► PAGADO ──► PREPARANDO ──► LISTO ──► ASIGNADO ──► EN_RUTA ──► ENTREGADO ──► CERRADO
    │           │            │             │           │
-   └──────────►CANCELADO◄───┴─────────────┘           └──► FALLIDO ──► (REINTENTO | DEVUELTO)
+   └──────────►CANCELADO◄───┴─────────────┘           └──► FALLIDO ──► (LISTO con envío nuevo | DEVUELTO)  (decisión 247)
 ```
 
 Transiciones permitidas y quién las dispara:
@@ -241,8 +241,8 @@ Transiciones permitidas y quién las dispara:
 | ASIGNADO | EN_RUTA | repartidor |
 | EN_RUTA | ENTREGADO | repartidor + OTP |
 | EN_RUTA | FALLIDO | repartidor (con motivo + evidencia) |
-| ENTREGADO | CERRADO | sistema a las 72 h (o al calificar ambos) |
-| cualquiera | EN_DISPUTA | cliente o negocio (≤72 h tras entrega) |
+| ENTREGADO | CERRADO | sistema **solo a las 72 h** (decisión 244) |
+| ENTREGADO | EN_DISPUTA | cliente o negocio (≤72 h tras entrega, decisión 245) |
 
 ## 6. Decisiones de datos que conviene cerrar ya
 

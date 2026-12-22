@@ -104,6 +104,8 @@ imágenes son **por producto** (1 a 5), y el stock es **unidades**.
 | Nodo | casa | casa | casa | **VPS compartida** | **VPS propia** |
 | Prepago 12 meses (−20%) | — | $136/mes | $256/mes | $416/mes | $720/mes |
 
+> **Nota (decisión 236):** estos valores son los **iniciales y se pueden cambiar** desde el panel del admin, sin tocar el código.
+>
 > **Nota (decisión 239):** las columnas «Nodo» (casa, VPS compartida, VPS propia) son para **después del MVP**: hoy hay un solo servidor (tu PC) y no se ofrece VPS.
 
 > El "Gratis con 50 unidades" es para que se vea que sí funciona: con 10 unidades nadie puede probar

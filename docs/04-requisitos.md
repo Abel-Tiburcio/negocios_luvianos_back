@@ -71,8 +71,8 @@ Prioridades: **M** = imprescindible en MVP, **S** = debería, **C** = podría.
 | RF-E03 | M | Dirección de entrega | Desde direcciones guardadas o nueva; valida que esté dentro de la zona |
 | RF-E04 | M | Cálculo de envío | Según zona + peso/volumen + recargo; se muestra desglosado antes de pagar |
 | RF-E05 | M | Ventana de entrega | El cliente elige ventana disponible según horario del negocio y capacidad |
-| RF-E06 | M | Máquina de estados | `CREADO → PAGADO → PREPARANDO → ASIGNADO → EN_RUTA → ENTREGADO → CERRADO` (+ `CANCELADO`, `DEVUELTO`, `FALLIDO`) |
-| RF-E07 | M | Cancelación | Cliente puede cancelar hasta `PREPARANDO`; después requiere aprobación del negocio |
+| RF-E06 | M | Máquina de estados | `CREADO → PAGADO → PREPARANDO → LISTO → ASIGNADO → EN_RUTA → ENTREGADO → CERRADO` (+ `PROGRAMADO`, `CANCELADO`, `DEVUELTO`, `FALLIDO`, `EN_DISPUTA`); detalle en `docs/81` |
+| RF-E07 | M | Cancelación | Cliente puede cancelar solo hasta `PAGADO` (decisión 246); después requiere aprobación del negocio |
 | RF-E08 | M | Idempotencia | Reintentar "pagar" o "crear pedido" no duplica pedidos ni cobros |
 | RF-E09 | S | Recompra | "Pedir otra vez" con verificación de stock y precios |
 | RF-E10 | M | Validación de colonia | La dirección debe pertenecer a una colonia habilitada; si no, se bloquea y se ofrece lista de espera |

@@ -91,11 +91,11 @@ como un solo servidor).
 | `docs/06` §5 (pedido) | `CREADO → PAGADO → PREPARANDO → LISTO → ASIGNADO → EN_RUTA → ENTREGADO → CERRADO`; además `CANCELADO`, `FALLIDO`, `EN_DISPUTA`, `REINTENTO`, `DEVUELTO` |
 | `docs/06` línea 123 (**envío**) | `POR_ASIGNAR`, `ASIGNADO`, `ACEPTADO`, `EN_RUTA`, `ENTREGADO`, `FALLIDO` |
 | `docs/20` (programados) | Agrega **`PROGRAMADO`** entre `PAGADO` y `PREPARANDO` |
-| `docs/32` (pruebas) | Menciona `RECHAZADO` |
+| `docs/32` (pruebas) | (Retirado) Había anotado `RECHAZADO` como estado; es parte de `PAGO_RECHAZADO`, un error de pago, no un estado del pedido |
 | `AGENTS.md` 12.1 | «**Aún hace falta elegir los estatus de un pedido**» |
 
 **Por qué importa.** `ASIGNADO` aparece **en el pedido y en el envío** con significados que se pueden confundir. Y hay
-estados (`ACEPTADO`, `RECHAZADO`, `PROGRAMADO`) que solo viven en un documento. `pedidos` y `envios` se construyen
+estados (`ACEPTADO`, `PROGRAMADO`) que solo viven en un documento. `pedidos` y `envios` se construyen
 justo sobre esto.
 **Recomiendo:** escribir **un solo documento** de la máquina de estados (pedido y envío, con quién puede hacer cada
 cambio y qué lo dispara) y que el resto lo cite. Es lo siguiente que conviene escribir.

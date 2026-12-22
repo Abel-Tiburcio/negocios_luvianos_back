@@ -1,6 +1,6 @@
 # 81 — Estados del pedido, del envío y del pago
 
-**Estado:** 🟡 propuesta para revisión del dueño (22-12-2026) · **Base:** decisión 240 (`docs/80` Q5) · **Cierra, al aprobarse:** `AGENTS.md` 12.1 («aún hace falta elegir los estatus de un pedido»)
+**Estado:** ✅ E1 a E6 contestadas (decisiones 243–248); pendiente de revisión final (22-12-2026) · **Base:** decisión 240 (`docs/80` Q5) · **Cierra, al aprobarse:** `AGENTS.md` 12.1 («aún hace falta elegir los estatus de un pedido»)
 
 > **Para qué sirve.** Hoy los estados están repartidos en `docs/04`, `06`, `20` y `32`, y `ASIGNADO` significa cosas
 > distintas según el documento. Este documento los junta en **un solo lugar**: qué estados hay, **quién** hace cada
@@ -143,29 +143,22 @@ entrega (`docs/09` §10). Si el pedido falla, el efectivo nunca se capturó.
 | **E-C** | `docs/06` tabla: `EN_DISPUTA` desde «cualquiera», pero `docs/10` §8 dice que solo en las **72 h tras la entrega** | Solo desde `ENTREGADO` |
 | **E-D** | `docs/06`: `CERRADO` a las 72 h **o** «al calificar ambos» ⇒ podría cerrarse antes de que acabe la ventana de disputa | `CERRADO` solo a las 72 h (propuesta E2) |
 | **E-E** | `docs/06` diagrama: `REINTENTO` como estado; la tabla de cambios no lo define | `FALLIDO → LISTO` con un envío **nuevo**; no existe estado `REINTENTO` |
-| **E-F** | `docs/32` menciona `RECHAZADO` | Es lo mismo que `CANCELADO` por rechazo del negocio; hay que corregir `docs/32` |
+| **E-F** | (Retirado) Había anotado que `docs/32` usaba `RECHAZADO` como estado; en realidad es parte de `PAGO_RECHAZADO`, un error de pago | No hay nada que corregir |
 | **E-G** | `docs/08` §8 bis habla de que el **cliente recoge** en tienda (`CLIENTE_NO_RECOGIO`) | Fuera de esta propuesta: ver pregunta **E6** |
 
 ---
 
 ## 7. Preguntas para el dueño
 
-| # | Pregunta | Opciones | Mi recomendación | Por qué |
-|---|---|---|---|---|
-| **E1** | ¿El pedido pasa a `ASIGNADO` cuando el admin elige repartidor o cuando el repartidor **acepta**? | a) Cuando el repartidor acepta · b) Cuando el admin elige | **a) Cuando acepta** | El repartidor puede rechazar (decisión 223); si el cliente viera «asignado» y luego volviera a «buscando», se sentiría que algo falló |
-| **E2** | ¿`CERRADO` ocurre **solo a las 72 h**, aunque ambos ya hayan calificado? | a) Solo a las 72 h · b) Al calificar ambos | **a) Solo a las 72 h** | Si cerrara al calificar, alguien podría perder el derecho a abrir una disputa dentro de su ventana de 72 h |
-| **E3** | ¿`EN_DISPUTA` solo se abre desde `ENTREGADO`? | a) Sí · b) También desde `FALLIDO` o `CANCELADO` | **a) Solo desde `ENTREGADO`** | Los fallos y las cancelaciones ya tienen su propia regla de quién paga (`docs/08` §8) y no necesitan una disputa |
-| **E4** | ¿Cuándo puede el cliente cancelar solo, sin pedir permiso al negocio? | a) Hasta `PAGADO` y con aprobación del negocio después · b) Hasta `PREPARANDO` | **a) Hasta `PAGADO`** | RF-E07 dice «hasta `PREPARANDO`», pero el negocio ya gastó insumos al aceptar; con `LISTO` ya hay producto armado |
-| **E5** | Tras un `FALLIDO`, ¿cuántos reintentos hay? | a) Uno, pagando otro envío · b) Ninguno, se devuelve · c) Sin límite | **a) Uno** | `docs/08` §8 ya habla de «reintento en la misma ventana o la siguiente»; el segundo fallo devuelve el producto para no tener un viaje infinito |
-| **E6** | ¿El MVP incluye **recoger en tienda** (sin repartidor)? | a) No, solo a domicilio · b) Sí | **a) No, solo domicilio** | Con `docs/08` §8 bis aparecen estados y reglas propias (`CLIENTE_NO_RECOGIO`); se agrega después sin romper nada porque es otro camino |
+**Contestadas el 22-12-2026 (aceptó todas las recomendaciones):** E1 → decisión 243 · E2 → 244 · E3 → 245 · E4 → 246 · E5 → 247 · E6 → 248.
+
+Sin preguntas abiertas.
 
 ---
 
 ## 8. Qué sigue
 
-1. Contestas **E1 a E6**.
-2. Registro las respuestas como decisiones **243 en adelante** en `docs/14` y corrijo `docs/04` RF-E06, `docs/06` §5 y
-   `docs/32` (E-A a E-F).
+1. Revisas `docs/81` completo (E1 a E6 ya son decisiones 243 a 248; `docs/04` y `docs/06` ya están corregidos).
 3. Marco `AGENTS.md` 12.1 como resuelto (esa nota es tuya: **la cierras tú** o me dices que la cierre).
 4. Después: el **plan maestro** (servidor, front y back por fase, y la regla para que nada congelado cambie sin tu
    aprobación).
