@@ -12,7 +12,7 @@ Resumen mínimo (el detalle está en `AGENTS.md`):
 - Dominio Java puro: sin dependencias de Spring/JPA/HTTP.
 - Commits pequeños por objetivo, en español, explicando el "por qué".
 - No `git push`, no reinicios de servicios, no producción sin autorización explícita.
-- No escribir pruebas automatizadas salvo que el dueño lo pida.
+- Pruebas: **sí** se escriben las que exige `AGENTS.md` (decisión 242); no se escriben pruebas extra que nadie pidió.
 
 Estado actual (21-12-2026): existe el servicio **`identidad`** (registro, sesiones con JWT, roles; API 1.5.1).
 Lo demás (catálogo, negocios, pedidos, front) **no existe**: ningún servicio nuevo se empieza sin su documento

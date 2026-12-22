@@ -295,7 +295,7 @@ pisen.
 ## 10. Lo que hay que decidir de aquí en adelante
 
 1. Confirmar el tamaño de VPS (A, B o C de la §6).
-2. ¿k3s desde el día 1 o Docker Compose en la fase 1 y k3s en la fase 2? (k3s desde el inicio es
+2. ✅ **Resuelto (decisión 238): Docker Compose en la PC durante el MVP; k3s después.** (k3s desde el inicio es
    coherente con microservicios, pero retrasa la primera pantalla).
 3. ¿Contrato entre servicios con Pact o con Spring Cloud Contract?
 4. ¿Redis compartido para sesiones y caché (recomendado) o sesiones solo con JWT?
@@ -317,4 +317,4 @@ Aplicado: arquitectura de microservicios completa. Al inicio solo **tres**: gate
 
 ## 📌 Pendientes para cerrar este documento
 
-- [ ] Confirmar si k3s entra desde la fase 1 o en la fase 2.
+- [x] Resuelto (decisión 238): Docker Compose en el MVP; k3s cuando haya VPS.

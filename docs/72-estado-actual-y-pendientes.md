@@ -17,7 +17,8 @@
 | **77** | Pantallas de la app `negocios` (13 pantallas) | ✅ N1 a N5 contestadas (decisiones 217–222) |
 | **78** | Pantallas de la app `reparto` (11 pantallas) | ✅ R1 a R6 contestadas (decisiones 223–229) |
 | **79** | Pantallas de la app `admin` (13 pantallas) | ✅ A1 a A6 contestadas (decisiones 230–235) |
-| **80** | Auditoría de coherencia de los documentos (8 hallazgos) | 🟡 Por revisar: faltan las respuestas Q1 a Q7 |
+| **80** | Auditoría de coherencia de los documentos (8 hallazgos) | ✅ Q1 a Q7 contestadas (decisiones 236–242) |
+| **81** | Estados del pedido, del envío y del pago | 🟡 Propuesta: faltan las respuestas E1 a E6 |
 | **75** | Descripción de cómo es y cómo funciona, con las pantallas de acceso al detalle | ✅ 9 preguntas contestadas (decisiones 205–213). Siguiente: pantallas de la app `cliente` |
 | **8a** | Catálogo: producto / artículo (nunca «variante»), precio y stock en el artículo | ⏳ después de `docs/75`, **documentar antes de codificar** (decisión 99). Plan de arranque: `docs/74` |
 

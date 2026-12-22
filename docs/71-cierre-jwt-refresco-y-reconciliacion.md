@@ -182,7 +182,7 @@ Para que veas el camino completo, sin entrar en detalle todavía:
 |---|---|---|
 | Lista negra en memoria no sirve con varias instancias | cada proceso tiene su mapa | al pasar a 2+ instancias (Redis) |
 | Rotación de la clave de firma | hoy una sola clave | al desplegar con reinicios sin cortar sesiones |
-| `HS256` (secreto compartido) | el gateway necesitaría el secreto para validar | si el gateway valida solo → `RS256` |
+| `HS256` (secreto compartido) | el gateway necesitaría el secreto para validar | **Decisión 241:** `RS256` antes de construir `catalogo` |
 | Sin límite de dispositivos por persona | cada login crea una familia | cuando haya panel de seguridad de la cuenta |
 | Sin aviso de reuso por correo | falta Resend | con la cuenta de correo |
 

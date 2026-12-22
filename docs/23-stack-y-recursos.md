@@ -299,7 +299,7 @@ de celular · batería portátil · recibos.
 
 ### Planes
 
-**Estado: `[POR APROBAR — decisión 43]`.** Los números de abajo ya incluyen el **+25% de lista** que
+**Estado: ✅ APROBADO (decisiones 43 y 236).** Los números de abajo ya incluyen el **+25% de lista** que
 aprobaste para poder dar el descuento de prepago (decisión 69, opción A).
 
 | Plan | Lista 1 mes | 6 meses (−10%) | 12 meses (−20%) | Comisión | Productos / unidades | Bot | Nodo |

@@ -204,5 +204,5 @@ SecurityFilterChain cadena(HttpSecurity http, CorsConfigurationSource cors) thro
 |---|---|
 | ~~Revocar un acceso antes de que venza~~ | **RESUELTO**: el dueño aprobó el logout inmediato (**decisión 194**): lista negra por `sid` en memoria, con vencimiento igual al del token. Con **más de una instancia** pasa a Redis |
 | Rotación de la clave de firma (dos claves activas) | cuando haya despliegue con reinicios sin cortar sesiones |
-| `HS256` (secreto compartido) vs `RS256` (clave pública) | si el gateway tiene que validar sin el secreto, se pasa a `RS256` |
+| `HS256` (secreto compartido) vs `RS256` (clave pública) | **Decisión 241:** se pasa a `RS256` antes de construir `catalogo` |
 | Los roles del claim tardan ≤15 min en cambiar | se mitiga con acceso de 15 min; se documenta en `docs/69` |

@@ -82,7 +82,7 @@ cifra, de dónde salió y si está validada**.
 para un comercio de Luvianos. Con ventas de $4,800, el plan Básico costaba **más** que el gratis
 ($540 vs $384).
 
-### Versión 2 — escalera adaptada a Luvianos (vigente como propuesta)
+### Versión 2 — escalera adaptada a Luvianos (**reemplazada** por la decisión 236; valen los planes de `docs/36` §4)
 
 | Plan | Mensualidad | Comisión | Conviene desde |
 |---|---|---|---|
@@ -131,7 +131,7 @@ contratar.
 | Efectivo: monto acumulado para nivel Preferente | $15,000 | [SUPUESTO] |
 | Tope de efectivo por nivel | $300 / $500 / $800 | [SUPUESTO] |
 | Cupo del bot para el cliente | 10 mensajes/día | [APROBADO] |
-| Envíos de cortesía del plan gratis | 5 (primer mes) | [APROBADO] |
+| Envíos de cortesía del plan gratis | 1 (primer mes) | [APROBADO] · decisión 237 (antes decía 5) |
 | Peso máximo en moto | 10 kg | [APROBADO] |
 
 ## 8. Regla
@@ -158,9 +158,9 @@ promesa de venta. Antes hay que convertirla en [MEDIDO] o [APROBADO] y anotarlo 
 
 | Concepto | Cifra | Estado | Nota |
 |---|---|---|---|
-| Escalera de planes **B** (elegida) | Gratis $0/8% · Básico **$100+4%** · Negocio **$300+2%** · Pro **$700+0%** | **[APROBADO 04-12-2026]** | decisión 43 |
-| Lista con prepago (+25%) | $125 · $375 · $875 | **[APROBADO]** | decisión 69 opción A |
-| Prepago 12 meses | $100 · $300 · $700 por mes | **[APROBADO]** | "12 al precio de 10" |
+| ~~Escalera de planes B~~ | ~~Gratis $0/8% · Básico $100+4% · Negocio $300+2% · Pro $700+0%~~ | **[REEMPLAZADA]** | Valen los de `docs/36` §4: $0 · $170 · $320 · $520 · $900 (decisión 236) |
+| ~~Lista con prepago (+25%)~~ | ~~$125 · $375 · $875~~ | **[REEMPLAZADA]** | El +25 % quedó sin efecto (`docs/36` §4); el prepago es −10 % a 6 meses y −20 % a 12 (decisión 236) |
+| ~~Prepago 12 meses~~ | ~~$100 · $300 · $700 por mes~~ | **[REEMPLAZADA]** | $136 · $256 · $416 · $720 por mes (`docs/36` §4) |
 | Fijos de arranque | **$433/mes** (VPS $180 + dominio $150 + correo $100) | [VERIFICADO salvo dominio/correo] | doc 07 §24 |
 | Fijos completos | **$3,083/mes** | [SUPUESTO] | doc 07 §24 |
 | Punto de equilibrio | **4 negocios** (infra) · **15** mezcla (todo) · **25** si todos son chicos | calculado | doc 07 §24 |

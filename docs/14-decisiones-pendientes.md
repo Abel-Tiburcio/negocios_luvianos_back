@@ -154,7 +154,7 @@ Estas se tomaron antes de numerar. Se citan por su tema.
 | Despliegues | **Todo por CI/CD workflows de GitHub Actions** (ci, release→QA, promote-prod con aprobación, rollback, security, nightly). Cero SSH a producción; GitHub guarda el historial de cada ejecución | `28-...md` §12 |
 | Flujo dev→qa→prod | Se desarrolla y prueba en la **PC**, se prueba en **QA** y solo si cumple se promueve a **PROD**, siempre con el **mismo artefacto** (mismo digest) | `28-promocion-entornos-y-registro.md` §1 |
 | Registro de cambios | Todo queda registrado: commit, versión, digest de imágenes, migraciones, variables y **tabla `despliegue`** + `RELEASES.md`. Nada se cambia a mano sin anotarlo | `28-promocion-entornos-y-registro.md` §2–§10 |
-| Arquitectura | **Microservicios desde el inicio** (decisión del dueño), con hexagonal + clean code + patrones, 3 entornos (dev/qa/prod), k3s en el VPS y GitFlow simplificado | `27-microservicios-arquitecturas-entornos-pruebas.md` |
+| Arquitectura | **Microservicios desde el inicio** (decisión del dueño), con hexagonal + clean code + patrones, 3 entornos (dev/qa/prod), Docker Compose en la PC durante el MVP (decisión 238; k3s cuando haya VPS) y GitFlow simplificado | `27-microservicios-arquitecturas-entornos-pruebas.md` |
 | Tamaño de VPS | ✅ **Resuelta con la 59**: 8 GB (VPS-2). Microservicios no caben en 4 GB (un entorno ≈ 4.9 GB) | `27-...md` §6 |
 | Spring Cloud | Solo lo necesario: se usa **Spring Cloud Gateway** (microservicios) y **Resilience4j**; nada de Config Server ni Eureka al inicio | `24-...md` §16; `27-...md` §3 |
 | Seguridad del servidor | SSH solo con llaves, root deshabilitado, UFW (22/80/443), fail2ban, actualizaciones automáticas, PostgreSQL/MinIO sin puerto público, 2FA en todas las cuentas y alerta de login por Telegram | `26-seguridad-servidor-accesos.md` |
@@ -213,7 +213,7 @@ No se cierran ahora; se revisan cuando estén cerradas las demás.
 | P2 | Subsidio del envío por el negocio ("envío gratis") | **Pospuesto** (depende del plan) |
 | P3 | Propina al repartidor en la app | Fase 2 |
 | P4 | ~~Nombre del proyecto y dominio~~ | ✅ **Resuelto**: Ruta Luvianos (`rutaluvianos.com`) |
-| P5 | Precios y límites de los planes pagados | **Pospuesto al final** (decisión 43) |
+| P5 | Precios y límites de los planes pagados | ✅ **Cerrado** (decisiones 43 y 236): los de `docs/36` §4 |
 | P6 | Registro fiscal del vendedor (RFC, constancia, cuándo se exige) | **Pospuesto** (fase 1–3 meses) |
 
 ---
@@ -358,3 +358,10 @@ Se conservan aquí como historial, **ya resueltas**:
 | 233 | **La llave del dueño dura 15 minutos** por defecto (con 1 uso; máximo hasta las 23:59 y 3 usos) | El dueño (22-12-2026, A3) | Corrige `docs/42` §4.4 y la tabla de §6, que decían 30 minutos |
 | 234 | **En el MVP hay un solo admin** (el dueño). Más personal entra como operador, soporte o cobranza | El dueño (22-12-2026, A4) | Aplica a M11 |
 | 235 | **El tiempo de alerta de un pedido `LISTO` sin repartidor se fija después de las 20 entregas de prueba**, igual que el pago del repartidor (decisión 227) | El dueño (22-12-2026, A5) | Aplica a M5 |
+| 236 | **Los planes vigentes son los de `docs/36` §4:** Gratis $0 · Básico $170 · Intermedio $320 · Pro $520 · Ultra $900, con comisiones 8 / 5 / 4 / 2 / 0 %. La escalera B ($100 / $300 / $700) y el +25 % **no valen** | El dueño (22-12-2026, Q1 de `docs/80`) | Corrige `docs/98`, `docs/23` y la fila P5 de esta tabla |
+| 237 | **El plan gratis tiene 1 envío de cortesía** (primer mes), como `docs/36` §4; no 5 | El dueño (22-12-2026, Q2) | Corrige `docs/98` |
+| 238 | **Docker Compose en la PC durante el MVP;** k3s se evalúa cuando haya VPS o más de un servidor. Los servicios no cambian, solo cómo se lanzan | El dueño (22-12-2026, Q3) | Corrige `docs/27` §10, `docs/40` y la línea de arquitectura de esta tabla |
+| 239 | **Nodos y VPS quedan para después del MVP.** Los planes Pro y Ultra mantienen sus límites de productos y envíos, pero **no se ofrece VPS** hasta que exista. El admin no mueve negocios entre nodos en el MVP | El dueño (22-12-2026, Q4) | Aclara `docs/36` §4 y `docs/46` §5 y §6 |
+| 240 | **Se escribe un solo documento de estados del pedido y del envío** antes de construir `pedidos` y `envios` | El dueño (22-12-2026, Q5) | Es `docs/81`; cierra `AGENTS.md` 12.1 cuando lo apruebes |
+| 241 | **El JWT pasa a RS256 antes de construir `catalogo`** (el segundo servicio): solo `identidad` guarda la clave que firma; los demás tienen la pública | El dueño (22-12-2026, Q6) | **Cambio por hacer en `identidad`.** Actualiza `docs/55`, `59`, `70` y `71` cuando se haga |
+| 242 | **Las pruebas que exige `AGENTS.md` sí se escriben** en esta fase; lo que no se hace son pruebas extra que nadie pidió | El dueño (22-12-2026, Q7) | Aclara `CLAUDE.md` |

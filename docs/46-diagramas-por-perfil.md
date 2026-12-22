@@ -191,7 +191,7 @@ tortillería, adaptado a Ruta Luvianos).
 ✅ HACE
    · Aprobar, suspender y cambiar de plan a un negocio
    · Crear y revocar personal de plataforma (operador, soporte, cobranza)
-   · Ver y mover negocios entre nodos (PC ↔ VPS)
+   · Ver y mover negocios entre nodos (PC ↔ VPS) — **después del MVP** (decisión 239)
    · Configurar planes, campañas globales, zonas y el calendario de eventos
    · Ver la auditoría de TODA la plataforma
    · Canjear el código del dueño o registrar una orden de autoridad
@@ -224,7 +224,7 @@ tortillería, adaptado a Ruta Luvianos).
 ✅ HACE
    · Ver salud de los nodos (PC del dueño y VPS)
    · Revisar errores y logs · reiniciar un servicio
-   · Acompañar la mudanza de un negocio de nodo
+   · Acompañar la mudanza de un negocio de nodo — **después del MVP** (decisión 239)
    · Canjear el código del dueño para diagnosticar (solo lectura)
 
 👁 VE

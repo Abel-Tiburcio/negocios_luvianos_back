@@ -1,6 +1,6 @@
 # 80 — Auditoría de coherencia de los documentos
 
-**Estado:** 🟡 borrador para revisión del dueño (22-12-2026) · **Base:** `dev` en `5bdff9a`
+**Estado:** ✅ Q1 a Q7 contestadas (decisiones 236–242) y correcciones aplicadas (22-12-2026) · **Base:** `dev` en `5bdff9a`
 
 > **Para qué sirve.** Encontrar los lugares donde dos documentos dicen cosas distintas **antes de programar**, para que
 > después no haya que rehacer código. Cada hallazgo dice **dónde está**, **qué dice cada documento**, **qué

@@ -15,7 +15,7 @@ una arquitectura nueva: hay la misma, bajada a carpetas.
 | **Un esquema de base por servicio** (sin JOIN entre esquemas) | Cada servicio dueño de sus tablas | `27` §4 |
 | **RLS para aislar negocios** | La base misma impide ver datos de otro negocio | `06`, `27` §4 |
 | **Outbox + webhooks** (sin Kafka) | Los eventos no se pierden si un servicio está caído | `23` §5 |
-| **k3s de un nodo** | Todo corre en contenedores con límites de CPU/RAM | `27` §6 |
+| **Docker Compose en la PC** (decisión 238; k3s cuando haya VPS) | Todo corre en contenedores con límites de CPU/RAM | `27` §6 |
 | **Pruebas: contrato y aislamiento obligatorios** | Lo demás, cuando el dueño lo pida | `27` §7, `AGENTS.md` |
 | **Flyway** para migraciones versionadas | La base se construye por versiones, nunca a mano | `12` §5 |
 | **Angular + PWA** con 2 aplicaciones (decisión 232) | **usuarios** (con modos Comprar / Mi negocio / Repartir) y **admin** | `23` §3, `12` §3 |
