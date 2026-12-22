@@ -8,6 +8,29 @@ Formato: `[API MAYOR.MENOR.PARCHE]`. Reglas en `docs/63-versionado-de-la-api.md`
 
 > **Siempre en orden: la versión más nueva arriba, y cada versión aparece una sola vez.**
 
+## [API 1.8.0] — 2026-12-22
+
+### Añadido (cambio I: invitación de empleados y de personal de plataforma; docs/83 §4, decisiones 204, 218, 222, 234, 250, 253, 254, 257 y 258)
+- `POST /v1/negocios/{negocioId}/invitaciones` (201): el **dueño de ese negocio** invita a un `encargado` o `empleado`. Cuerpo
+  `{ correo, rol }`. Respuesta `{ id, rol, negocioId, correo (enmascarado), estado, venceEn }`: **nunca** trae el enlace ni dice si el correo ya
+  tiene cuenta (la respuesta es idéntica en los dos casos). El enlace viaja solo en el correo y vence a las **48 h** (`IDENTIDAD_INVITACION_VIGENCIA`,
+  por defecto `PT48H`).
+- `POST /v1/plataforma/personal/invitaciones` (201): el **admin** (con segundo paso) invita a `operador`, `soporte` o `cobranza`. Nunca a otro `admin` (decisión 234).
+- `DELETE /v1/invitaciones/{id}` (204, idempotente): anula una invitación pendiente (el dueño las de su negocio; el admin las de plataforma). Una ya aceptada: 409.
+- `POST /v1/invitaciones/aceptar` (201, **pública**: el enlace es la credencial): una persona **sin cuenta** manda `{ token, nombre, apellidos, telefono, contrasena }`
+  (reglas del registro, contraseña de 10 o más). Se crea la cuenta con el **correo ya verificado** y el rol con su `negocioId`. Respuesta
+  `{ rol, cuentaNueva, requiereSegundoPaso }`. No inicia sesión: la persona entra después con su contraseña (si el rol es de plataforma, le toca el segundo paso).
+- `POST /v1/usuarios/yo/invitaciones/aceptar` (201, con sesión): quien **ya tiene cuenta** inicia sesión y acepta con `{ token }`. La sesión debe ser de
+  la persona invitada. Si el rol es de plataforma se **cierran sus sesiones vivas**.
+- Códigos nuevos: `INVITACION_INVALIDA` (400; **un solo mensaje y cuerpo** para enlace inventado, vencido, gastado, anulado o de otra persona) e
+  `INVITACION_REQUIERE_SESION` (409; el correo ya tiene cuenta: hay que iniciar sesión). Los permisos reutilizan `SIN_PERMISO_PARA_ASIGNAR`,
+  `AMBITO_INVALIDO`, `NO_PUEDES_ASIGNARTE_ESE_ROL`, `ROL_YA_ASIGNADO` y `SEGUNDO_PASO_REQUERIDO`.
+- Migración **V8** (`identidad.invitacion`): solo la **huella SHA-256** del enlace (nunca el enlace), un índice único parcial (una sola `PENDIENTE` por
+  correo + rol + negocio; reinvitar anula la anterior) y restricciones que repiten el techo de roles. Aceptar es un `UPDATE` condicional de un solo uso.
+- Auditoría: `INVITAR_PERSONA`, `ANULAR_INVITACION` y `ACEPTAR_INVITACION` (también sus rechazos), con el correo enmascarado y sin enlace ni contraseña.
+  Si la auditoría falla, se cancela la operación (decisión 254).
+- El correo sale por el puerto nuevo `EnviadorDeInvitaciones`; hasta que haya proveedor real solo registra «envío no ejecutado» (sin el enlace).
+
 ## [API 1.7.1] — 2026-12-22
 
 ### Añadido (el contrato HTTP NO cambia: ninguna ruta, ningún DTO, ningún código de error nuevo)

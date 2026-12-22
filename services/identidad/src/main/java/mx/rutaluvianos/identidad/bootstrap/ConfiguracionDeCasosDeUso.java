@@ -15,6 +15,15 @@ import mx.rutaluvianos.identidad.application.caso.IniciarSesion;
 import mx.rutaluvianos.identidad.application.caso.RegistrarUsuario;
 import mx.rutaluvianos.identidad.application.caso.RevocarRol;
 import mx.rutaluvianos.identidad.application.caso.ServicioCrearPrimerAdmin;
+import mx.rutaluvianos.identidad.application.caso.ServicioAceptarInvitacion;
+import mx.rutaluvianos.identidad.application.caso.ServicioAnularInvitacion;
+import mx.rutaluvianos.identidad.application.caso.ServicioInvitarPersona;
+import mx.rutaluvianos.identidad.application.port.entrada.AceptarInvitacion;
+import mx.rutaluvianos.identidad.application.port.entrada.AnularInvitacion;
+import mx.rutaluvianos.identidad.application.port.entrada.InvitarPersona;
+import mx.rutaluvianos.identidad.application.port.salida.EnviadorDeInvitaciones;
+import mx.rutaluvianos.identidad.application.port.salida.GeneradorDeTokenDeInvitacion;
+import mx.rutaluvianos.identidad.application.port.salida.RepositorioInvitaciones;
 import mx.rutaluvianos.identidad.application.port.entrada.CrearPrimerAdmin;
 import mx.rutaluvianos.identidad.application.port.salida.ControlDelPrimerAdmin;
 import mx.rutaluvianos.identidad.application.port.salida.GeneradorDeContrasenaTemporal;
@@ -264,6 +273,37 @@ public class ConfiguracionDeCasosDeUso {
             @Value("${rutaluvianos.jwt.acceso-ttl}") Duration vigenciaDelAcceso) {
         return new AsignarRol(usuarios, roles, reloj, sesionesVivas, revocadas, transaccion,
                 vigenciaDelAcceso);
+    }
+
+    /**
+     * Cambio I: invitar por correo (docs/83 I1 a I10). La vigencia del enlace es configuración
+     * ({@code rutaluvianos.invitaciones.vigencia}, 48 h por decisión 257).
+     */
+    @Bean
+    InvitarPersona invitarPersona(RepositorioInvitaciones invitaciones, RepositorioRoles roles,
+            RepositorioUsuarios usuarios, GeneradorDeTokenDeInvitacion generadorDeToken,
+            EnviadorDeInvitaciones enviador, OperacionAuditada auditada, Reloj reloj,
+            @Value("${rutaluvianos.invitaciones.vigencia}") Duration vigencia) {
+        return new ServicioInvitarPersona(invitaciones, roles, usuarios, generadorDeToken, enviador,
+                auditada, reloj, vigencia);
+    }
+
+    /** Cambio I: anular una invitación pendiente (docs/83 I14). */
+    @Bean
+    AnularInvitacion anularInvitacion(RepositorioInvitaciones invitaciones, RepositorioRoles roles,
+            OperacionAuditada auditada, Reloj reloj) {
+        return new ServicioAnularInvitacion(invitaciones, roles, auditada, reloj);
+    }
+
+    /** Cambio I: aceptar una invitación, con o sin cuenta (docs/83 I11 a I13, I16 a I22). */
+    @Bean
+    AceptarInvitacion aceptarInvitacion(RepositorioInvitaciones invitaciones, RepositorioUsuarios usuarios,
+            RepositorioRoles roles, ServicioHash servicioHash, GeneradorId generadorId,
+            PublicadorEventos publicador, SesionesVivas sesionesVivas, SesionesRevocadas revocadas,
+            OperacionAuditada auditada, Reloj reloj,
+            @Value("${rutaluvianos.jwt.acceso-ttl}") Duration vigenciaDelAcceso) {
+        return new ServicioAceptarInvitacion(invitaciones, usuarios, roles, servicioHash, generadorId,
+                publicador, sesionesVivas, revocadas, auditada, reloj, vigenciaDelAcceso);
     }
 
     /**

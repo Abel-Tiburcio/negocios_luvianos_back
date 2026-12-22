@@ -59,7 +59,11 @@ public final class OperacionAuditadaTransaccional implements OperacionAuditada {
     private void auditarRechazo(ErrorDominio rechazo, Function<ErrorDominio, EventoDeAuditoria> alSerRechazada) {
         try {
             transaccion.ejecutar(() -> {
-                auditoria.registrar(alSerRechazada.apply(rechazo));
+                EventoDeAuditoria evento = alSerRechazada.apply(rechazo);
+                // null = el llamador decidió no dejar fila (p. ej. enlace que ni existe: evita inflar la auditoría).
+                if (evento != null) {
+                    auditoria.registrar(evento);
+                }
                 return null;
             });
         } catch (RuntimeException fallo) {

@@ -28,7 +28,8 @@ public interface OperacionAuditada {
     /**
      * @param operacion      lo que se hace; todo lo que escriba queda atado a la auditoria
      * @param alTerminarBien arma el evento de exito a partir del resultado de la operacion
-     * @param alSerRechazada arma el evento {@code NEGADO} a partir del rechazo del dominio
+     * @param alSerRechazada arma el evento {@code NEGADO} a partir del rechazo del dominio; si devuelve
+     *                       {@code null} no se escribe ninguna fila de rechazo
      * @param <T>            tipo del resultado
      * @return lo que devolvio {@code operacion}
      * @throws AuditoriaNoRegistrada si no se pudo escribir la auditoria de un exito (la operacion

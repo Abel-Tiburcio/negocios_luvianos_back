@@ -174,3 +174,24 @@ confirmación explícita en producción y auditoría `CREAR_PRIMER_ADMIN` (los r
 **Límites conocidos:** caso A7 (cambio forzoso de la contraseña temporal) sin cumplir por falta del endpoint de cambiar contraseña; sin `recuperar-admin.sh`;
 sin probar una terminal real ni `shellcheck`. Detalle en `docs/83` §9.
 
+---
+
+## Entrega I (22-12-2026): invitación de empleados y de personal de plataforma (`docs/83` §4, decisiones 218, 254, 257, 258; API 1.8.0, V8)
+
+**Quien audita:** el coordinador · **Revisión independiente:** dos rondas (40 mutaciones propias; las 4 sobrevivientes reales se cerraron en la segunda).
+
+| # | Regla | Comando | Salida real (resumen) | ✅/❌ | Si ❌: qué falta |
+|---|---|---|---|---|---|
+| 3-4 | Cero frameworks ni imports del borde en el núcleo | `grep -rnE "org.springframework\|jakarta.persistence\|java.sql\|java.net.http" domain/ application/` | 0 coincidencias | ✅ | — |
+| 8 | Java 21 | `./scripts/check-java21.sh` | «Java 21 respetado ✅ (avisos: 0)» | ✅ | — |
+| 9 | Arquitectura | `./scripts/check-arquitectura.sh --estricto` | «arquitectura respetada ✅ (modo estricto)» | ✅ | — |
+| 10 | Pruebas | `mvn -B clean test` en `services/identidad` | **`Tests run: 919, Failures: 0, Errors: 0, Skipped: 1`** · BUILD SUCCESS | ✅ | La saltada es la de `shellcheck` (cambio A) |
+| 11 | Ningún secreto en el repositorio | `git grep "BEGIN .*PRIVATE KEY" -- .env.example infra` | 0 coincidencias; el único dato nuevo de `.env.example` es `IDENTIDAD_INVITACION_VIGENCIA=PT48H` (no es secreto) | ✅ | — |
+| 12 | Sin `.orig` ni `.rej` | `find . -name '*.orig' -o -name '*.rej'` | 0 | ✅ | — |
+
+**Qué trae:** invitar (dueño a `encargado`/`empleado`, admin a personal de plataforma), anular, aceptar con cuenta nueva o con sesión; enlace aleatorio de 256 bits del que solo se guarda
+la huella SHA-256, vigencia de 48 h, un solo uso atómico, respuesta idéntica exista o no la cuenta, rechazo genérico e idéntico, auditoría de cada paso con rollback si falla (decisión 254).
+
+**Límites conocidos:** sin límite de tasa en el servicio (hay que ponerlo antes de conectar el correo real); sin proveedor de correo; la prueba de tiempo constante solo detecta diferencias gruesas.
+Detalle y decisiones por confirmar: `docs/83` §9.
+

@@ -46,6 +46,8 @@ contraseña correcta devuelve un **acceso intermedio** que solo sirve en `/v1/se
 sesión completa (con la marca `amr`) se emite únicamente al escribir un código bueno. Las rutas
 `/v1/admin/**` exigen esa marca.
 
+**Invitaciones (API 1.8.0):** el dueño invita a `encargado` o `empleado` y el admin a `operador`, `soporte` o `cobranza`; el enlace dura 48 h (`IDENTIDAD_INVITACION_VIGENCIA`, por defecto `PT48H`) y se usa una vez. Rutas en `docs/59` §3.11. Sin proveedor de correo, el envío solo se registra («no ejecutado»).
+
 **Configuración obligatoria:** `IDENTIDAD_SEGUNDO_PASO_CLAVE` = clave AES-256 en Base64 (32 bytes) con la que
 se cifra el secreto TOTP en la base. **No está en el repositorio ni tiene valor por defecto**: sin ella el
 servicio no arranca. Genérala fuera del repo con `openssl rand -base64 32` y guárdala donde guardas la clave

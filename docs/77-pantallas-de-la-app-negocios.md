@@ -286,7 +286,7 @@ Sin pago confirmado (o efectivo autorizado) **no se puede aceptar** (`docs/04` R
 | Ver quién tiene qué en este negocio | `GET /v1/negocios/{negocioId}/roles` | ✅ existe |
 | Dar un rol a alguien (por su **correo**) | `POST /v1/roles` con `{correo, rol, negocioId}` | ✅ existe |
 | Quitar un rol (**cierra sus sesiones en el acto**) | `DELETE /v1/roles/{id}` | ✅ existe |
-| **Invitar** por correo (le llega un enlace y define su contraseña, decisión 218) | ❌ `POST /v1/negocios/{negocioId}/invitaciones` (no existe; hay que construirla en `identidad`) | ❌ |
+| **Invitar** por correo (le llega un enlace y define su contraseña, decisión 218) | ✅ `POST /v1/negocios/{negocioId}/invitaciones` (existe desde la API 1.8.0; el enlace lo acepta `POST /v1/invitaciones/aceptar`, `docs/59` §3.11) | ✅ |
 
 **Errores reales del back:**
 

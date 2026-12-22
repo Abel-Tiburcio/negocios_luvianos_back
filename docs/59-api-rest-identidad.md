@@ -357,6 +357,18 @@ Ruta pública (no exige `Authorization`).
 
 Detalle y pruebas: `docs/71` Parte 2.
 
+### 3.11 Invitaciones (API 1.8.0, cambio I)
+
+| Ruta | Quién | Qué hace |
+|---|---|---|
+| `POST /v1/negocios/{negocioId}/invitaciones` | dueño de **ese** negocio | invita a `encargado` o `empleado` (201) |
+| `POST /v1/plataforma/personal/invitaciones` | admin con segundo paso | invita a `operador`, `soporte` o `cobranza` (201); nunca a otro `admin` |
+| `DELETE /v1/invitaciones/{id}` | dueño (las de su negocio) o admin (las de plataforma) | anula una pendiente (204, idempotente); una aceptada da 409 |
+| `POST /v1/invitaciones/aceptar` | **pública** (el enlace es la credencial) | persona sin cuenta: `{ token, nombre, apellidos, telefono, contrasena }`; crea la cuenta con el correo verificado y asigna el rol (201); no inicia sesión |
+| `POST /v1/usuarios/yo/invitaciones/aceptar` | con sesión | persona con cuenta: `{ token }`; la sesión debe ser de la persona invitada (201) |
+
+El enlace vence a las 48 h y se usa una vez; solo se guarda su huella SHA-256. Todo rechazo de enlace (inventado, vencido, gastado, anulado o de otra persona) responde **400 `INVITACION_INVALIDA`** con el mismo cuerpo. Si el correo ya tiene cuenta, aceptar sin sesión da **409 `INVITACION_REQUIERE_SESION`**. Detalle y ejemplos: `CHANGELOG.md` 1.8.0 y `docs/83` §4.
+
 ### 3.9 Roles (7a, API 1.5.0)
 
 Las cuatro rutas exigen acceso válido. El contrato completo (reglas 1–6, ámbitos y errores) está en **`docs/69` §7**;

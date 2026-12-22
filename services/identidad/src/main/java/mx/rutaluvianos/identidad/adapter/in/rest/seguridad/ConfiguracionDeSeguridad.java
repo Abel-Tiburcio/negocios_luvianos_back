@@ -72,7 +72,9 @@ public class ConfiguracionDeSeguridad {
             "/v1/usuarios/correo/verificacion",
             "/v1/usuarios/telefono/verificacion",
             "/v1/sesiones",
-            "/v1/sesiones/refrescar"};
+            "/v1/sesiones/refrescar",
+            // Aceptar una invitación sin cuenta: el enlace (en el cuerpo) es la credencial.
+            "/v1/invitaciones/aceptar"};
 
     /** El JWKS (decisión 241): la clave pública con la que otros servicios validan el acceso. */
     private static final String[] PUBLICAS_GET = {"/actuador/salud", "/.well-known/jwks.json"};

@@ -88,7 +88,7 @@ class MigracionTest {
         tablas.remove("flyway_schema_history");
 
         assertEquals(Set.of("usuario", "sesion", "codigo_acceso", "intento_login", "usuario_rol", "auditoria",
-                "segundo_paso", "codigo_recuperacion"), tablas);
+                "segundo_paso", "codigo_recuperacion", "invitacion"), tablas);
     }
 
     @Test

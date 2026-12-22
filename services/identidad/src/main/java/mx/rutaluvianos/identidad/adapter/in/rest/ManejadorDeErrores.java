@@ -33,6 +33,8 @@ import mx.rutaluvianos.identidad.domain.error.ErrorDominio;
 import mx.rutaluvianos.identidad.domain.error.FechaNacimientoInvalida;
 import mx.rutaluvianos.identidad.domain.error.FechaNacimientoRequerida;
 import mx.rutaluvianos.identidad.domain.error.HashInvalido;
+import mx.rutaluvianos.identidad.domain.error.InvitacionInvalida;
+import mx.rutaluvianos.identidad.domain.error.InvitacionRequiereSesion;
 import mx.rutaluvianos.identidad.domain.error.MontoInvalido;
 import mx.rutaluvianos.identidad.domain.error.MotivoRequerido;
 import mx.rutaluvianos.identidad.domain.error.NombreInvalido;
@@ -133,6 +135,8 @@ public class ManejadorDeErrores extends ResponseEntityExceptionHandler {
             Map.entry("SEGUNDO_PASO_YA_CONFIGURADO", "El segundo paso ya está configurado"),
             Map.entry("SEGUNDO_PASO_NO_CONFIGURADO", "Falta configurar el segundo paso"),
             Map.entry("SEGUNDO_PASO_REQUERIDO", "Falta el segundo paso"),
+            Map.entry("INVITACION_INVALIDA", "La invitación no es válida"),
+            Map.entry("INVITACION_REQUIERE_SESION", "Inicia sesión para aceptar la invitación"),
             Map.entry("PETICION_INVALIDA", "La petición no es válida"),
             Map.entry("ERROR_INTERNO", "Algo salió mal"));
 
@@ -273,6 +277,14 @@ public class ManejadorDeErrores extends ResponseEntityExceptionHandler {
             // Mismo mensaje para los cuatro (docs/54 §6.5 y docs/59 §6): no se revela el estado.
             return new Traduccion(HttpStatus.BAD_REQUEST, "CODIGO_INVALIDO",
                     CodigoInvalido.MENSAJE);
+        }
+        if (error instanceof InvitacionInvalida) {
+            // Un solo código, un solo texto y un solo estado para inventada, vencida, gastada, anulada o de
+            // otra persona (docs/83 I12, I13, I19): el texto es el fijo de la clase, nunca uno armado.
+            return new Traduccion(HttpStatus.BAD_REQUEST, "INVITACION_INVALIDA", InvitacionInvalida.MENSAJE);
+        }
+        if (error instanceof InvitacionRequiereSesion) {
+            return new Traduccion(HttpStatus.CONFLICT, "INVITACION_REQUIERE_SESION", detalle);
         }
         if (error instanceof ConcurrenciaEnConflicto) {
             return new Traduccion(HttpStatus.CONFLICT, "DATOS_DESACTUALIZADOS", detalle);
