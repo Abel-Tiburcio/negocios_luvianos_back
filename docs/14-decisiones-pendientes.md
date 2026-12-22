@@ -375,3 +375,10 @@ Se conservan aquí como historial, **ya resueltas**:
 | 250 | **Primero los 4 cambios pendientes de `identidad`** (RS256, segundo paso del admin, invitación de empleados, script del primer admin) y después `catalogo` | El dueño (22-12-2026, P2) | Orden de trabajo de la Fase 1 |
 | 251 | **El front arranca en la Fase 1,** junto con el back: librería de sesión y pantallas de acceso | El dueño (22-12-2026, P3) | Aplica al repositorio `negocios_luvianos_front` |
 | 252 | **Se aprueba la regla de cambio controlado** de `docs/82` §2: texto, configurable y contrato, este último con ficha y aprobación del dueño | El dueño (22-12-2026, P4) | Aplica a toda la línea base de `docs/82` §1 |
+| 253 | **Una sola tabla de auditoría** que guarda quién entró y a qué (`docs/39` §4.10) y quién cambió qué con el antes y el después (`docs/06`). Sin `UPDATE` ni `DELETE`, retención de 2 años | El dueño (22-12-2026, Q1 de `docs/83`) | Es el cambio **U**, que va primero. Unifica los dos diseños |
+| 254 | **Si falla escribir la auditoría, la operación sensible se cancela** | El dueño (22-12-2026, Q2) | Nadie actúa sin dejar rastro |
+| 255 | **Al pasar a RS256 se cierran todas las sesiones abiertas;** no se aceptan los dos tipos de token | El dueño (22-12-2026, Q3) | Hoy solo hay cuentas de prueba |
+| 256 | **Segundo paso:** 5 intentos fallidos bloquean la cuenta 15 minutos y se avisa por correo; el código por correo dura 10 minutos y es de un solo uso | El dueño (22-12-2026, Q4) | Aplica al cambio **S** |
+| 257 | **El enlace de invitación dura 48 horas** y se usa una sola vez | El dueño (22-12-2026, Q5) | Aplica al cambio **I** |
+| 258 | **Si el invitado ya tiene cuenta,** debe iniciar sesión y aceptar; el rol no se da solo al abrir el enlace | El dueño (22-12-2026, Q6) | Aplica al cambio **I** |
+| 259 | **El script del primer admin se niega** si el correo ya pertenece a una cuenta; hay que usar otro correo | El dueño (22-12-2026, Q7) | Aplica al cambio **A** |

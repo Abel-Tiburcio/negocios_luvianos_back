@@ -1,6 +1,6 @@
 # 83 — Qué se espera de cada prueba: los 4 cambios pendientes de `identidad`
 
-**Estado:** 🟡 borrador para revisión del dueño (22-12-2026) · **Base:** `dev` en `f1ee33e` · **Regla que aplica:** `AGENTS.md` 11.1 («antes de hacer pruebas, escribir **qué esperamos** de cada función»)
+**Estado:** ✅ Q1 a Q7 contestadas (decisiones 253–259); pendiente de la aprobación final de la lista (22-12-2026) · **Base:** `dev` en `f1ee33e` · **Regla que aplica:** `AGENTS.md` 11.1 («antes de hacer pruebas, escribir **qué esperamos** de cada función»)
 
 > **Para qué sirve.** Antes de programar, dejamos por escrito **qué debe pasar** en cada caso. Después se escriben las
 > pruebas **desde esta lista** y no desde el código, para que una prueba no «apruebe» un error solo porque el código lo
@@ -222,22 +222,15 @@ admin) pone un correo, a la persona le llega un enlace y **ella define su propia
 
 ## 7. Preguntas para el dueño
 
-| # | Pregunta | Opciones | Mi recomendación | Por qué |
-|---|---|---|---|---|
-| **Q1** | ¿Qué diseño de auditoría se construye? | a) `auditoria_acceso` de `docs/39` (quién entró y a qué) · b) `auditoria` de `docs/06` (quién cambió qué, con antes y después) · c) Las dos | **c) Las dos, en una misma tabla con esos campos** | El segundo paso y el login necesitan «quién entró» y la invitación y el primer admin necesitan «quién cambió qué»; con una sola tabla no hay dos formas de consultar lo mismo |
-| **Q2** | Si falla escribir la auditoría, ¿la operación se hace igual? | a) No, se cancela · b) Sí, y se avisa | **a) No, se cancela** | Un admin creado sin rastro es justo lo que la auditoría debe evitar |
-| **Q3** | Al pasar a RS256, ¿todas las sesiones abiertas se cierran? | a) Sí, todos inician sesión de nuevo · b) Se aceptan los dos tipos un tiempo | **a) Sí** | Hoy solo existen cuentas de prueba, así que no se molesta a nadie; aceptar los dos tipos mantiene la clave secreta compartida viva y el cambio no cumple su propósito |
-| **Q4** | ¿Cuántos intentos fallidos del segundo paso y cuánto dura el bloqueo? Y ¿cuánto dura el código por correo? | a) 5 intentos y bloqueo de 15 min; código de 10 min · b) 3 intentos y 30 min | **a) 5 intentos, 15 min; el código del correo dura 10 min** | Es el mismo orden de magnitud que el resto de `identidad` (`TipoCodigo` ya usa 10 y 15 min); para un admin conviene ser más estricto que para un cliente, pero sin bloquearte tú mismo por un error de dedo |
-| **Q5** | ¿Cuánto dura el enlace de una invitación? | a) 48 horas · b) 7 días · c) 24 horas | **a) 48 horas** | Un enlace con contraseña que nace de él es sensible; si pasan 48 h el dueño puede invitar otra vez en un clic |
-| **Q6** | Si el invitado **ya tiene cuenta**, ¿se le da el rol al abrir el enlace, o debe iniciar sesión y aceptar? | a) Iniciar sesión y aceptar · b) Se da solo | **a) Iniciar sesión y aceptar** | Si se diera solo, cualquiera que conozca un correo podría ponerlo como empleado de su negocio sin que la persona lo sepa |
-| **Q7** | Si el correo del primer admin **ya tiene una cuenta** de cliente, ¿el script la convierte o se niega? | a) Se niega, usa otro correo · b) La convierte y avisa | **a) Se niega** | Convertir en admin una cuenta que ya existe sin que se vea es justo el tipo de cosa que `docs/52` evita |
+**Contestadas el 22-12-2026 (aceptó todas las recomendaciones):** Q1 → decisión 253 (una sola tabla de auditoría) · Q2 → 254 (se cancela si falla la auditoría) · Q3 → 255 (se cierran todas las sesiones) · Q4 → 256 (5 intentos, bloqueo de 15 min, código de correo de 10 min) · Q5 → 257 (enlace de 48 h) · Q6 → 258 (iniciar sesión y aceptar) · Q7 → 259 (el script se niega).
+
+Sin preguntas abiertas.
 
 ---
 
 ## 8. Qué sigue
 
-1. Contestas **Q1 a Q7**.
-2. Registro las respuestas como decisiones **253 en adelante** en `docs/14` y ajusto esta lista.
-3. Cuando apruebes `docs/83`, se empieza por **U** (auditoría) y después **J**, **S**, **A** e **I**, con un agente que
+1. Revisas la lista completa (Q1 a Q7 ya son decisiones 253 a 259).
+2. Cuando apruebes `docs/83`, se empieza por **U** (auditoría) y después **J**, **S**, **A** e **I**, con un agente que
    desarrolla y otro que revisa cada uno.
-4. **No se escribe código** de ninguno de los cinco hasta que esta lista esté aprobada.
+3. **No se escribe código** de ninguno de los cinco hasta que esta lista esté aprobada.
