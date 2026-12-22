@@ -205,7 +205,7 @@ Si la persona tiene varios negocios, arriba hay un **selector de negocio** (se a
 | Atributos del **producto** y del **artículo** | Los que pida la categoría; los obligatorios deben ir completos para publicar |
 | Fotos | 1 a 5 según el plan (Gratis 1 · Básico 3 · Intermedio y más 5), máx. 5 MB; la primera es la miniatura |
 | Artículo | Nombre de la presentación, **precio** (uno solo; el envío lo suma el sistema, decisión 220), **stock**, **peso** y **dimensiones** (obligatorios) |
-| Costo (privado) | Lo que le cuesta al negocio; el sistema calcula la ganancia. Nunca lo ve el cliente (decisión 221). 🟡 Falta decidir si entra en el MVP |
+| Costo (privado) | Lo que le cuesta al negocio; el sistema calcula la ganancia. Nunca lo ve el cliente (decisión 221). Entra en el MVP (N5 contestada) |
 | Stock total | Tope por plan (Gratis 50 unidades · Básico 500 · Intermedio 1,500 · Pro 5,000, `docs/36` §4) |
 | Un solo artículo | Es lo normal al inicio (`docs/05` §4 ter) |
 
@@ -331,14 +331,14 @@ Los permisos de cada rol (`dueno`, `encargado`, `empleado`) y las plantillas est
 
 | # | Pregunta nueva | Opciones | Mi recomendación |
 |---|---|---|---|
-| **N5** | ¿El costo y la ganancia (decisión 221) entran en el MVP o después? | a) En el MVP · b) Después | **b) Después**: no cambia ningún contrato y el MVP sale antes |
+| **N5** ✅ | Costo y ganancia | **Contestada:** entra en el MVP (decisión 221) |
 | **N4** ✅ | Empleado que compra en su propio negocio | **Contestada:** puede comprar pero no calificar (decisión 222) |
 
 ---
 
 ## 6. Qué sigue
 
-1. Contestas N4.
+1. N4 y N5 ya están contestadas (decisiones 221 y 222).
 2. Revisas `docs/77` completo (N1 a N3 ya están registradas como decisiones 217 a 219).
 3. Después: las pantallas de la app **`reparto`** (con la misma ficha) y luego **`admin`**.
 4. Más adelante, la auditoría de coherencia de los 76 documentos y el plan maestro.
