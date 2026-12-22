@@ -176,6 +176,7 @@ su motivo.
 | 21-12-2026 | 76 (nuevo), 14, 33, 30, 08, 02 | Pantallas de la app `cliente` y 4 contradicciones entre documentos (código de entrega, formas de pago, registro por teléfono en `docs/33`, carrito de varios negocios) | `docs/76` con 14 pantallas; decisiones **214–216** en `docs/14`; `docs/08` (5 dígitos), `docs/30`, `docs/33` y `docs/02` corregidos. Se aclaró que el efectivo al recibir solo es para quien se lo ganó (`docs/09` §1) | ✅ Aplicado |
 | 21-12-2026 | 77 (nuevo) | Pantallas de la app `negocios` (13 pantallas) y 3 dudas que no cuadran entre documentos (aviso de «listo», alta de empleados, nombres repetidos) | `docs/77` con N1 a N13; decisiones **217–219** en `docs/14`; `docs/06` §5 con el estado `LISTO`; `docs/41` §2.3 con la invitación | ✅ N1 a N5 contestadas |
 | 22-12-2026 | 78 (nuevo) | Pantallas de la app `reparto` (11 pantallas) y 3 choques entre `docs/46`, `docs/08` y `docs/13` (el repartidor cobra o no, aceptar o rechazar, cuándo es obligatoria la foto) | `docs/78` con R1 a R11; decisiones **223–229** en `docs/14`; `docs/46` §9 y `docs/13` corregidos | ✅ Aplicado (la 228 falta con el abogado) |
+| 22-12-2026 | 79 (nuevo) | Pantallas de la app `admin` (13 pantallas) y 7 puntos que no cuadran (2 pasos sin construir, una app contra cuatro, nodos, vigencia de la llave, script del primer admin) | `docs/79` con M1 a M13 y las preguntas A1 a A6; todavía **sin** decisiones nuevas en `docs/14` | 🟡 Por revisar |
 
 ## Cómo se usa de aquí en adelante
 
