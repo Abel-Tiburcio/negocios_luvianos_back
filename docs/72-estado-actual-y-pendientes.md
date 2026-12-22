@@ -15,7 +15,7 @@
 | **7b-3** | Reconciliar `docs/55`, `59`, `61`, `67` (y `69`, `70`) con lo que ya hace el código | ✅ cerrada el 21-12-2026 (solo documentos; bitácora en `docs/99`) |
 | **76** | Pantallas de la app `cliente` (14 pantallas) | ✅ X1 a X3 contestadas (decisiones 214–216). Siguiente: pantallas de `reparto` |
 | **77** | Pantallas de la app `negocios` (13 pantallas) | ✅ N1 a N5 contestadas (decisiones 217–222) |
-| **78** | Pantallas de la app `reparto` (11 pantallas) | 🟡 Por revisar: faltan las respuestas R1 a R6 |
+| **78** | Pantallas de la app `reparto` (11 pantallas) | ✅ R1 a R6 contestadas (decisiones 223–229). Siguiente: pantallas de `admin` |
 | **75** | Descripción de cómo es y cómo funciona, con las pantallas de acceso al detalle | ✅ 9 preguntas contestadas (decisiones 205–213). Siguiente: pantallas de la app `cliente` |
 | **8a** | Catálogo: producto / artículo (nunca «variante»), precio y stock en el artículo | ⏳ después de `docs/75`, **documentar antes de codificar** (decisión 99). Plan de arranque: `docs/74` |
 

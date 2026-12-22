@@ -315,7 +315,9 @@ tortillería, adaptado a Ruta Luvianos).
 ✅ HACE
    · Ver SUS entregas asignadas (de cualquier negocio)
    · Marcar "recogido" (con código del negocio) y "entregado" (con código del cliente)
-   · Subir evidencia (solo si el pedido es de $500 o más)
+   · Subir la foto de la entrega (**siempre**, decisión 226)
+   · Cobrar en efectivo **solo** a quien se lo ganó (decisión 229): registra monto, cambio y folio
+   · Rechazar un viaje asignado (decisión 223)
    · Reportar entrega fallida con motivo
 
 👁 VE
@@ -325,14 +327,14 @@ tortillería, adaptado a Ruta Luvianos).
 
 🚫 NO VE
    · ❌ Pedidos que no son suyos
-   · ❌ Cuánto pagó el cliente ni cuánto ganó el negocio
+   · ❌ Cuánto pagó el cliente ni cuánto ganó el negocio (solo ve **cuánto cobrar** si el pedido es en efectivo)
    · ❌ Datos de otros repartidores
    · ❌ Configuración de ningún negocio
 
 🚫 NO HACE
    · Elegir pedidos (se le asignan)
    · Cambiar precios ni estados que no sean de su entrega
-   · Cobrar (el pedido ya está pagado)
+   · Cobrar a quien paga por transferencia o tarjeta (ese pedido ya viene pagado)
 ```
 
 ---

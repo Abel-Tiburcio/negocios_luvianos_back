@@ -1,6 +1,6 @@
 # 78 — Pantallas de la app `reparto` (quien entrega)
 
-**Estado:** 🟡 borrador para revisión del dueño (22-12-2026) · **Base:** `dev` en `7254f7c` · **Va después de:** `docs/75` (acceso), `docs/76` (`cliente`) y `docs/77` (`negocios`)
+**Estado:** 🟡 R1 a R6 contestadas (decisiones 223–228) y choques corregidos (22-12-2026); pendiente de revisión · **Base:** `dev` en `7254f7c` · **Va después de:** `docs/75` (acceso), `docs/76` (`cliente`) y `docs/77` (`negocios`)
 
 > **Para qué sirve.** Describe cada pantalla que ve **el repartidor**, con la misma ficha que `docs/76` y `docs/77`:
 > qué muestra, qué datos usa, qué llamada hace al back, qué mensajes ve y a dónde lleva. Solo documentos: no se
@@ -117,13 +117,13 @@
 
 | Bloque | Qué muestra |
 |---|---|
-| Disponible | Un interruptor «Estoy disponible / No disponible» para que el admin sepa a quién asignar 🟡 ver **R2** en §5 |
+| Disponible | Un interruptor «Estoy disponible / No disponible» para que el admin sepa a quién asignar (decisión 224) |
 | Por recoger | Viajes asignados: negocio de origen, hora y ventana de entrega |
 | En curso | El viaje que ya recogió |
 | Hechos hoy | Cuántos y cuánto efectivo lleva |
 
 **Llamada:** ❌ `GET /v1/repartidores/yo/viajes` (no existe).
-**Regla:** solo ve **sus** viajes; no puede elegir pedidos (`docs/46` §9). Si `docs/08` §5 tiene razón, puede **aceptar o rechazar** un viaje (ver **R1** en §5).
+**Regla:** solo ve **sus** viajes; no puede elegir pedidos (`docs/46` §9). Puede **rechazar** un viaje asignado y el admin reasigna (decisión 223).
 
 ### R4 — Detalle del viaje
 
@@ -162,7 +162,7 @@ Pantalla de navegación con origen (nombre y pin del negocio), destino (pin y re
 
 **Qué pasa:** el repartidor escribe el código que le da el negocio. Al confirmar, `ASIGNADO → EN_RUTA` y **se genera el código de entrega** que le llega al cliente por correo (`docs/08` §6).
 **Llamada:** ❌ `POST /v1/viajes/{id}/recoleccion` (no existe).
-**Errores propuestos:** «Ese código no es correcto» · «Llevas 3 intentos; pide ayuda a soporte» (textos propuestos; el límite exacto de la **recolección** no está en ningún documento, ver **R3** en §5).
+**Errores propuestos:** «Ese código no es correcto» · «Llevas 3 intentos; pide ayuda a soporte» (textos propuestos; 3 intentos, decisión 225).
 
 ### R7 — Entregar
 
@@ -180,7 +180,7 @@ Pantalla de navegación con origen (nombre y pin del negocio), destino (pin y re
 | Campo | Regla |
 |---|---|
 | Código de entrega | Obligatorio; sin él **no se puede** marcar `ENTREGADO` (`docs/08` §6) |
-| Foto | Ver **R4** en §5: los documentos no coinciden sobre cuándo es obligatoria |
+| Foto | **Siempre obligatoria** (decisión 226) |
 | Efectivo cobrado | Solo si el pedido es de efectivo al recibir; se registra monto, cambio y folio (`docs/09` §10) |
 
 **Llamada:** ❌ `POST /v1/viajes/{id}/entrega` (no existe).
@@ -223,7 +223,7 @@ El repartidor elige un **motivo de la lista** (no texto libre) y sube evidencia:
 | Pagos recibidos | Cuándo se le depositó (a su CLABE) y el comprobante |
 
 **Llamada:** ❌ `GET /v1/repartidores/yo/ganancias` (no existe).
-**Pendiente:** cuánto gana el repartidor y cómo se le paga **no está fijado** en ningún documento: ver **R5** en §5. Esta pantalla queda como esqueleto hasta que lo decidas.
+**Pendiente:** cuánto gana el repartidor se fija **después de las 20 entregas de prueba** (decisión 227). Esta pantalla queda como esqueleto hasta entonces.
 
 ### R11 — Mi perfil y mi vehículo
 
@@ -239,32 +239,26 @@ El repartidor elige un **motivo de la lista** (no texto libre) y sube evidencia:
 
 ---
 
-## 4. Lo que no cuadra con otros documentos
+## 4. Lo que no cuadraba con otros documentos (ya corregido)
 
-| # | Qué dice cada documento | Efecto |
+| # | Qué decían los documentos | Cómo quedó |
 |---|---|---|
-| **R-A** | `docs/46` §9 dice que el repartidor **«no cobra, el pedido ya está pagado»**, pero `docs/08` y `docs/09` §10 tienen **efectivo y corte de caja del repartidor** | La decisión 215 permite efectivo al recibir, así que el repartidor **sí cobra** a algunos clientes. Hay que corregir `docs/46` |
-| **R-B** | `docs/08` §5 dice que el repartidor **acepta o rechaza** en la app; `docs/46` §9 dice que **no elige pedidos, se le asignan** | Son compatibles si «aceptar» es confirmar lo que ya se le asignó, pero hay que decirlo |
-| **R-C** | `docs/46` §9: evidencia **solo si el pedido es de $500 o más**; `docs/08` §7 bis: «**OTP + foto**» siempre; `docs/13` Fase 3: evidencia **opcional** | Tres reglas distintas para la misma foto |
+| **R-A** ✅ | `docs/46` decía que el repartidor «no cobra»; `docs/08` y `docs/09` tienen efectivo y corte de caja | **Decisión 229:** sí cobra efectivo a quien se lo ganó. `docs/46` corregido |
+| **R-B** ✅ | `docs/08` decía «acepta o rechaza»; `docs/46` decía «no elige pedidos» | **Decisión 223:** no elige, pero puede rechazar un viaje asignado |
+| **R-C** ✅ | La foto era «desde $500», «siempre» y «opcional» según el documento | **Decisión 226:** siempre. `docs/46` y `docs/13` corregidos |
 
 ---
 
 ## 5. Preguntas para el dueño
 
-| # | Pregunta | Opciones | Mi recomendación | Por qué |
-|---|---|---|---|---|
-| **R1** | ¿El repartidor puede **rechazar** un viaje que le asignaron? | a) No, solo confirmar · b) Sí, y el admin reasigna | **b) Sí** | `docs/08` §5 ya lo prevé; con pocos repartidores uno enfermo o sin moto no debería quedar atorado con el pedido |
-| **R2** | ¿Hay un interruptor «disponible / no disponible»? | a) Sí · b) No, el admin sabe quién trabaja | **a) Sí** | La asignación es manual y el admin necesita saber a quién llamar sin preguntar uno por uno |
-| **R3** | ¿Cuántos intentos tiene el repartidor para el **código de recolección**? | a) 3, como el de entrega · b) Sin límite | **a) 3** | El de entrega ya tiene ese límite; mantener la misma regla evita dos reglas distintas que recordar |
-| **R4** | ¿Cuándo es obligatoria la **foto de entrega**? | a) Siempre · b) Solo pedidos de $500 o más · c) Opcional | **a) Siempre** | Es el comprobante más barato para una disputa y casi no cuesta tiempo; solo exigirla por monto deja sin prueba a los pedidos chicos, que son la mayoría en Luvianos |
-| **R5** | ¿Cuánto gana el repartidor y cómo se le paga? | a) Una tarifa fija por viaje · b) Un porcentaje del envío · c) Lo decides después de las 20 entregas de prueba | **c) Después de las entregas de prueba** | `docs/08` §10 ya pide 20 entregas cronometradas antes de fijar tarifas; fijarla hoy sería inventar el número |
-| **R6** | ¿Qué modelo de repartidor se usa al arrancar? | a) Propio (empleado) · b) Socio · c) Subcontratado · d) Reparto a cargo del negocio al inicio | **d)** al inicio | `docs/08` §9 lo recomienda por el riesgo laboral (reforma de plataformas digitales); no construir la operación propia hasta tener volumen. **Es una decisión legal; hay que revisarla con el abogado** |
+**Contestadas el 22-12-2026:** R1 → decisión 223 · R2 → 224 · R3 → 225 · R4 → 226 · R5 → 227 · R6 → 228 (falta revisarla con el abogado).
+
+Sin preguntas abiertas en esta app.
 
 ---
 
 ## 6. Qué sigue
 
-1. Contestas **R1 a R6**.
-2. Registro las respuestas como decisiones **223 en adelante** en `docs/14`, y corrijo `docs/46` §9 (R-A, R-B y R-C).
-3. Después: las pantallas de la app **`admin`**, con la misma ficha.
-4. Más adelante, la auditoría de coherencia de los documentos y el plan maestro.
+1. Revisas `docs/78` completo (R1 a R6 ya están registradas como decisiones 223 a 228, y `docs/46` ya está corregido).
+2. Después: las pantallas de la app **`admin`**, con la misma ficha.
+3. Más adelante, la auditoría de coherencia de los documentos y el plan maestro.

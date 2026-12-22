@@ -78,7 +78,7 @@ automatizada que lo demuestre).
 - Carrito, checkout, instantánea de dirección y precio.
 - Zonas por **círculo** (con excepciones) y cálculo de envío con peso y vehículo.
 - Máquina de estados completa y panel del negocio para aceptar/preparar.
-- Asignación manual del repartidor, código de recolección y de entrega, evidencia opcional.
+- Asignación manual del repartidor, código de recolección y de entrega, foto de entrega obligatoria (decisión 226).
 - Seguimiento del repartidor: estados + última ubicación cada 60 s.
 - Avisos por correo en cada cambio de estado.
 - "Aprovecha el viaje" (descuento por viaje compartido).
