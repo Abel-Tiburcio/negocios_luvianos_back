@@ -111,7 +111,7 @@ Un negocio `SUSPENDIDO` o en revisión **no sale en la búsqueda** y sus product
 | `BORRADOR` | Se está armando; no sale |
 | `ACTIVO` | Publicado; sale **solo si algún artículo tiene stock** |
 | `PAUSADO` | El negocio lo ocultó; conserva su historial |
-| `AGOTADO` | Sin stock en todos sus artículos; **lo calcula el sistema**, el negocio no lo marca |
+| `AGOTADO` | Sin stock en todos sus artículos; **lo calcula el sistema**, el negocio no lo marca. **Se oculta** de la búsqueda y de la ficha pública (decisión 266); el negocio lo sigue viendo en su panel |
 
 Un producto **nunca se borra**: se pasa a `PAUSADO` (`docs/05` §4 regla 7).
 
@@ -144,7 +144,7 @@ que la persona tenga rol en ese `negocioId`** y responde `403` si no.
 | `PUT /v1/negocios/{id}/productos/{pid}` | Idem | Edita; pausa o reactiva |
 | `POST /v1/negocios/{id}/productos/{pid}/imagenes` | Idem | Sube una foto (se procesa en el servidor) |
 | `PUT /v1/negocios/{id}/articulos/{aid}/stock` | Idem | Ajusta stock, con motivo |
-| `GET /v1/negocios/{id}/ganancias` | **Solo `dueno`** | Ganancia por artículo, categoría o producto, usando el costo (decisión 221) |
+| `GET /v1/negocios/{id}/ganancias` | **`dueno`**, o quien tenga el permiso `ver_costo` que el dueño le dio | Ganancia por artículo, categoría o producto, usando el costo (decisión 221) |
 
 ### 5.3 Del admin
 
@@ -182,7 +182,7 @@ Las llamadas internas **no se publican por el gateway** y exigen una credencial 
 | R9 | Una reserva **vence a los 15 minutos** y libera las unidades sola | `docs/16` §4, `docs/20` §4 |
 | R10 | Reservar y consumir son **idempotentes** (repetir la misma llamada no descuenta dos veces) | `docs/04` RF-E08 |
 | R11 | Solo `ACTIVO` con stock sale en la búsqueda pública | `docs/05` §4 |
-| R12 | El `costo` **nunca** aparece en una respuesta pública ni en las de `empleado` | decisión 221 |
+| R12 | El `costo` **nunca** aparece en una respuesta pública. En las privadas **solo lo ve quien tenga el permiso `ver_costo`**: por defecto **solo el `dueno`**, y el dueño puede dárselo a quien quiera con los ajustes por persona o una plantilla propia (`docs/44`; decisión 264) | decisiones 221 y 264 |
 | R13 | Un negocio no ve ni toca productos de otro (**aislamiento**) | `AGENTS.md` regla 4 |
 | R14 | Un `empleado` de un negocio solo hace lo que su permiso le deja (con techo) | `docs/43`, `docs/69` |
 | R15 | Los cambios de precio, de costo, de stock y de estado del negocio quedan en **auditoría** | `AGENTS.md` |
@@ -228,7 +228,9 @@ Dado → cuando → entonces, resumido. **Casos de abuso** marcados.
 | C19 | Un producto `ACTIVO` sin stock | Se busca | **No sale** (R11) |
 | C20 | Un producto de un negocio `SUSPENDIDO` | Se busca | **No sale** |
 | C21 | Cualquier búsqueda o ficha | Se lee la respuesta | **No hay** `costo` (R12) |
-| C22 | `[Abuso]` Un `empleado` | Pide un producto de su negocio | El `costo` **no viene** (R12, R14) |
+| C22 | `[Abuso]` Un `empleado` o `encargado` **sin** el permiso `ver_costo` | Pide un producto de su negocio | El `costo` **no viene** (R12, R14) |
+| C22b | El `dueno` le da `ver_costo` a un `encargado` (ajuste individual) | El `encargado` pide el producto | El `costo` **sí viene**; si el dueño se lo quita, **ya no** (R12, decisión 264) |
+| C22c | `[Abuso]` Un `empleado` | Se da a sí mismo `ver_costo`, o lo pide en otro negocio | **403**; solo el `dueno` de ese negocio da o quita permisos (R13) |
 | C23 | `[Abuso]` El `dueno` del negocio X | Pide o edita un producto del negocio Y | **403/404**, y no filtra si existe (R13) |
 | C24 | Dos negocios de prueba con productos | Cada uno lista los suyos | Cada uno ve **solo los suyos** (prueba de RLS, criterio de la Fase 1) |
 | C25 | El `dueno` | Cambia el precio de un artículo | Queda en auditoría con el antes y el después (R15) |
@@ -258,22 +260,21 @@ Cada paso lo hace **un agente desarrollador y lo revisa otro** (`AGENTS.md`).
 
 ---
 
-## 10. Preguntas para el dueño
+## 10. Preguntas para el dueño — contestadas el 22-12-2026
 
-| # | Pregunta | Opciones | Mi recomendación | Por qué |
-|---|---|---|---|---|
-| **K1** | ¿La importación por archivo (CSV/Excel) entra en la Fase 2? | a) No, después del MVP · b) Sí | **a) Después** | El criterio de la Fase 2 es que un negocio suba 5 productos a mano en 30 minutos; la importación trae reglas propias (ensayo en seco, idempotencia) |
-| **K2** | ¿Dónde se audita lo que pasa en `catalogo`? | a) En la tabla de auditoría de `identidad`, llamándola · b) Cada servicio tiene la suya | **b) Cada servicio la suya, con el mismo formato** | Si `identidad` se cae, `catalogo` no puede auditar, y la decisión 254 dice que entonces no se actúa |
-| **K3** | ¿Cambiar domicilio o categorías de un negocio activo lo devuelve a revisión? | a) Sí · b) No, se avisa al admin | **a) Sí** | Es la propuesta de `docs/77` N13: una categoría cerrada no puede colarse cambiando el negocio ya aprobado |
-| **K4** | ¿Cómo se autentican las llamadas entre servicios? | a) Un token de servicio firmado por `identidad` · b) Una llave compartida por variable de entorno | **a) Token de servicio** | Con RS256 (decisión 241) ya hay clave que firma; una llave compartida es el mismo problema que se está quitando |
-| **K5** | Mientras `pagos` no exista, ¿los límites del plan se guardan en una tabla local que llena el admin? | a) Sí, y luego se reemplaza · b) Se espera a `pagos` | **a) Tabla local** | Así `catalogo` se puede construir y probar sin esperar a `pagos`; los valores siguen siendo configurables |
-| **K6** | ¿Quién puede ver el costo? | a) Solo el `dueno` · b) `dueno` y `encargado` | **a) Solo el `dueno`** | Es información del margen del negocio; `docs/46` ya dice que el encargado no ve dinero |
-| **K7** | ¿Qué se ve cuando un producto está `AGOTADO`: se oculta o se muestra «agotado»? | a) Se oculta de la búsqueda, se ve en la ficha como agotado · b) Se oculta siempre | **a) Oculto en la búsqueda, visible en la ficha** | El cliente que guardó el enlace entiende por qué no puede comprar |
+| # | Pregunta | Respuesta del dueño | Decisión |
+|---|---|---|---|
+| **K1** | ¿La importación por archivo (CSV/Excel) entra en la Fase 2? | **No en la Fase 2.** Entra **después del piloto** (Fase 7): es lo primero que se construye cuando haya negocios reales con catálogos grandes (`docs/13` «Después del MVP») | 260 |
+| **K2** | ¿Dónde se audita lo que pasa en `catalogo`? | **Cada servicio con su propia tabla de auditoría, con el mismo formato** | 261 |
+| **K3** | ¿Cambiar domicilio o categorías de un negocio activo lo devuelve a revisión? | **Sí** | 262 |
+| **K4** | ¿Cómo se autentican las llamadas entre servicios? | **Token de servicio firmado por `identidad`** | 263 |
+| **K5** | Mientras `pagos` no exista, ¿los límites del plan van en una tabla local? | **Sí, y se reemplaza después** | 265 |
+| **K6** | ¿Quién puede ver el costo? | **Por defecto solo el dueño del negocio, pero es configurable:** el dueño decide a quién le da el permiso `ver_costo` | 264 |
+| **K7** | ¿Qué se ve cuando un producto está `AGOTADO`? | **Se oculta** (de la búsqueda **y** de la ficha pública; el negocio y quien tenga permiso lo siguen viendo en su panel) | 266 |
 
 ---
 
 ## 11. Qué sigue
 
-1. Contestas **K1 a K7**.
-2. Registro las respuestas como decisiones **260 en adelante** en `docs/14` y ajusto este documento.
-3. Apruebas `docs/84` y, cuando `identidad` esté lista (RS256 y auditoría), se empieza el **paso 1** de §9.
+1. ✅ Contestadas **K1 a K7** (decisiones **260 a 266**, `docs/14`).
+2. Apruebas `docs/84` y, cuando `identidad` esté lista (RS256 y auditoría), se empieza el **paso 1** de §9.

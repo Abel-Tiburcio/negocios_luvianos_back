@@ -382,6 +382,13 @@ Se conservan aquí como historial, **ya resueltas**:
 | 257 | **El enlace de invitación dura 48 horas** y se usa una sola vez | El dueño (22-12-2026, Q5) | Aplica al cambio **I** |
 | 258 | **Si el invitado ya tiene cuenta,** debe iniciar sesión y aceptar; el rol no se da solo al abrir el enlace | El dueño (22-12-2026, Q6) | Aplica al cambio **I** |
 | 259 | **El script del primer admin se niega** si el correo ya pertenece a una cuenta; hay que usar otro correo | El dueño (22-12-2026, Q7) | Aplica al cambio **A** |
+| 260 | **La importación por archivo (CSV/Excel) no entra en la Fase 2:** es lo primero después del piloto (Fase 7) | `docs/84` K1 | ✅ Contestada (22-12-2026) |
+| 261 | **Cada servicio tiene su propia tabla de auditoría** con el mismo formato | Si `identidad` se cae, `catalogo` no queda sin poder auditar (decisión 254); `docs/84` K2 | ✅ Contestada |
+| 262 | **Cambiar domicilio o categorías de un negocio activo lo devuelve a revisión** | Una categoría cerrada no puede colarse; `docs/84` K3 | ✅ Contestada |
+| 263 | **Las llamadas entre servicios usan un token de servicio firmado por `identidad`** (RS256) | No se usa una llave compartida; `docs/84` K4 | ✅ Contestada |
+| 264 | **El costo lo ve por defecto solo el dueño, pero es configurable:** permiso `ver_costo` que el dueño da o quita a cada persona o plantilla | Misma mecánica de `docs/44`; `docs/84` K6, R12 | ✅ Contestada |
+| 265 | **Mientras `pagos` no exista, los límites del plan viven en una tabla local** que llena el admin y se reemplaza después | `docs/84` K5 | ✅ Contestada |
+| 266 | **Un producto `AGOTADO` se oculta** (búsqueda y ficha pública) | `docs/84` K7; el negocio lo sigue viendo en su panel | ✅ Contestada |
 | 267 | **Restablecer la contraseña** con el código `RECUPERAR` que ya existe, con respuesta idéntica exista o no la cuenta | No se inventa otro código; `docs/85` §2 | 🟡 Por confirmar (22-12-2026) |
 | 268 | **Restablecer la contraseña cierra todas las sesiones** de la persona y le avisa por correo | Si alguien robó la cuenta, queda fuera; `docs/85` §2 | 🟡 Por confirmar |
 | 269 | **Cambiar la contraseña con sesión** pide la actual, cierra las demás sesiones y deja la actual abierta | `docs/85` §3 | 🟡 Por confirmar |
