@@ -332,7 +332,7 @@ Los permisos de cada rol (`dueno`, `encargado`, `empleado`) y las plantillas est
 | # | Pregunta nueva | Opciones | Mi recomendación |
 |---|---|---|---|
 | **N5** | ¿El costo y la ganancia (decisión 221) entran en el MVP o después? | a) En el MVP · b) Después | **b) Después**: no cambia ningún contrato y el MVP sale antes |
-| **N4** | Una persona es empleada de un negocio y también compra. ¿Puede comprar **en ese mismo negocio**? | a) No, se bloquea · b) Sí, sin límite | **a) No**: evita que se compre a sí misma o infle calificaciones. No está escrito en ningún documento, por eso la dejo como pregunta |
+| **N4** ✅ | Empleado que compra en su propio negocio | **Contestada:** puede comprar pero no calificar (decisión 222) |
 
 ---
 
