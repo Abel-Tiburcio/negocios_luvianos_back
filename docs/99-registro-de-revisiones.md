@@ -191,6 +191,7 @@ su motivo.
 | 22-12-2026 | 59, 60, 72, 83, 85 | Cambio P (contraseña, contraseña temporal y límite de tasa, API 1.9.0, V9) hecho y revisado en dos rondas | Contrato en `docs/59` §3.12; variables en `docs/60`; cierra A7 de `docs/83`; decisiones 267 a 274 siguen por confirmar |
 | 22-12-2026 | 84 | `docs/84` aprobado por el dueño; empieza la construcción de `catalogo` | Cumple la decisión 99; orden de construcción en `docs/84` §9 |
 | 22-12-2026 | 72, 84 | `catalogo` paso 1 hecho y revisado en dos rondas (222 pruebas) | Tabla en `docs/auditoria-arquitectura.md` (entrega C1); siguen los pasos 2 a 8 |
+| 22-12-2026 | 86 | Se escribe lo que se espera de las pruebas del paso 2 de `catalogo` (categorías y atributos) | Casos K1 a K18; decisiones 🟡 en `docs/86` §3 |
 
 ## Cómo se usa de aquí en adelante
 
