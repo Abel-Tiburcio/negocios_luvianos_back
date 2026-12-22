@@ -1,8 +1,8 @@
 {
-  "veredicto": "APROBADO — cambio P: contraseña, contraseña temporal y límite de tasa (API 1.9.0, V9), 1015 pruebas, 2 rondas",
-  "fecha": "2026-12-22T18:23:11Z",
-  "commit": "f5383de",
-  "huella_codigo": "5a883a64f1b5fc94e6dd9cd32222d45a5e403079c323233d96dac59e1bd281ad",
-  "archivos_revisados": 468,
+  "veredicto": "APROBADO — catalogo paso 1: esqueleto, RLS, tokens RS256, auditoría y límite de tasa, 222 pruebas, 2 rondas",
+  "fecha": "2026-12-22T21:08:02Z",
+  "commit": "4d9b591",
+  "huella_codigo": "1d8c44ad7ad48c3b55a9e36bf70d00e8fff43b4e8d47024659176fa73d21a0b4",
+  "archivos_revisados": 580,
   "alcance": "services/"
 }

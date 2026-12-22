@@ -245,6 +245,8 @@ Todas las pruebas se escriben **desde esta lista**, no desde el código, y cada 
 
 ## 9. Orden de construcción dentro de la Fase 2
 
+**Avance (22-12-2026):** paso 1 ✅ (222 pruebas, revisor independiente en 2 rondas).
+
 | Paso | Qué | Depende de |
 |---|---|---|
 | 1 | Esqueleto del servicio, esquema `catalogo`, RLS y la prueba con dos negocios (C24) | `identidad` con RS256 y auditoría |

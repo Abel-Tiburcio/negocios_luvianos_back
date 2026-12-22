@@ -1,0 +1,102 @@
+# Servicio `catalogo`
+
+Negocios, categorías, productos y artículos de Ruta Luvianos (`docs/84`). **Estado: paso 1 de `docs/84` §9** — esqueleto,
+validación de los tokens de `identidad`, esquema `catalogo` con **aislamiento por negocio (RLS)** y auditoría propia.
+Lo único que expone es un endpoint de **prueba de aislamiento**: crear un producto borrador y listar los propios.
+Categorías, negocios (alta y aprobación), artículos, fotos, búsqueda, reservas y ganancias llegan en los pasos 2 a 8.
+
+## Qué es / dónde está / qué hace
+
+| Qué es | Dónde está | Qué hace |
+|---|---|---|
+| **Servicio** `catalogo` | `services/catalogo`, puerto `8071` | Guarda negocios y productos y responde la API `/v1/negocios/{id}/productos` |
+| **Servicio** `identidad` | `services/identidad`, puerto `8070` | Emite el token de acceso (RS256) y publica su clave pública en `/.well-known/jwks.json`; `catalogo` solo **lee** ese JWKS |
+| **Base** PostgreSQL | `infra/` (contenedor), puerto `5423`, esquema `catalogo` | Guarda las filas; con RLS **activada y forzada** solo deja ver el negocio activo de cada transacción |
+| **Persona** (dueño, encargado, empleado) | Su teléfono o navegador | Llama con su token; sus roles `dueno:<negocioId>`… viajan **dentro del token** |
+
+## Arranque: tres comandos (desde la raíz del repo)
+
+```bash
+# 1) Base de datos (el PostgreSQL de infra/) y el usuario de base de la aplicación (SIN privilegios para saltarse la RLS)
+(cd infra && docker compose up -d) && ENTORNO=desarrollo CATALOGO_APP_CONTRASENA=cambiar_en_produccion ./infra/scripts/preparar-catalogo.sh
+
+# 2) La aplicación (compila, migra con el usuario dueño de las tablas y arranca en :8071). `identidad` debe estar en :8070.
+#    El orden 1 -> 2 da igual para los permisos (el script crea el grupo `catalogo_aplicacion` y la migración le da sus
+#    privilegios), pero la aplicación necesita que el usuario del paso 1 exista para conectarse.
+cd services/catalogo && CATALOGO_DB_MIGRACION_CONTRASENA=rutaluvianos_dev /opt/maven/bin/mvn -B spring-boot:run
+
+# 3) Una llamada de ejemplo (salud; sin token)
+curl -s localhost:8071/actuator/health
+```
+
+Para crear un producto hace falta un token real de `identidad` con rol `dueno:<negocioId>` y un negocio existente (el alta de
+negocios llega en el paso 3; mientras, se inserta una fila en `catalogo.negocio` a mano en desarrollo):
+
+```bash
+curl -s -X POST localhost:8071/v1/negocios/$NEGOCIO/productos -H "Authorization: Bearer $TOKEN" \
+     -H 'Content-Type: application/json' -d '{"nombre":"Tortillas de maíz"}'
+curl -s localhost:8071/v1/negocios/$NEGOCIO/productos -H "Authorization: Bearer $TOKEN"
+```
+
+## Tabla de puertos
+
+| Puerto | Qué | Dueño |
+|---|---|---|
+| `5423` | PostgreSQL de Ruta Luvianos (todos los esquemas: `identidad`, `catalogo`…) | Ruta Luvianos |
+| `8070` | API de `identidad` | Ruta Luvianos |
+| **`8071`** | **API de `catalogo`** (`CATALOGO_PUERTO`) | Ruta Luvianos |
+| `5434` · `8080` | **Reservados:** Tortillerías Luvianos ya los usa | otro proyecto |
+
+## Variables de entorno (`.env.example`; el `.env` real nunca se versiona)
+
+| Variable | Para qué | Si falta |
+|---|---|---|
+| `CATALOGO_DB_URL` | URL JDBC de la base | usa `localhost:5423/rutaluvianos` |
+| `CATALOGO_DB_USUARIO` · `CATALOGO_DB_CONTRASENA` | usuario **de la aplicación** (miembro de `catalogo_aplicacion`) | `catalogo_app` / `cambiar_en_produccion` (solo desarrollo) |
+| `CATALOGO_DB_MIGRACION_USUARIO` · `CATALOGO_DB_MIGRACION_CONTRASENA` | usuario que **migra** (dueño de las tablas) | **no arranca** sin la contraseña |
+| `CATALOGO_APP_CONTRASENA` | solo para `infra/scripts/preparar-catalogo.sh`: la contraseña del usuario de la aplicación | el script se niega |
+| `CATALOGO_JWT_JWKS_URL` | dónde está el JWKS de `identidad` | `http://localhost:8070/.well-known/jwks.json` |
+| `CATALOGO_JWT_EMISOR` | emisor (`iss`) que deben traer los tokens | `rutaluvianos-identidad` |
+| `CATALOGO_JWT_AUDIENCIA` | si se define, el token debe traerla en `aud` | vacía: no se exige |
+| `CATALOGO_JWKS_CACHE_TTL` · `CATALOGO_JWKS_ESPERA_MINIMA` | caché del JWKS y mínimo entre descargas | `PT5M` · `PT10S` |
+| `CATALOGO_LISTADO_MAXIMO` | tope de filas del listado | `100` |
+| `CATALOGO_LIMITE_IP_MAXIMO` · `_VENTANA` | peticiones por IP a toda la API (429 con `Retry-After`) | `120` por `PT1M` |
+| `CATALOGO_LIMITE_USUARIO_MAXIMO` · `_VENTANA` | peticiones por usuario (el `sub` del token) | `60` por `PT1M` |
+| `CATALOGO_PROXY_CONFIABLE` | `true` solo detrás del túnel de Cloudflare: la IP sale de `CF-Connecting-IP` | `false` |
+| `CATALOGO_AUDITORIA_RECHAZO_REPETIDO_VENTANA` | un mismo rechazo se audita una vez por ventana | `PT10M` |
+| `CATALOGO_AUDITORIA_RECHAZOS_POR_USUARIO_MAXIMO` · `_VENTANA` | rechazos auditados por usuario | `20` por `PT1H` |
+| `CATALOGO_CUERPO_MAXIMO_BYTES` · `CATALOGO_CABECERA_MAXIMA` | tope del cuerpo (413) y de las cabeceras (400) | `32768` · `16KB` |
+| `ENTORNO` | `desarrollo`, `qa` o `produccion`; en `produccion` el JWKS exige `https` (salvo en el propio equipo) | `desarrollo` |
+
+**Ninguna clave va en el repositorio:** `catalogo` solo necesita la clave **pública** de `identidad`, que lee de su JWKS.
+
+## Cómo se garantiza el aislamiento (docs/84 C23 y C24)
+
+1. **El token manda qué negocios puede tocar quien llama:** los roles `dueno:<id>`, `encargado:<id>`, `empleado:<id>` se leen del claim
+   `rol`. Sin rol **en ese negocio** es `403` con el mismo cuerpo exista o no el negocio (no se filtra qué negocios hay).
+2. **La base lo refuerza:** cada transacción fija `app.negocio_id` con `set_config(..., true)` (vale solo hasta el fin de la transacción,
+   nunca se queda en la conexión del pool). Las políticas RLS de `negocio`, `producto` y `auditoria` están **activadas y forzadas**:
+   una consulta sin `WHERE` solo ve el negocio activo y sin negocio activo no ve nada.
+3. **El usuario de la aplicación no se salta nada:** sin superusuario, sin `BYPASSRLS`, sin ser dueño de las tablas. Si no se cumple,
+   `GuardiaDeAislamiento` impide que el servicio arranque.
+
+## Tabla de problemas comunes
+
+| Si ves… | Suele ser |
+|---|---|
+| El servicio no arranca: «superusuario o tiene BYPASSRLS» / «es dueño de tablas» | `CATALOGO_DB_USUARIO` apunta a un usuario con demasiado poder: usa el de `preparar-catalogo.sh` |
+| No arranca: `CATALOGO_DB_MIGRACION_CONTRASENA` sin definir | Falta la contraseña del usuario que migra (en desarrollo con `infra/`: `rutaluvianos_dev`) |
+| `permission denied for schema catalogo` | El usuario de la aplicación no es miembro de `catalogo_aplicacion`: corre `preparar-catalogo.sh` (con `CATALOGO_DB_USUARIO` igual al usuario con el que arrancas) |
+| `429` con `Retry-After` | Te pasaste del tope por IP o por usuario; espera lo que indica la cabecera. Un 429 nunca queda en la auditoría |
+| El script dice «ENTORNO debe ser desarrollo, qa o produccion» | No hay valor por defecto: escríbelo exacto y en minúsculas |
+| `401 SESION_INVALIDA` con un token que parece bueno | Token vencido, emisor distinto, `kid` que el JWKS no conoce, o `identidad` caído (sin JWKS no hay acceso) |
+| `403 SIN_PERMISO` | El token no trae rol (`dueno`/`encargado`/`empleado`) en **ese** `negocioId` |
+| `404 NEGOCIO_NO_ENCONTRADO` | Tienes rol en ese negocio pero la fila no existe en `catalogo.negocio` |
+| `Connection refused` en `5423` | El contenedor no está arriba: `cd infra && docker compose up -d` |
+
+## Pruebas
+
+`/opt/maven/bin/mvn -B clean test` dentro de `services/catalogo` (necesita Docker: Testcontainers levanta `postgres:16-alpine`).
+Cubren `docs/84` §8 C23 y C24, el aislamiento a nivel de base, la validación de tokens por JWKS (firma, `alg`, `kid`, expiración, JWKS
+caído, rotación), la auditoría (si falla, la operación se cancela) y la migración desde cero. Verificadores de arquitectura:
+`./scripts/check-arquitectura.sh --estricto` y `./scripts/check-java21.sh` (cubren los dos servicios).

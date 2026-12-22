@@ -1,0 +1,49 @@
+package mx.rutaluvianos.catalogo.bootstrap;
+
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+import mx.rutaluvianos.catalogo.application.caso.ServicioCrearProductoBorrador;
+import mx.rutaluvianos.catalogo.application.caso.ServicioListarProductosDelNegocio;
+import mx.rutaluvianos.catalogo.application.port.entrada.CrearProductoBorrador;
+import mx.rutaluvianos.catalogo.application.port.entrada.ListarProductosDelNegocio;
+import mx.rutaluvianos.catalogo.application.dto.TopeDeTasa;
+import mx.rutaluvianos.catalogo.application.port.salida.GeneradorId;
+import mx.rutaluvianos.catalogo.application.port.salida.LimitadorDeTasa;
+import mx.rutaluvianos.catalogo.application.port.salida.RegistroDeAuditoria;
+import mx.rutaluvianos.catalogo.application.port.salida.Reloj;
+import mx.rutaluvianos.catalogo.application.port.salida.RepositorioNegocios;
+import mx.rutaluvianos.catalogo.application.port.salida.RepositorioProductos;
+import mx.rutaluvianos.catalogo.application.port.salida.Transaccion;
+import mx.rutaluvianos.catalogo.application.soporte.OperacionAuditada;
+import mx.rutaluvianos.catalogo.application.soporte.OperacionAuditadaTransaccional;
+
+/**
+ * Cableado de los casos de uso: el núcleo no lleva anotaciones de Spring (decisión 191), así que aquí
+ * se construyen a mano con los puertos que implementan los adaptadores.
+ */
+@Configuration
+public class ConfiguracionDeCasosDeUso {
+
+    @Bean
+    OperacionAuditada operacionAuditada(Transaccion transaccion, RegistroDeAuditoria auditoria) {
+        return new OperacionAuditadaTransaccional(transaccion, auditoria);
+    }
+
+    @Bean
+    CrearProductoBorrador crearProductoBorrador(OperacionAuditada operacionAuditada, RepositorioNegocios negocios,
+            RepositorioProductos productos, GeneradorId ids, Reloj reloj, LimitadorDeTasa limitador,
+            @Qualifier("topeDeRechazoRepetido") TopeDeTasa topeDeRechazoRepetido,
+            @Qualifier("topeDeRechazosPorUsuario") TopeDeTasa topeDeRechazosPorUsuario) {
+        return new ServicioCrearProductoBorrador(operacionAuditada, negocios, productos, ids, reloj, limitador,
+                topeDeRechazoRepetido, topeDeRechazosPorUsuario);
+    }
+
+    @Bean
+    ListarProductosDelNegocio listarProductosDelNegocio(Transaccion transaccion, RepositorioProductos productos,
+            @Value("${rutaluvianos.listado.maximo}") int maximo) {
+        return new ServicioListarProductosDelNegocio(transaccion, productos, maximo);
+    }
+}
