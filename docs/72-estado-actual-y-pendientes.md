@@ -20,6 +20,7 @@
 | **80** | Auditoría de coherencia de los documentos (8 hallazgos) | ✅ Q1 a Q7 contestadas (decisiones 236–242) |
 | **81** | Estados del pedido, del envío y del pago | ✅ E1 a E6 contestadas (decisiones 243–248) |
 | **82** | Plan maestro: línea base, regla de cambio, servidor, back y front por fase | ✅ P1 a P4 contestadas (decisiones 249–252). Siguiente: los 4 cambios de `identidad` y el documento de `catalogo` |
+| **83** | Qué se espera de cada prueba: los 4 cambios de `identidad` + la auditoría | 🟡 Por revisar: faltan las respuestas Q1 a Q7 |
 | **75** | Descripción de cómo es y cómo funciona, con las pantallas de acceso al detalle | ✅ 9 preguntas contestadas (decisiones 205–213). Siguiente: pantallas de la app `cliente` |
 | **8a** | Catálogo: producto / artículo (nunca «variante»), precio y stock en el artículo | ⏳ después de `docs/75`, **documentar antes de codificar** (decisión 99). Plan de arranque: `docs/74` |
 
