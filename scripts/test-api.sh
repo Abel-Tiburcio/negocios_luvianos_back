@@ -6,7 +6,7 @@
 #   * JwtApiTest              — las pruebas de docs/70 §8 (JWT, refresco, 401/403, preflight)
 #   * JwtDelPerfilQaTest      — con perfil qa el acceso dura 12 h
 #   * GuardiaDeEntornoTest    — qa no arranca con ENTORNO=produccion
-#   * ConfiguracionDeTokensJwtTest — H-05b: sin secreto o con 5 bytes no arranca
+#   * ConfiguracionDeTokensJwtTest — J10/J11: sin clave privada RS256, o con una inválida, no arranca
 #   * RefrescoApiTest         — POST /v1/sesiones/refrescar (rotación, reuso) y logout inmediato
 #   * SesionesRevocadasEnMemoriaTest — la lista negra de la decisión 194 caduca sola
 #   * SaludControladorTest    — /actuador/salud contra PostgreSQL 16 real

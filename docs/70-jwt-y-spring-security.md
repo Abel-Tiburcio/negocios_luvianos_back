@@ -20,7 +20,7 @@ plataforma (`admin`). El claim viaja **siempre**, aunque vaya vacío (`[]`); nun
 
 | Pieza | Antes (opaco) | Ahora (JWT) |
 |---|---|---|
-| Token de acceso | 32 bytes aleatorios, hash en `sesion.token_hash` | **JWT firmado (HS256)**, no se guarda en la base |
+| Token de acceso | 32 bytes aleatorios, hash en `sesion.token_hash` | **JWT firmado (RS256)**, no se guarda en la base |
 | Vigencia del acceso | 12 h (30 días con «recordarme») | **15 min** en producción · **12 h** en QA |
 | Token de refresco | *(no existía)* | **Opaco**, 32 bytes, hash en `sesion.token_hash` |
 | Vigencia del refresco | — | **12 h** · **30 días** con «recordarme» (lo de hoy) |
@@ -41,8 +41,10 @@ plataforma (`admin`). El claim viaja **siempre**, aunque vaya vacío (`[]`); nun
 ```yaml
 rutaluvianos:
   jwt:
-    # Firma HS256. Secreto de 32 bytes o más, SOLO por variable de entorno.
-    secreto: ${IDENTIDAD_JWT_SECRETO}
+    # Firma RS256 (decisión 241). Clave privada PKCS#8 RSA de 2048 bits o más: por archivo (recomendado)
+    # o por variable de entorno. NUNCA en el repositorio. Si falta o es inválida, el servicio NO arranca.
+    clave-privada-ruta: ${IDENTIDAD_JWT_CLAVE_PRIVADA_RUTA:}
+    clave-privada: ${IDENTIDAD_JWT_CLAVE_PRIVADA:}
     emisor: ${IDENTIDAD_JWT_EMISOR:rutaluvianos-identidad}
     acceso-ttl: ${IDENTIDAD_JWT_ACCESO_TTL:PT15M}     # 15 minutos
     refresco-ttl: ${IDENTIDAD_JWT_REFRESCO_TTL:PT12H}
@@ -68,7 +70,7 @@ CORS `*`).
 ### 3.1 Acceso (JWT)
 
 ```
-Header:  { "alg": "HS256", "typ": "JWT" }
+Header:  { "alg": "RS256", "typ": "JWT", "kid": "<huella RFC 7638 de la clave pública>" }
 Claims:  {
   "iss": "rutaluvianos-identidad",
   "sub": "<usuarioId>",
@@ -184,7 +186,7 @@ SecurityFilterChain cadena(HttpSecurity http, CorsConfigurationSource cors) thro
 
 | Prueba | Qué comprueba |
 |---|---|
-| `elTokenEsUnJwt` | Tres partes separadas por puntos y `alg=HS256` en la cabecera |
+| `elTokenEsUnJwt` | Tres partes separadas por puntos, `alg=RS256` y `kid` en la cabecera |
 | `elJwtNoLlevaDatosPersonales` | Sin correo, teléfono ni nombre en el cuerpo del token |
 | `elJwtVenceEnQuinceMinutos` | `exp - iat = 900 s` con el perfil por defecto |
 | `conPerfilQaVenceEnDoceHoras` | `exp - iat = 43 200 s` con `qa` |
@@ -204,5 +206,5 @@ SecurityFilterChain cadena(HttpSecurity http, CorsConfigurationSource cors) thro
 |---|---|
 | ~~Revocar un acceso antes de que venza~~ | **RESUELTO**: el dueño aprobó el logout inmediato (**decisión 194**): lista negra por `sid` en memoria, con vencimiento igual al del token. Con **más de una instancia** pasa a Redis |
 | Rotación de la clave de firma (dos claves activas) | cuando haya despliegue con reinicios sin cortar sesiones |
-| `HS256` (secreto compartido) vs `RS256` (clave pública) | **Decisión 241:** se pasa a `RS256` antes de construir `catalogo` |
+| ~~`HS256` vs `RS256`~~ | **RESUELTO (decisión 241, API 1.6.0):** RS256; solo `identidad` guarda la privada y la pública sale en `/.well-known/jwks.json`. Al pasar se cerraron todas las sesiones (decisión 255, migración V6) |
 | Los roles del claim tardan ≤15 min en cambiar | se mitiga con acceso de 15 min; se documenta en `docs/69` |

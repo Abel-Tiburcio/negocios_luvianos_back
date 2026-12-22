@@ -8,6 +8,23 @@ Formato: `[API MAYOR.MENOR.PARCHE]`. Reglas en `docs/63-versionado-de-la-api.md`
 
 > **Siempre en orden: la versión más nueva arriba, y cada versión aparece una sola vez.**
 
+## [API 1.6.0] — 2026-12-22
+
+### Añadido (compatible)
+- **`GET /.well-known/jwks.json`** — la clave **pública** de firma del JWT (JWKS, RFC 7517) con su `kid`,
+  sin autenticación y sin ningún dato de la privada. Los demás servicios validan el acceso con ella
+  (decisión 241). Va fuera de `/v1` por ser un descubrimiento estándar.
+
+### Cambiado
+- **El JWT de acceso se firma con RS256** (antes HS256): la cabecera trae `alg=RS256`, `typ=JWT` y `kid`.
+  Los claims, las vigencias y el uso (`Authorization: Bearer …`) **no cambian**; el cliente que trate el
+  token como opaco sigue funcionando.
+- **Se cierran todas las sesiones abiertas** (decisión 255, migración `V6`): los accesos HS256 dejan de
+  valer y los refrescos anteriores quedan revocados; cada persona vuelve a iniciar sesión una vez. No se
+  aceptan los dos tipos de token.
+- Configuración: `IDENTIDAD_JWT_SECRETO` desaparece; ahora se exige `IDENTIDAD_JWT_CLAVE_PRIVADA_RUTA`
+  (o `IDENTIDAD_JWT_CLAVE_PRIVADA`) y el servicio no arranca sin una clave RSA PKCS#8 válida de 2048 bits o más.
+
 ## [API 1.5.1] — 2026-12-21
 
 ### Corregido (compatible)

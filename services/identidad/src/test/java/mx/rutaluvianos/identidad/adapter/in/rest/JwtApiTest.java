@@ -41,7 +41,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.InsufficientAuthenticationException;
-import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
@@ -65,7 +65,7 @@ import mx.rutaluvianos.identidad.domain.valor.SesionId;
 import mx.rutaluvianos.identidad.domain.valor.UsuarioId;
 
 /**
- * Las pruebas obligatorias de la entrega 7b-1 (docs/70 §8): el acceso es un JWT HS256 sin datos
+ * Las pruebas obligatorias de la entrega 7b-1 (docs/70 §8): el acceso es un JWT RS256 sin datos
  * personales, el refresco es opaco y se guarda hasheado, y los 401/403 de la cadena salen con el
  * cuerpo RFC 7807 de siempre.
  *
@@ -113,7 +113,7 @@ class JwtApiTest {
         registro.add("spring.flyway.default-schema", () -> "identidad");
         registro.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
         registro.add("spring.jpa.open-in-view", () -> "false");
-        registro.add("rutaluvianos.jwt.secreto", () -> SecretoDeJwtDePrueba.VALOR);
+        registro.add("rutaluvianos.jwt.clave-privada", ClavesDeJwtDePrueba::pem);
     }
 
     @Autowired
@@ -127,6 +127,9 @@ class JwtApiTest {
 
     @Autowired
     private JwtEncoder codificador;
+
+    @Autowired
+    private com.nimbusds.jose.jwk.JWKSet clavesPublicas;
 
     @Value("${rutaluvianos.jwt.emisor}")
     private String emisor;
@@ -146,7 +149,7 @@ class JwtApiTest {
     // ------------------------------------------------------------------
 
     @Test
-    @DisplayName("§8 elTokenEsUnJwt: tres partes separadas por puntos y alg=HS256 en la cabecera")
+    @DisplayName("§8 elTokenEsUnJwt: tres partes separadas por puntos y alg=RS256 en la cabecera")
     void elTokenEsUnJwt() throws Exception {
         String acceso = entrar();
 
@@ -156,12 +159,12 @@ class JwtApiTest {
         assertAll(
                 () -> assertEquals(3, partes.length,
                         "un JWS son cabecera.cuerpo.firma"),
-                () -> assertEquals("HS256", cabecera.get("alg").asText(),
-                        "la firma tiene que ser HS256, como dice docs/70 §3.1"),
+                () -> assertEquals("RS256", cabecera.get("alg").asText(),
+                        "la firma tiene que ser RS256 (decisión 241)"),
                 () -> assertEquals("JWT", cabecera.get("typ").asText()),
                 () -> assertFalse(partes[0].isBlank() || partes[1].isBlank() || partes[2].isBlank()),
-                () -> assertTrue(partes[2].length() >= 43,
-                        "la firma HMAC-SHA256 son 32 bytes en base64url"));
+                () -> assertTrue(partes[2].length() >= 342,
+                        "la firma RSA-2048 son 256 bytes en base64url"));
     }
 
     @Test
@@ -453,8 +456,12 @@ class JwtApiTest {
                 .build();
         return codificador
                 .encode(JwtEncoderParameters.from(
-                        JwsHeader.with(MacAlgorithm.HS256).type("JWT").build(), claims))
+                        JwsHeader.with(SignatureAlgorithm.RS256).type("JWT").keyId(kidDeLaAplicacion()).build(), claims))
                 .getTokenValue();
+    }
+
+    private String kidDeLaAplicacion() {
+        return clavesPublicas.getKeys().getFirst().getKeyID();
     }
 
     /**

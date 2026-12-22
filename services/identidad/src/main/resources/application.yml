@@ -44,11 +44,16 @@ rutaluvianos:
     # Lista separada por comas. NUNCA "*": el servicio se niega a arrancar si lo ve.
     origenes: ${IDENTIDAD_CORS_ORIGENES:http://localhost:4200,http://localhost:3000}
   jwt:
-    # Firma HS256 del token de acceso (docs/70 §2 y §3.1). 32 bytes o más, SOLO
-    # por variable de entorno: si falta o es más corto, el servicio no arranca
-    # (lo comprueba ConfiguracionDeTokensJwt). Nunca hay un valor por defecto:
-    # un secreto en el repositorio es una sesión regalada (docs/60).
-    secreto: ${IDENTIDAD_JWT_SECRETO:}
+    # Firma RS256 del token de acceso (docs/70, decisión 241). La clave PRIVADA es un PEM
+    # PKCS#8 de RSA (2048 bits o más) y NO está en el repositorio. Se define UNA de las dos:
+    #   * clave-privada-ruta: ruta de un archivo PEM fuera del repo (la recomendada).
+    #   * clave-privada: el PEM completo en una variable de entorno (\n literal permitido).
+    # Si no hay ninguna (o hay las dos, o es inválida) el servicio NO arranca (lo comprueba
+    # ConfiguracionDeTokensJwt). Nunca hay un valor por defecto ni se genera una clave al vuelo:
+    # una clave en el repositorio es una sesión regalada (docs/60). La pública se publica en
+    # GET /.well-known/jwks.json.
+    clave-privada: ${IDENTIDAD_JWT_CLAVE_PRIVADA:}
+    clave-privada-ruta: ${IDENTIDAD_JWT_CLAVE_PRIVADA_RUTA:}
     emisor: ${IDENTIDAD_JWT_EMISOR:rutaluvianos-identidad}
     # Vigencia del ACCESO. 15 minutos en producción; el perfil `qa` la sube a
     # 12 horas (application-qa.yml) para poder probar sin relogear.

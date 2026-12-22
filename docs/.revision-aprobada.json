@@ -1,8 +1,8 @@
 {
-  "veredicto": "APROBADO — cambio U: tabla de auditoría (3 rondas de revisión; 584 pruebas verificadas por el coordinador)",
-  "fecha": "2026-12-22T04:58:44Z",
-  "commit": "fd81dca",
-  "huella_codigo": "f305e386e2f4bea081acdaa9a6f6ddff9e7d45065d52008751497da173afb112",
-  "archivos_revisados": 357,
+  "veredicto": "APROBADO — cambio J: JWT con RS256 (2 rondas de revisión; 617 pruebas verificadas por el coordinador)",
+  "fecha": "2026-12-22T05:41:53Z",
+  "commit": "35065d2",
+  "huella_codigo": "e4c63cdbebf598a2361024ff434bb04214dc8a20d1f606e1ae312163e0e84458",
+  "archivos_revisados": 368,
   "alcance": "services/"
 }

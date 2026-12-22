@@ -6,12 +6,14 @@ import java.util.List;
 import java.util.Objects;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Component;
+
+import com.nimbusds.jose.jwk.JWKSet;
 
 import mx.rutaluvianos.identidad.application.dto.TokenDeAcceso;
 import mx.rutaluvianos.identidad.application.port.salida.EmisorDeTokens;
@@ -21,7 +23,7 @@ import mx.rutaluvianos.identidad.domain.valor.SesionId;
 import mx.rutaluvianos.identidad.domain.valor.UsuarioId;
 
 /**
- * Emite el JWT de acceso con HS256 (docs/70 §3.1, decisión 192).
+ * Emite el JWT de acceso firmado con RS256 (docs/70 §3.1, decisiones 192 y 241).
  *
  * <p>Los claims son <strong>exactamente</strong> los del documento y ninguno más:</p>
  *
@@ -62,13 +64,19 @@ public class EmisorDeTokensJwt implements EmisorDeTokens {
     static final String CLAIM_ROLES = "rol";
 
     private final JwtEncoder codificador;
+    private final String kid;
     private final String emisor;
     private final Duration vigencia;
 
-    public EmisorDeTokensJwt(JwtEncoder codificador,
+    public EmisorDeTokensJwt(JwtEncoder codificador, JWKSet clavesPublicas,
             @Value("${rutaluvianos.jwt.emisor}") String emisor,
             @Value("${rutaluvianos.jwt.acceso-ttl}") Duration vigencia) {
         this.codificador = Objects.requireNonNull(codificador, "El codificador de JWT es obligatorio");
+        Objects.requireNonNull(clavesPublicas, "El conjunto de claves de firma es obligatorio");
+        if (clavesPublicas.getKeys().size() != 1 || clavesPublicas.getKeys().getFirst().getKeyID() == null) {
+            throw new IllegalStateException("La firma del JWT necesita exactamente una clave con kid");
+        }
+        this.kid = clavesPublicas.getKeys().getFirst().getKeyID();
         this.emisor = Objects.requireNonNull(emisor, "El emisor del JWT es obligatorio");
         Objects.requireNonNull(vigencia, "La vigencia del acceso es obligatoria");
         if (vigencia.isZero() || vigencia.isNegative()) {
@@ -96,9 +104,9 @@ public class EmisorDeTokensJwt implements EmisorDeTokens {
                 .issuedAt(emitidoEn)
                 .expiresAt(expira)
                 .build();
-        // HS256 explícito en la cabecera y typ=JWT como dice docs/70 §3.1: el decodificador rechaza
-        // cualquier otro algoritmo.
-        JwsHeader cabecera = JwsHeader.with(MacAlgorithm.HS256).type("JWT").build();
+        // RS256 explícito, typ=JWT (docs/70 §3.1) y el kid de la clave que firma (docs/83 J1): el
+        // decodificador rechaza cualquier otro algoritmo y cualquier kid que no conozca.
+        JwsHeader cabecera = JwsHeader.with(SignatureAlgorithm.RS256).type("JWT").keyId(kid).build();
         String valor = codificador
                 .encode(JwtEncoderParameters.from(cabecera, claims))
                 .getTokenValue();

@@ -102,3 +102,28 @@ secretos del dato antes y después. **Todavía ningún caso de uso la usa**: eso
 imprime la fila completa de un CHECK fallido. Si quien llama ya trae una transacción abierta, la fila `negado` se pierde
 (documentado en el Javadoc y fijado por una prueba). Un superusuario puede desactivar el trigger; en producción la aplicación
 debe conectarse con un rol que no sea dueño de la tabla.
+
+---
+
+## Entrega J (22-12-2026): JWT con RS256 (`docs/83` §2, decisiones 241 y 255, API 1.6.0)
+
+**Quien audita:** el coordinador, tras **dos rondas** del agente revisor (veredicto final `APROBADO`; sus 5 hallazgos
+corregidos, cada uno con prueba que falla si se quita la corrección).
+
+| # | Regla | Comando | Salida real (resumen) | ✅/❌ | Si ❌: qué falta |
+|---|---|---|---|---|---|
+| 3-4 | Cero frameworks ni imports del borde en el núcleo | `grep -rn "org.springframework\|jakarta.persistence\|java.sql\|java.net.http" domain/ application/` | **vacío** (0 líneas) | ✅ | — |
+| 8 | Java 21 | `./scripts/check-java21.sh` | «Java 21 respetado ✅ (avisos: 0)» | ✅ | — |
+| 9 | Arquitectura | `./scripts/check-arquitectura.sh --estricto` | «arquitectura respetada ✅ (modo estricto)» | ✅ | — |
+| 10 | Pruebas | `mvn -B test` en `services/identidad` | **`Tests run: 617, Failures: 0, Errors: 0, Skipped: 0`** · BUILD SUCCESS | ✅ | — |
+| 10b | Pruebas con el script del repo | `./scripts/test-todo.sh` | **no se pudo correr aquí** (falta `.tools/junit-console.jar`) | ❌ | Correrlo en la máquina del dueño |
+| 11 | Ninguna clave real en el repositorio | `git grep "BEGIN PRIVATE KEY"` fuera de docs y pruebas | solo las cadenas con las que el código reconoce el formato | ✅ | — |
+
+**Qué trae:** firma `RS256` con `kid` (huella RFC 7638), clave privada solo por archivo o variable y el servicio **no arranca** si falta,
+es inválida, está cifrada, es PKCS#1 o mide menos de 2048 bits; `GET /.well-known/jwks.json` público sin datos privados; la
+migración `V6` cierra todas las sesiones abiertas (decisión 255). Los tokens HS256, `none`, PS256/RS384/RS512 y la confusión de
+algoritmo dan 401.
+
+**Límites conocidos (no bloquean):** sigue habiendo **una sola clave** en el JWKS (la rotación sigue pendiente, `docs/70` §9); el
+arranque real con `spring-boot:run` y un `curl` al JWKS no se probaron (solo Testcontainers); la ruta del JWKS queda fuera de `/v1`
+por ser el descubrimiento estándar y hay que confirmarla con el dueño.

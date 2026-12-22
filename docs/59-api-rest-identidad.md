@@ -211,7 +211,7 @@ Igual que el anterior, con `telefono` en lugar de `correo`.
 
 | Campo | Tipo | Nota |
 |---|---|---|
-| `token` | string | **JWT de acceso** firmado HS256 (`docs/70`). Claims: `iss`, `sub` (id del usuario), `sid` (id de la sesión), `est` (estado), `rol` (roles vigentes, `<código>:<negocioId>` o `<código>`). **Sin datos personales.** La base **no** lo guarda |
+| `token` | string | **JWT de acceso** firmado RS256 con `kid` (`docs/70`); la clave pública se publica en `GET /.well-known/jwks.json`. Claims: `iss`, `sub` (id del usuario), `sid` (id de la sesión), `est` (estado), `rol` (roles vigentes, `<código>:<negocioId>` o `<código>`). **Sin datos personales.** La base **no** lo guarda |
 | `expiraEn` | string ISO-8601 UTC | Vencimiento del **acceso**: **15 min** en producción, **12 h** en `qa` |
 | `tokenDeRefresco` | string | 32 bytes aleatorios en base64url. **Se muestra una sola vez**; en la base solo queda su `SHA-256`. Sirve solo para `POST /v1/sesiones/refrescar` |
 | `expiraRefresco` | string ISO-8601 UTC | **12 h**, o **30 días** si `recordarme: true`. No se alarga al usarlo |
@@ -282,7 +282,7 @@ porque es su propia cuenta), estado, nivel de confianza y qué puede hacer.
    la cabecera, aunque llegue un `Bearer` viejo: si no, un acceso caducado guardado en el teléfono impediría
    **volver a entrar** o refrescar.
 1. **Cadena de la API (todo lo demás):** exige `Authorization: Bearer <acceso>`; sin él → **401**.
-2. Verifica la **firma** HS256 y el **vencimiento** del JWT **sin ir a la base**.
+2. Verifica la **firma** RS256 (con la clave pública, por `kid`) y el **vencimiento** del JWT **sin ir a la base**.
 3. Consulta la **lista negra** de `sid` (`SesionesRevocadas`, en memoria): si la sesión se cerró, se quitó un rol o
    se dio de baja a la persona → **401** aunque el JWT siga vigente (decisiones 194, 197 y 204).
 4. Convierte el claim `rol` en autoridades; `IdentidadDelToken` saca de ahí el `usuarioId` y el `sid`.

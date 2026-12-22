@@ -11,7 +11,7 @@
 >
 > | Token | Qué es | Cuánto dura | Dónde vive |
 > |---|---|---|---|
-> | **Acceso** (`token`) | JWT firmado HS256; se manda en cada llamada (`Authorization: Bearer …`) | **15 min** en producción · **12 h** en `qa` | Solo en el teléfono/navegador; la base **no** lo guarda |
+> | **Acceso** (`token`) | JWT firmado **RS256** (decisión 241); se manda en cada llamada (`Authorization: Bearer …`) | **15 min** en producción · **12 h** en `qa` | Solo en el teléfono/navegador; la base **no** lo guarda |
 > | **Refresco** (`tokenDeRefresco`) | Texto aleatorio (opaco); sirve **solo** para pedir un acceso nuevo | **12 h** · **30 días** con «recordarme» | Su **hash** en `identidad.sesion` |
 >
 > Cada uso del refresco lo **rota** (sale uno nuevo y el viejo queda revocado) y el nuevo **hereda el mismo

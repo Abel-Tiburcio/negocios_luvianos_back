@@ -70,7 +70,8 @@ public class ConfiguracionDeSeguridad {
             "/v1/sesiones",
             "/v1/sesiones/refrescar"};
 
-    private static final String[] PUBLICAS_GET = {"/actuador/salud"};
+    /** El JWKS (decisión 241): la clave pública con la que otros servicios validan el acceso. */
+    private static final String[] PUBLICAS_GET = {"/actuador/salud", "/.well-known/jwks.json"};
 
     /**
      * Cerrar sesion es idempotente (docs/59 §3.6): se resuelve <strong>sin exigir</strong> token, para

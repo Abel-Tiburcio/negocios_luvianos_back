@@ -40,7 +40,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
@@ -130,7 +130,7 @@ class SesionYPerfilApiTest {
         registro.add("spring.flyway.default-schema", () -> "identidad");
         registro.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
         registro.add("spring.jpa.open-in-view", () -> "false");
-        registro.add("rutaluvianos.jwt.secreto", () -> SecretoDeJwtDePrueba.VALOR);
+        registro.add("rutaluvianos.jwt.clave-privada", ClavesDeJwtDePrueba::pem);
     }
 
     @Autowired
@@ -145,6 +145,9 @@ class SesionYPerfilApiTest {
     /** El mismo emisor de la aplicación: sirve para fabricar el JWT vencido de las pruebas. */
     @Autowired
     private JwtEncoder codificador;
+
+    @Autowired
+    private com.nimbusds.jose.jwk.JWKSet clavesPublicas;
 
     @Value("${rutaluvianos.jwt.emisor}")
     private String emisor;
@@ -761,7 +764,8 @@ class SesionYPerfilApiTest {
                 .build();
         return codificador
                 .encode(JwtEncoderParameters.from(
-                        JwsHeader.with(MacAlgorithm.HS256).type("JWT").build(), claims))
+                        JwsHeader.with(SignatureAlgorithm.RS256).type("JWT")
+                                .keyId(clavesPublicas.getKeys().getFirst().getKeyID()).build(), claims))
                 .getTokenValue();
     }
 

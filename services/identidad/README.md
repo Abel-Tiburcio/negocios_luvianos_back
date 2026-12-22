@@ -28,3 +28,12 @@ src/main/java/mx/rutaluvianos/identidad/
 
 Capa de **aplicación**: casos de uso `RegistrarUsuario`, `VerificarCorreo`, `ConfirmarTelefono`,
 `IniciarSesion` — implementando los puertos.
+
+## Firma del token de acceso (RS256, decisión 241)
+
+El acceso es un JWT firmado con **RS256**. La clave **privada** solo la tiene este servicio y **no está en el
+repositorio**: se da con `IDENTIDAD_JWT_CLAVE_PRIVADA_RUTA` (ruta de un PEM PKCS#8 de RSA ≥ 2048 bits) o con
+`IDENTIDAD_JWT_CLAVE_PRIVADA` (el PEM), solo una de las dos. Sin clave válida **el servicio no arranca**.
+Los demás servicios validan con la clave **pública** en `GET /.well-known/jwks.json` (sin autenticación).
+Al pasar de HS256 a RS256 se cierran todas las sesiones abiertas (migración `V6`, decisión 255). Pasos para
+generar la clave: `README.md` de la raíz, paso 2.

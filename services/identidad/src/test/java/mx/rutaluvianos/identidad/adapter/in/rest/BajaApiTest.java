@@ -72,7 +72,7 @@ class BajaApiTest {
         registro.add("spring.flyway.default-schema", () -> "identidad");
         registro.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
         registro.add("spring.jpa.open-in-view", () -> "false");
-        registro.add("rutaluvianos.jwt.secreto", () -> SecretoDeJwtDePrueba.VALOR);
+        registro.add("rutaluvianos.jwt.clave-privada", ClavesDeJwtDePrueba::pem);
     }
 
     @Autowired

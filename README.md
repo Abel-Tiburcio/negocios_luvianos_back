@@ -57,8 +57,11 @@ Hoy: **`/v1`** — ver [CHANGELOG.md](CHANGELOG.md) y la política en `docs/63`.
 # 1) Base de datos (PostgreSQL 16, desechable para desarrollo)
 docker compose -f infra/docker-compose.yml up -d
 
-# 2) Secreto del token de acceso (una vez por terminal; mínimo 32 bytes; NUNCA va al repo)
-export IDENTIDAD_JWT_SECRETO="$(openssl rand -base64 48)"
+# 2) Clave privada que firma el token de acceso (RS256). Se genera UNA vez, FUERA del repo
+#    (los *.pem están en .gitignore, pero aun así no la guardes dentro del proyecto)
+mkdir -p ~/.rutaluvianos && openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 \
+  -out ~/.rutaluvianos/jwt-privada.pem && chmod 600 ~/.rutaluvianos/jwt-privada.pem
+export IDENTIDAD_JWT_CLAVE_PRIVADA_RUTA=~/.rutaluvianos/jwt-privada.pem
 
 # 3) Aplicación
 cd services/identidad && ./mvnw spring-boot:run      # API en http://localhost:8070
@@ -66,6 +69,9 @@ cd services/identidad && ./mvnw spring-boot:run      # API en http://localhost:8
 # 4) Comprobar que está viva
 curl http://localhost:8070/actuador/salud
 # → {"estado":"ok","base":"ok"}
+
+# 4b) La clave PÚBLICA con la que otros servicios validan el token (JWKS, sin autenticación)
+curl http://localhost:8070/.well-known/jwks.json
 
 # 5) Registrarse de prueba
 curl -i -X POST http://localhost:8070/v1/usuarios \
@@ -80,7 +86,9 @@ curl -i -X POST http://localhost:8070/v1/usuarios \
 | `Schema-validation: missing table` | Faltan las migraciones: Flyway corre al arrancar; revisa el log |
 | `Port 8070 was already in use` | Otra instancia viva: `lsof -iTCP:8070` |
 | Todo responde pero `base: error` | La base no contesta: `docker ps` y `docker logs rutaluvianos-postgres` |
-| `Falta rutaluvianos.jwt.secreto` al arrancar | No exportaste `IDENTIDAD_JWT_SECRETO` (paso 2): es obligatorio y debe tener ≥32 bytes |
+| `Falta la clave privada de firma del JWT` al arrancar | No exportaste `IDENTIDAD_JWT_CLAVE_PRIVADA_RUTA` (paso 2): es obligatoria; debe ser un PEM PKCS#8 de RSA de 2048 bits o más |
+| `La clave privada de firma del JWT es inválida` | El PEM está cifrado, es PKCS#1 (`BEGIN RSA PRIVATE KEY`) o es más corto de 2048 bits: genera otra con el comando del paso 2 |
+| Un token de antes del cambio da 401 | Es lo esperado: al pasar a RS256 se cerraron todas las sesiones (decisión 255); hay que volver a iniciar sesión |
 
 **Nada de credenciales en el repo:** las variables van en `.env` (copia `.env.example`). Ver `docs/60`.
 
