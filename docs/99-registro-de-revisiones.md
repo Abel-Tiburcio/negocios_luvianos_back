@@ -193,6 +193,7 @@ su motivo.
 | 22-12-2026 | 72, 84 | `catalogo` paso 1 hecho y revisado en dos rondas (222 pruebas) | Tabla en `docs/auditoria-arquitectura.md` (entrega C1); siguen los pasos 2 a 8 |
 | 22-12-2026 | 86 | Se escribe lo que se espera de las pruebas del paso 2 de `catalogo` (categorías y atributos) | Casos K1 a K18; decisiones 🟡 en `docs/86` §3 |
 | 22-12-2026 | 72, 84, 86 | `catalogo` paso 2 (categorías y atributos) hecho y revisado en dos rondas (479 pruebas) | Entrega C2 en `docs/auditoria-arquitectura.md`; siguen los pasos 3 a 8 |
+| 22-12-2026 | 87 | Se escribe lo que se espera de las pruebas del paso 3 de `catalogo` (el negocio) | Casos N1 a N28; decisiones 🟡 en `docs/87` §3 |
 
 ## Cómo se usa de aquí en adelante
 
