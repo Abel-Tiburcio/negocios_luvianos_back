@@ -74,8 +74,8 @@ Estado: ✅ decidido · 🛠️ ya construido · 🟡 por decidir (va como pregu
 | Qué | Para qué | Estado | Fuente |
 |---|---|---|---|
 | Angular (LTS) + PWA | Web que se instala en el celular | ✅ | `docs/12`, `23`, `40` |
-| 4 apps: `cliente`, `negocios`, `reparto`, `admin` | Una por perfil, en el mismo espacio de trabajo | ✅ | `docs/40` |
-| Librería compartida de sesión | Guarda y renueva los tokens igual en las 4 apps | ✅ propuesto aquí (§4.0) | este documento |
+| 2 apps: **usuarios** (con modos `cliente`, `negocios` y `reparto`) y **admin** | Mismo espacio de trabajo; el admin aparte en `admin.rutaluvianos.com` | ✅ decisión 232 | `docs/40` |
+| Librería compartida de sesión | Guarda y renueva los tokens igual en las 2 apps | ✅ propuesto aquí (§4.0) | este documento |
 | Repositorio: `negocios_luvianos_front` aparte, o `web/` dentro del back | Dónde vive el código del front | 🟡 (P4) | decisión 96 vs repo existente |
 
 ### 2.3 Servidor (dónde corre todo)
@@ -157,7 +157,7 @@ códigos de entrega → `envios`; avisos → `notificaciones`.
 
 ## 4. Pantallas de acceso y cuenta (detalle completo)
 
-Son las mismas en las 4 apps (`docs/41` §3). Cada ficha dice: boceto · datos · llamada al back · errores que ve la
+Son las mismas en las 2 apps (`docs/41` §3). Cada ficha dice: boceto · datos · llamada al back · errores que ve la
 persona · a dónde lleva.
 
 ### 4.0 Cómo maneja la sesión el front (aplica a todas las pantallas con sesión)

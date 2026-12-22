@@ -1,6 +1,6 @@
 # 79 — Pantallas de la app `admin` (quien administra la plataforma)
 
-**Estado:** 🟡 borrador para revisión del dueño (22-12-2026) · **Base:** `dev` en `cbe7507` · **Va después de:** `docs/75` (acceso), `docs/76` (`cliente`), `docs/77` (`negocios`) y `docs/78` (`reparto`)
+**Estado:** 🟡 A1 a A6 contestadas (decisiones 230–235); pendiente de revisión (22-12-2026) · **Base:** `dev` en `cbe7507` · **Va después de:** `docs/75` (acceso), `docs/76` (`cliente`), `docs/77` (`negocios`) y `docs/78` (`reparto`)
 
 > **Para qué sirve.** Describe cada pantalla del **panel de administración**, con la misma ficha que `docs/76` a `docs/78`:
 > qué muestra, qué datos usa, qué llamada hace al back, qué mensajes ve y a dónde lleva. Solo documentos: no se
@@ -94,10 +94,10 @@
 | Dato | Regla |
 |---|---|
 | Correo y contraseña | Los mismos de la cuenta; la entrada normal de `docs/75` P1 |
-| Segundo paso | **Obligatorio siempre** para admin y personal de plataforma |
+| Segundo paso | **Obligatorio siempre**; se elige entre app autenticadora y código por correo (decisión 231) |
 | Recuperar | Códigos de recuperación (8, guardados fuera del teléfono); si se pierden, el comando del servidor |
 
-**Llamadas:** ✅ `POST /v1/sesiones` (correo y contraseña) · ❌ el **segundo paso no existe** en el back; hay que construirlo (ver **A-A**).
+**Llamadas:** ✅ `POST /v1/sesiones` (correo y contraseña) · ❌ el **segundo paso no existe** en el back; hay que construirlo (decisión 231).
 **Errores:** los de `docs/75` P1 y «Código incorrecto» (texto propuesto).
 **Lleva a:** M2.
 
@@ -139,7 +139,7 @@ Igual que M3, para las solicitudes de `docs/78` R1: ver INE, licencia, vehículo
 | Pedidos `LISTO` | Los que el negocio ya armó y esperan repartidor (decisión 217) |
 | Repartidores disponibles | Quién tiene el interruptor encendido (decisión 224), su zona y su vehículo |
 | Asignar | `LISTO → ASIGNADO`; el repartidor puede rechazar y el admin reasigna (decisión 223) |
-| Pedidos sin asignar | Con **alerta** si pasa mucho tiempo (el tiempo exacto no está fijado, ver **A-E**) |
+| Pedidos sin asignar | Con **alerta** si pasa mucho tiempo (el tiempo se fija tras las entregas de prueba, decisión 235) |
 
 **Llamadas:** ❌ `POST /v1/admin/viajes/{pedidoId}/asignar` (no existe; `envios` no se ha construido).
 **Regla:** la asignación es **manual** en el MVP y automática en la fase 2 (`docs/08` §5).
@@ -208,7 +208,7 @@ Igual que M3, para las solicitudes de `docs/78` R1: ver INE, licencia, vehículo
 | Regla | Detalle |
 |---|---|
 | Quién da la llave | **El dueño del negocio**, desde su panel, con alcance, vigencia y número de usos (`docs/42` §4.1) |
-| Cuánto dura | 🟡 15 min o 30 min: los documentos no coinciden (**A-D**) |
+| Cuánto dura | **15 minutos** por defecto (decisión 233) |
 | Qué ve el admin | **Solo lectura**, solo el alcance autorizado; el código sirve **una vez** |
 | Aviso | Se **notifica al dueño** qué vio y cuándo salió |
 
@@ -224,7 +224,7 @@ Igual que M3, para las solicitudes de `docs/78` R1: ver INE, licencia, vehículo
 | **Crear** operador, soporte o cobranza | Solo admin; el nuevo **define su contraseña** al aceptar y debe activar **2 pasos** | ❌ no existe (`docs/52` §5) |
 | **Revocar** | Solo admin; **cierra sus sesiones en el acto** (decisión 204) | ✅ el cierre ya existe; ❌ la pantalla |
 
-**Regla:** nadie puede darse un rol a sí mismo, y un admin no puede crear a otro admin desde el panel: el primero se crea por comando (`docs/52`). 🟡 si se podrá crear **más de un admin** no está escrito.
+**Regla:** nadie puede darse un rol a sí mismo, y un admin no puede crear a otro admin desde el panel: el primero se crea por comando (`docs/52`). En el MVP hay **un solo admin** (decisión 234).
 
 ### M12 — Salud del sistema
 
@@ -255,11 +255,11 @@ Igual que M3, para las solicitudes de `docs/78` R1: ver INE, licencia, vehículo
 
 | # | Qué dicen los documentos | Qué hay que decidir |
 |---|---|---|
-| **A-A** | El **segundo paso (2 pasos)** es obligatorio para el admin (decisión 64), pero `identidad` **no lo tiene**: solo contraseña y código por correo | Qué se usa para el segundo paso y cuándo se construye |
-| **A-B** | Decisión 103: **una sola aplicación** con selector de modo (Comprar / Mi negocio / Repartir) y admin aparte. `docs/40` y `docs/75` hablan de **4 apps** (`cliente`, `negocios`, `reparto`, `admin`) | ¿Una app para usuarios más la del admin, o cuatro apps? Cambia la estructura del front, pero **no** las pantallas |
+| **A-A** ✅ | El **segundo paso (2 pasos)** es obligatorio para el admin (decisión 64), pero `identidad` **no lo tiene**: solo contraseña y código por correo | **Decisión 231:** app o correo a elección; hay que construirlo |
+| **A-B** ✅ | Decisión 103: **una sola aplicación** con selector de modo (Comprar / Mi negocio / Repartir) y admin aparte. `docs/40` y `docs/75` hablan de **4 apps** (`cliente`, `negocios`, `reparto`, `admin`) | **Decisión 232:** dos apps (usuarios con modos, y admin). `docs/40` y `docs/75` corregidos |
 | **A-C** | `docs/36` y `docs/46` §5 hablan de **mover negocios entre nodos** (PC ↔ servidor externo); `docs/75` y `docs/27` ya tienen **un solo servidor central** | Quitar M-nodos del MVP y dejarlo para la auditoría de coherencia |
-| **A-D** | La llave del dueño dura **15 min** por defecto en `docs/42` §4.1 y **30 min** en `docs/42` §4.4 | Elegir uno |
-| **A-E** | Cuánto tiempo puede estar un pedido en `LISTO` sin repartidor antes de alertar al admin | No está en ningún documento |
+| **A-D** ✅ | La llave del dueño dura 15 o 30 min según la sección | **Decisión 233:** 15 minutos. `docs/42` corregido |
+| **A-E** ✅ | Tiempo máximo en `LISTO` sin repartidor | **Decisión 235:** se fija tras las entregas de prueba |
 | **A-F** ✅ | Exportar la auditoría | **Resuelto** con la decisión 230: no en el MVP |
 | **A-G** | `docs/52` y la decisión 135 mencionan `infra/scripts/crear-admin.sh`, pero **esa carpeta no existe** | Hay que construir el script; hoy no se puede crear el primer admin |
 
@@ -267,19 +267,13 @@ Igual que M3, para las solicitudes de `docs/78` R1: ver INE, licencia, vehículo
 
 ## 5. Preguntas para el dueño
 
-| # | Pregunta | Opciones | Mi recomendación | Por qué |
-|---|---|---|---|---|
-| **A1** | ¿Cómo se hace el segundo paso del admin? | a) Código de una app autenticadora en el celular (TOTP) · b) Código por correo | **a) App autenticadora** | Si el admin entra con correo y el segundo código también llega al correo, quien robe el correo roba las dos cosas; con la app el segundo paso vive en otro dispositivo |
-| **A2** | ¿Una sola app para usuarios más la de admin, o cuatro apps? (decisión 103 contra `docs/40`) | a) Una app de usuarios con selector de modo + la de admin · b) Cuatro apps | **a) Una app de usuarios con selector de modo + admin aparte** | Una persona ya puede ser cliente, vendedor y repartidor con la **misma cuenta** (decisión 218); con una sola app no hay que cerrar sesión para cambiar de papel, y es menos que mantener |
-| **A3** | ¿Cuánto dura la llave del dueño por defecto? | a) 15 min · b) 30 min | **a) 15 min** | Es el valor de la definición original (decisión 115) y reduce el tiempo en que el admin puede ver datos privados; si no alcanza, el dueño genera otra |
-| **A4** | ¿En el MVP puede haber **más de un admin**? | a) No, solo tú · b) Sí, pero solo los crea otro admin | **a) Solo tú** al inicio | Menos cuentas con el máximo poder mientras la plataforma es nueva; el personal ya cubre operador, soporte y cobranza |
-| **A5** | ¿Cuánto tiempo sin repartidor antes de alertar? | a) 10 min · b) 15 min · c) Lo defino después de las 20 entregas de prueba | **c) Después de las entregas de prueba** | Igual que el pago del repartidor (decisión 227): fijar un número sin medir sería inventarlo |
-| **A6** ✅ | ¿Se puede exportar la auditoría? | **Contestada:** no en el MVP (decisión 230) | — | — |
+**Contestadas el 22-12-2026:** A1 → decisión 231 (se elige entre app y correo; el correo como respaldo) · A2 → 232 (dos apps) · A3 → 233 (15 minutos) · A4 → 234 (un solo admin) · A5 → 235 (después de las entregas de prueba) · A6 → 230 (no exportar).
+
+Sin preguntas abiertas en esta app.
 
 ---
 
 ## 6. Qué sigue
 
-1. Contestas **A1 a A6**.
-2. Registro las respuestas como decisiones **230 en adelante** en `docs/14` y corrijo `docs/40` o la decisión 103 (A-B), `docs/42` (A-D) y `docs/46` §5 (A-C).
-3. Después: la **auditoría de coherencia** de los documentos y el **plan maestro** (servidor, front y back por fase, y regla de cambio controlado).
+1. Revisas `docs/79` completo (A1 a A6 ya están registradas como decisiones 230 a 235; `docs/40`, `docs/42` y `docs/75` ya están corregidos).
+2. Después: la **auditoría de coherencia** de los documentos y el **plan maestro** (servidor, front y back por fase, y regla de cambio controlado).

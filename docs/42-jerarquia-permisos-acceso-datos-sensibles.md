@@ -107,7 +107,7 @@ solicitud_acceso (
 | # | Regla |
 |---|---|
 | 1 | **Sin llave no hay acceso.** Ni el admin más alto tiene un botón para "ver todo" |
-| 2 | El acceso autorizado es **solo lectura** y **con límite de tiempo** (30 min por defecto) |
+| 2 | El acceso autorizado es **solo lectura** y **con límite de tiempo** (15 min por defecto, decisión 233) |
 | 3 | Cada acceso **se notifica al dueño** del negocio (entró, qué vio, cuándo salió) |
 | 4 | Todo queda en `auditoria` con: quién, a qué negocio, qué alcance, motivo, llave usada y duración |
 | 5 | Los **agregados** (cuántos pedidos hubo en la zona) **no** requieren llave, porque no identifican a nadie |
@@ -162,7 +162,7 @@ se agrega un registro y aparece — sin recompilar el menú.
 | # | Pregunta | Mi propuesta |
 |---|---|---|
 | 1 | ¿El código de autorización lo **genera el sistema** o el **dueño**? | ✅ **DECIDIDO: lo genera el dueño** desde su panel, con alcance, vigencia (15 min) y usos (1) |
-| 2 | ¿Cuánto dura el acceso autorizado? | **30 minutos**, renovable con otra solicitud |
+| 2 | ¿Cuánto dura el acceso autorizado? | **15 minutos**, renovable con otra solicitud (decisión 233) |
 | 3 | ¿Se avisa siempre al dueño cuando el admin entró? | **Sí**, salvo que el abogado diga lo contrario en casos de orden judicial |
 | 4 | ¿El admin puede ver **agregados** sin llave? | Sí: totales por zona, ticket promedio, sin datos de personas |
 | 5 | ¿Las pantallas del menú se configuran desde el panel o se fijan en código? | **Desde el panel** (tabla `pantalla`), con valores por defecto al instalar |

@@ -18,7 +18,7 @@ una arquitectura nueva: hay la misma, bajada a carpetas.
 | **k3s de un nodo** | Todo corre en contenedores con límites de CPU/RAM | `27` §6 |
 | **Pruebas: contrato y aislamiento obligatorios** | Lo demás, cuando el dueño lo pida | `27` §7, `AGENTS.md` |
 | **Flyway** para migraciones versionadas | La base se construye por versiones, nunca a mano | `12` §5 |
-| **Angular + PWA** con 4 aplicaciones | cliente, negocios, reparto, admin | `23` §3, `12` §3 |
+| **Angular + PWA** con 2 aplicaciones (decisión 232) | **usuarios** (con modos Comprar / Mi negocio / Repartir) y **admin** | `23` §3, `12` §3 |
 
 Si en algún momento una decisión nueva choca con estas, **manda el documento del tema** y se corrige el
 que se quedó atrás (regla ya vigente en `AGENTS.md`).
@@ -100,7 +100,7 @@ envios-articulos/                      ← carpeta del proyecto (ya existe)
 │   ├── catalogo/ · pedidos/ · envios/ · pagos/ · notificaciones/
 │   ├── gateway/ · indice/ · control/ · nodo-agente/ · bot/ · admin-bff/
 │   └── compartido/                   ← lo que usan varios: dinero, ids, errores, eventos
-├── web/                               ← Angular (4 aplicaciones en un workspace) — decisión 208: vive en el repo aparte `negocios_luvianos_front`, no aquí
+├── web/                               ← Angular (2 aplicaciones en un workspace: usuarios y admin) — decisión 208: vive en el repo aparte `negocios_luvianos_front`, no aquí
 │   └── projects/{cliente,negocios,reparto,admin}
 ├── infra/
 │   ├── docker/compose.dev.yml         ← para la PC del dueño
