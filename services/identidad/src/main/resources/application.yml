@@ -58,6 +58,16 @@ rutaluvianos:
     refresco-ttl: ${IDENTIDAD_JWT_REFRESCO_TTL:PT12H}
     refresco-recordarme-ttl: ${IDENTIDAD_JWT_REFRESCO_RECORDARME_TTL:P30D}
 
+# Auditoría (decisiones 253 y 254): una sola tabla `identidad.auditoria`, sin UPDATE ni
+# DELETE. POLÍTICA DE RETENCIÓN: 2 años. No hay borrado automático ni propiedad que lo
+# controle; depurar lo vencido será una migración o procedimiento aprobado aparte.
+
 logging:
+  level:
+    # Hibernate imprime por su cuenta el mensaje del driver; ante un CHECK o un UNIQUE trae
+    # "Failing row contains (...)" / "Key (...)=(...)" con IP, user-agent, datos de auditoría o
+    # correos. Se apaga SOLO este registrador; el error sigue llegando a ManejadorDeErrores, que
+    # registra la excepción ya traducida (R-3, AuditoriaTransaccionalTest).
+    org.hibernate.engine.jdbc.spi.SqlExceptionHelper: "OFF"
   pattern:
     level: "%5p [traza:%X{traza:-sin-traza}]"

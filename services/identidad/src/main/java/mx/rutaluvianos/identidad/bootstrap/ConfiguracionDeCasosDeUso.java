@@ -27,6 +27,7 @@ import mx.rutaluvianos.identidad.application.port.salida.GeneradorCodigo;
 import mx.rutaluvianos.identidad.application.port.salida.GeneradorDeRefresco;
 import mx.rutaluvianos.identidad.application.port.salida.GeneradorId;
 import mx.rutaluvianos.identidad.application.port.salida.PublicadorEventos;
+import mx.rutaluvianos.identidad.application.port.salida.RegistroDeAuditoria;
 import mx.rutaluvianos.identidad.application.port.salida.Reloj;
 import mx.rutaluvianos.identidad.application.port.salida.RepositorioCodigos;
 import mx.rutaluvianos.identidad.application.port.salida.RepositorioIntentosLogin;
@@ -37,6 +38,8 @@ import mx.rutaluvianos.identidad.application.port.salida.ServicioHash;
 import mx.rutaluvianos.identidad.application.port.salida.SesionesRevocadas;
 import mx.rutaluvianos.identidad.application.port.salida.SesionesVivas;
 import mx.rutaluvianos.identidad.application.port.salida.Transaccion;
+import mx.rutaluvianos.identidad.application.soporte.OperacionAuditada;
+import mx.rutaluvianos.identidad.application.soporte.OperacionAuditadaTransaccional;
 
 /**
  * Borde de composición de los casos de uso de la API (entrega 6b, docs/59 §5).
@@ -214,5 +217,14 @@ public class ConfiguracionDeCasosDeUso {
             @Value("${rutaluvianos.jwt.acceso-ttl}") Duration vigenciaDelAcceso) {
         return new DarDeBajaUsuario(usuarios, roles, sesionesVivas, revocadas, reloj, publicador,
                 transaccion, vigenciaDelAcceso);
+    }
+
+    /**
+     * Cambio U (decisiones 253 y 254): el mecanismo para que una operacion sensible y su auditoria
+     * vayan juntas. Todavia ningun caso de uso existente lo usa; se conectan en sus propios cambios.
+     */
+    @Bean
+    OperacionAuditada operacionAuditada(Transaccion transaccion, RegistroDeAuditoria auditoria) {
+        return new OperacionAuditadaTransaccional(transaccion, auditoria);
     }
 }

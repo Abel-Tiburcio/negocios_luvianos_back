@@ -77,3 +77,28 @@ cd ~/envios-articulos && ./scripts/check-java21.sh && ./scripts/check-arquitectu
 ```
 
 **Regla del proyecto:** esta tabla se actualiza al cerrar **cada** entrega, no cuando alguien se acuerde.
+
+---
+
+## Entrega U (22-12-2026): tabla de auditoría (`docs/83` §1, decisiones 253 y 254)
+
+**Quien audita:** el coordinador, con comandos propios, después de **tres rondas** del agente revisor (veredicto final
+`APROBADO`; hallazgos H-1 a H-5 y R-1 a R-4 corregidos, todos con prueba que falla si se quita la corrección).
+
+| # | Regla | Comando | Salida real (resumen) | ✅/❌ | Si ❌: qué falta |
+|---|---|---|---|---|---|
+| 3-4 | Cero frameworks ni imports del borde en el núcleo | `grep -rn "org.springframework\|jakarta.persistence\|java.sql\|java.net.http" domain/ application/` | **vacío** (0 líneas) | ✅ | — |
+| 8 | Java 21 | `./scripts/check-java21.sh` | «Java 21 respetado ✅ (avisos: 0)» | ✅ | — |
+| 9 | Arquitectura | `./scripts/check-arquitectura.sh --estricto` | «arquitectura respetada ✅ (modo estricto)» | ✅ | — |
+| 10 | Pruebas | `mvn -B test` en `services/identidad` (Maven del sistema) | **`Tests run: 584, Failures: 0, Errors: 0, Skipped: 0`** · BUILD SUCCESS | ✅ | — |
+| 10b | Pruebas con el script del repo | `./scripts/test-todo.sh` | **no se pudo correr aquí**: falta `.tools/junit-console.jar` | ❌ | Correrlo en la máquina del dueño; no se dio por pasado |
+
+**Qué trae:** migración `V5__auditoria.sql` (una sola tabla, inmutable con triggers de `UPDATE`, `DELETE` y `TRUNCATE`), puerto
+`RegistroDeAuditoria`, `OperacionAuditada` (si falla escribir la auditoría, la operación se cancela: decisión 254) y el saneado de
+secretos del dato antes y después. **Todavía ningún caso de uso la usa**: eso se hace en los cambios J, S, I y A.
+
+**Límites conocidos (no bloquean, quedan anotados):** el saneado es por lista, así que claves exóticas pegadas a otra palabra
+(`clientkey`, `telpin`) se cuelan; `p4ssword` también. `SqlExceptionHelper` quedó en `OFF` para toda la aplicación porque
+imprime la fila completa de un CHECK fallido. Si quien llama ya trae una transacción abierta, la fila `negado` se pierde
+(documentado en el Javadoc y fijado por una prueba). Un superusuario puede desactivar el trigger; en producción la aplicación
+debe conectarse con un rol que no sea dueño de la tabla.

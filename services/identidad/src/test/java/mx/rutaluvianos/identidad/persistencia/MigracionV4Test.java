@@ -75,14 +75,13 @@ class MigracionV4Test {
     // ------------------------------------------------------------------
 
     @Test
-    @DisplayName("V4 queda registrada en flyway_schema_history y es la última")
+    @DisplayName("V4 queda registrada en flyway_schema_history, con éxito")
     void laV4QuedaRegistrada() throws SQLException {
         try (Connection conexion = conectar();
              PreparedStatement sentencia = conexion.prepareStatement("""
                      SELECT version, description, success
                      FROM identidad.flyway_schema_history
-                     ORDER BY installed_rank DESC
-                     LIMIT 1
+                     WHERE version = '4'
                      """)) {
             try (ResultSet fila = sentencia.executeQuery()) {
                 assertTrue(fila.next(), "no hay historial de migraciones");
