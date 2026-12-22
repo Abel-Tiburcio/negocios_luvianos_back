@@ -17,7 +17,18 @@ import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+import mx.rutaluvianos.catalogo.domain.error.AperturaNoPermitida;
+import mx.rutaluvianos.catalogo.domain.error.AtributoNoEncontrado;
+import mx.rutaluvianos.catalogo.domain.error.CategoriaDemasiadoProfunda;
+import mx.rutaluvianos.catalogo.domain.error.CategoriaNoEncontrada;
+import mx.rutaluvianos.catalogo.domain.error.CategoriaProhibidaNoCambia;
 import mx.rutaluvianos.catalogo.domain.error.ErrorDominio;
+import mx.rutaluvianos.catalogo.domain.error.NombreDeCatalogoInvalido;
+import mx.rutaluvianos.catalogo.domain.error.NombreRepetido;
+import mx.rutaluvianos.catalogo.domain.error.SegundoPasoRequerido;
+import mx.rutaluvianos.catalogo.domain.error.SinPermisoDeAdministracion;
+import mx.rutaluvianos.catalogo.domain.error.SolicitudDeCatalogoInvalida;
+import mx.rutaluvianos.catalogo.domain.error.VersionDesactualizada;
 import mx.rutaluvianos.catalogo.domain.error.NegocioNoEncontrado;
 import mx.rutaluvianos.catalogo.domain.error.NombreDeProductoInvalido;
 import mx.rutaluvianos.catalogo.adapter.in.rest.seguridad.CuerpoDemasiadoGrande;
@@ -50,6 +61,14 @@ public class ManejadorDeErrores extends ResponseEntityExceptionHandler {
             Map.entry("NOMBRE_INVALIDO", "El nombre no es válido"),
             Map.entry("SIN_PERMISO", "No puedes hacer esa operación"),
             Map.entry("NEGOCIO_NO_ENCONTRADO", "No existe ese negocio"),
+            Map.entry("CATEGORIA_NO_ENCONTRADA", "No existe esa categoría"),
+            Map.entry("ATRIBUTO_NO_ENCONTRADO", "No existe ese atributo"),
+            Map.entry("NOMBRE_REPETIDO", "Ese nombre ya existe"),
+            Map.entry("ARBOL_DE_DOS_NIVELES", "El árbol tiene solo 2 niveles"),
+            Map.entry("CATEGORIA_PROHIBIDA", "Una categoría prohibida no cambia"),
+            Map.entry("APERTURA_NO_PERMITIDA", "Ese cambio de apertura no se permite"),
+            Map.entry("VERSION_DESACTUALIZADA", "Otra persona cambió esto antes"),
+            Map.entry("SEGUNDO_PASO_REQUERIDO", "Falta el segundo paso"),
             Map.entry("RUTA_NO_ENCONTRADA", "La dirección no existe"),
             Map.entry("METODO_NO_PERMITIDO", "Ese método no se permite"),
             Map.entry("FORMATO_NO_ACEPTABLE", "No podemos responder en ese formato"),
@@ -58,7 +77,7 @@ public class ManejadorDeErrores extends ResponseEntityExceptionHandler {
             Map.entry("PETICION_INVALIDA", "La petición no es válida"),
             Map.entry("ERROR_INTERNO", "Algo salió mal"));
 
-    /** Los errores de negocio: 400, 403 y 404. */
+    /** Los errores de negocio: 400, 403, 404 y 409. */
     @ExceptionHandler(ErrorDominio.class)
     public ResponseEntity<Problema> errorDeDominio(ErrorDominio error) {
         Traduccion traduccion = traducir(error);
@@ -154,6 +173,24 @@ public class ManejadorDeErrores extends ResponseEntityExceptionHandler {
                     new Traduccion(HttpStatus.NOT_FOUND, "NEGOCIO_NO_ENCONTRADO", detalle);
             case NombreDeProductoInvalido invalido ->
                     new Traduccion(HttpStatus.BAD_REQUEST, "NOMBRE_INVALIDO", detalle);
+            case SinPermisoDeAdministracion sinPermiso -> new Traduccion(HttpStatus.FORBIDDEN, "SIN_PERMISO", detalle);
+            case SegundoPasoRequerido segundoPaso ->
+                    new Traduccion(HttpStatus.FORBIDDEN, "SEGUNDO_PASO_REQUERIDO", detalle);
+            case CategoriaNoEncontrada noEncontrada ->
+                    new Traduccion(HttpStatus.NOT_FOUND, "CATEGORIA_NO_ENCONTRADA", detalle);
+            case AtributoNoEncontrado noEncontrado ->
+                    new Traduccion(HttpStatus.NOT_FOUND, "ATRIBUTO_NO_ENCONTRADO", detalle);
+            case NombreDeCatalogoInvalido invalido -> new Traduccion(HttpStatus.BAD_REQUEST, "NOMBRE_INVALIDO", detalle);
+            case SolicitudDeCatalogoInvalida invalida ->
+                    new Traduccion(HttpStatus.BAD_REQUEST, "PETICION_INVALIDA", detalle);
+            case NombreRepetido repetido -> new Traduccion(HttpStatus.CONFLICT, "NOMBRE_REPETIDO", detalle);
+            case CategoriaDemasiadoProfunda profunda ->
+                    new Traduccion(HttpStatus.CONFLICT, "ARBOL_DE_DOS_NIVELES", detalle);
+            case CategoriaProhibidaNoCambia prohibida ->
+                    new Traduccion(HttpStatus.CONFLICT, "CATEGORIA_PROHIBIDA", detalle);
+            case AperturaNoPermitida apertura -> new Traduccion(HttpStatus.CONFLICT, "APERTURA_NO_PERMITIDA", detalle);
+            case VersionDesactualizada version ->
+                    new Traduccion(HttpStatus.CONFLICT, "VERSION_DESACTUALIZADA", detalle);
             // Un ErrorDominio futuro sin traducción sigue siendo un error mostrable, no un 500.
             default -> new Traduccion(HttpStatus.BAD_REQUEST, "PETICION_INVALIDA", detalle);
         };

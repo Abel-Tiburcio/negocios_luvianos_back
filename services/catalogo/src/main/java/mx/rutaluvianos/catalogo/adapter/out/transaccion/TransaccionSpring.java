@@ -14,6 +14,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.transaction.support.TransactionTemplate;
 
 import mx.rutaluvianos.catalogo.application.port.salida.Transaccion;
+import mx.rutaluvianos.catalogo.application.port.salida.TransaccionDeAdministracion;
 
 /**
  * Implementación del puerto {@link Transaccion} con Spring, y la <strong>única pieza que fija el negocio
@@ -30,10 +31,18 @@ import mx.rutaluvianos.catalogo.application.port.salida.Transaccion;
  * camino. El valor sale de un {@link UUID} ya validado, nunca de texto de la petición.</p>
  */
 @Component
-public class TransaccionSpring implements Transaccion {
+public class TransaccionSpring implements Transaccion, TransaccionDeAdministracion {
 
     private static final String FIJAR_NEGOCIO = """
             SELECT set_config('app.negocio_id', CAST(:negocio AS text), true)
+            """;
+
+    /**
+     * Fija el administrador activo de la transacción (tablas globales: categorías y atributos). Valor fijo, nunca
+     * de la petición; {@code true} lo borra al confirmar o revertir, igual que el negocio activo.
+     */
+    private static final String FIJAR_ADMINISTRADOR = """
+            SELECT set_config('app.admin', 'true', true)
             """;
 
     private final TransactionTemplate plantilla;
@@ -64,6 +73,18 @@ public class TransaccionSpring implements Transaccion {
             em.createNativeQuery(FIJAR_NEGOCIO)
                     .setParameter("negocio", negocioId.toString())
                     .getSingleResult();
+            return trabajo.get();
+        });
+    }
+
+    @Override
+    public <T> T ejecutarComoAdmin(Supplier<T> trabajo) {
+        Objects.requireNonNull(trabajo, "El trabajo a ejecutar es obligatorio");
+        if (TransactionSynchronizationManager.isActualTransactionActive()) {
+            throw new IllegalStateException("No se puede fijar el administrador activo dentro de otra transaccion");
+        }
+        return plantilla.execute(estado -> {
+            em.createNativeQuery(FIJAR_ADMINISTRADOR).getSingleResult();
             return trabajo.get();
         });
     }

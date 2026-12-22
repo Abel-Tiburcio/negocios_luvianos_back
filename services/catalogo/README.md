@@ -1,9 +1,10 @@
 # Servicio `catalogo`
 
-Negocios, categorías, productos y artículos de Ruta Luvianos (`docs/84`). **Estado: paso 1 de `docs/84` §9** — esqueleto,
-validación de los tokens de `identidad`, esquema `catalogo` con **aislamiento por negocio (RLS)** y auditoría propia.
-Lo único que expone es un endpoint de **prueba de aislamiento**: crear un producto borrador y listar los propios.
-Categorías, negocios (alta y aprobación), artículos, fotos, búsqueda, reservas y ganancias llegan en los pasos 2 a 8.
+Negocios, categorías, productos y artículos de Ruta Luvianos (`docs/84`). **Estado: paso 2 de `docs/84` §9** — esqueleto,
+validación de los tokens de `identidad`, esquema `catalogo` con **aislamiento por negocio (RLS)**, auditoría propia y, nuevo,
+**categorías y atributos** (`GET /v1/catalogo/categorias` pública y `/v1/admin/categorias` para el admin con segundo paso).
+Además hay un endpoint de **prueba de aislamiento**: crear un producto borrador y listar los propios.
+Negocios (alta y aprobación), artículos, fotos, búsqueda, reservas y ganancias llegan en los pasos 3 a 8.
 
 ## Qué es / dónde está / qué hace
 
@@ -13,6 +14,15 @@ Categorías, negocios (alta y aprobación), artículos, fotos, búsqueda, reserv
 | **Servicio** `identidad` | `services/identidad`, puerto `8070` | Emite el token de acceso (RS256) y publica su clave pública en `/.well-known/jwks.json`; `catalogo` solo **lee** ese JWKS |
 | **Base** PostgreSQL | `infra/` (contenedor), puerto `5423`, esquema `catalogo` | Guarda las filas; con RLS **activada y forzada** solo deja ver el negocio activo de cada transacción |
 | **Persona** (dueño, encargado, empleado) | Su teléfono o navegador | Llama con su token; sus roles `dueno:<negocioId>`… viajan **dentro del token** |
+
+## Límites conocidos de las categorías
+
+- **Carrera padre/hija:** que el nombre de un atributo no se repita entre una categoría, su padre y sus hijas lo revisa el caso de
+  uso, no la base; dos administradores a la vez en categorías distintas del mismo linaje pueden dejar un repetido. Dentro de una
+  misma categoría (y de un mismo padre) sí lo garantizan los índices únicos: la carrera da `409`.
+- **Sesiones revocadas:** la lista de sesiones revocadas de `identidad` **no llega a `catalogo`**. En `/v1/admin/**` se exige un
+  acceso con `est=ACTIVO` y `sid` UUID, pero un acceso ya emitido de una sesión cerrada vale hasta que vence (15 minutos).
+- **Prohibidas:** `POST /v1/admin/categorias` no crea categorías `PROHIBIDA`; las nuevas entran por migración.
 
 ## Arranque: tres comandos (desde la raíz del repo)
 

@@ -23,7 +23,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * <ol>
  *   <li><strong>Salud</strong> ({@code GET /actuator/health}): sin credenciales y <em>sin resource server</em>,
  *       así un Bearer viejo no impide que el monitor la consulte.</li>
- *   <li><strong>Todo lo demás</strong>: exige un JWT válido (RS256 de `identidad`, por JWKS). Sin sesión de
+ *   <li><strong>Todo lo demás</strong>: salvo {@code GET /v1/catalogo/categorias} (pública), exige un JWT válido (RS256 de `identidad`, por JWKS). Sin sesión de
  *       servlet, sin CSRF (no hay cookies) y con el 401/403 en el cuerpo RFC 7807 de la plataforma.</li>
  * </ol>
  *
@@ -32,6 +32,12 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  */
 @Configuration
 public class ConfiguracionDeSeguridad {
+
+    /** La única ruta pública de este paso. */
+    static final String RUTA_PUBLICA_DE_CATEGORIAS = "/v1/catalogo/categorias";
+
+    /** Prefijo de las rutas de administración de plataforma. */
+    static final String RUTAS_DE_ADMINISTRACION = "/v1/admin/**";
 
     @Bean
     @Order(0)
@@ -54,7 +60,16 @@ public class ConfiguracionDeSeguridad {
         return http
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
+                .authorizeHttpRequests(auth -> auth
+                        // El árbol de categorías abiertas lo lee cualquiera, sin sesión (docs/84 §5.1).
+                        // HEAD y OPTIONS también: el preflight de CORS no lleva sesión y no debe recibir 401.
+                        .requestMatchers(HttpMethod.GET, RUTA_PUBLICA_DE_CATEGORIAS).permitAll()
+                        .requestMatchers(HttpMethod.HEAD, RUTA_PUBLICA_DE_CATEGORIAS).permitAll()
+                        .requestMatchers(HttpMethod.OPTIONS, RUTA_PUBLICA_DE_CATEGORIAS).permitAll()
+                        // Administración de plataforma: siempre admin con segundo paso (docs/59, docs/86 K5 y K6).
+                        .requestMatchers(RUTAS_DE_ADMINISTRACION)
+                        .access(AutorizacionDeAdministracion.exigirAdminConSegundoPaso())
+                        .anyRequest().authenticated())
                 .oauth2ResourceServer(recurso -> recurso
                         .authenticationEntryPoint(noAutenticado)
                         .jwt(jwt -> jwt.decoder(decodificadorDeAcceso)))

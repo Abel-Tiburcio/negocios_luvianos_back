@@ -1,6 +1,6 @@
 # 86 — Qué se espera de las pruebas: `catalogo` paso 2, categorías y atributos
 
-**Estado:** ✅ Escrito el 22-12-2026 antes de programar (`AGENTS.md` 11.1) · **Base:** `docs/84` §9 paso 2, `docs/05` §3 y §4 bis · **No es nuevo requisito:** solo baja a casos lo que ya está decidido; lo que propongo va marcado 🟡 y sale en la lista final de dudas.
+**Estado:** ✅ Construido y revisado el 22-12-2026 (479 pruebas). Escrito el 22-12-2026 antes de programar (`AGENTS.md` 11.1) · **Base:** `docs/84` §9 paso 2, `docs/05` §3 y §4 bis · **No es nuevo requisito:** solo baja a casos lo que ya está decidido; lo que propongo va marcado 🟡 y sale en la lista final de dudas.
 
 ## 1. Qué entra
 

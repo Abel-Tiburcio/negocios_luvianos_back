@@ -5,8 +5,14 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import mx.rutaluvianos.catalogo.application.caso.ServicioAdministrarAtributos;
+import mx.rutaluvianos.catalogo.application.caso.ServicioAdministrarCategorias;
+import mx.rutaluvianos.catalogo.application.caso.ServicioConsultarCategorias;
 import mx.rutaluvianos.catalogo.application.caso.ServicioCrearProductoBorrador;
 import mx.rutaluvianos.catalogo.application.caso.ServicioListarProductosDelNegocio;
+import mx.rutaluvianos.catalogo.application.port.entrada.AdministrarAtributos;
+import mx.rutaluvianos.catalogo.application.port.entrada.AdministrarCategorias;
+import mx.rutaluvianos.catalogo.application.port.entrada.ConsultarCategorias;
 import mx.rutaluvianos.catalogo.application.port.entrada.CrearProductoBorrador;
 import mx.rutaluvianos.catalogo.application.port.entrada.ListarProductosDelNegocio;
 import mx.rutaluvianos.catalogo.application.dto.TopeDeTasa;
@@ -14,9 +20,16 @@ import mx.rutaluvianos.catalogo.application.port.salida.GeneradorId;
 import mx.rutaluvianos.catalogo.application.port.salida.LimitadorDeTasa;
 import mx.rutaluvianos.catalogo.application.port.salida.RegistroDeAuditoria;
 import mx.rutaluvianos.catalogo.application.port.salida.Reloj;
+import mx.rutaluvianos.catalogo.application.port.salida.RepositorioAtributosDeCategoria;
+import mx.rutaluvianos.catalogo.application.port.salida.RepositorioCategorias;
 import mx.rutaluvianos.catalogo.application.port.salida.RepositorioNegocios;
 import mx.rutaluvianos.catalogo.application.port.salida.RepositorioProductos;
 import mx.rutaluvianos.catalogo.application.port.salida.Transaccion;
+import mx.rutaluvianos.catalogo.application.port.salida.TransaccionDeAdministracion;
+import mx.rutaluvianos.catalogo.application.soporte.FiltroDeRechazosAuditados;
+import mx.rutaluvianos.catalogo.application.soporte.FiltroDeRechazosAuditadosConTope;
+import mx.rutaluvianos.catalogo.application.soporte.OperacionAuditadaDeAdministracion;
+import mx.rutaluvianos.catalogo.application.soporte.OperacionAuditadaDeAdministracionTransaccional;
 import mx.rutaluvianos.catalogo.application.soporte.OperacionAuditada;
 import mx.rutaluvianos.catalogo.application.soporte.OperacionAuditadaTransaccional;
 
@@ -45,5 +58,38 @@ public class ConfiguracionDeCasosDeUso {
     ListarProductosDelNegocio listarProductosDelNegocio(Transaccion transaccion, RepositorioProductos productos,
             @Value("${rutaluvianos.listado.maximo}") int maximo) {
         return new ServicioListarProductosDelNegocio(transaccion, productos, maximo);
+    }
+
+    @Bean
+    OperacionAuditadaDeAdministracion operacionAuditadaDeAdministracion(TransaccionDeAdministracion administracion,
+            Transaccion transaccion, RegistroDeAuditoria auditoria) {
+        return new OperacionAuditadaDeAdministracionTransaccional(administracion, transaccion, auditoria);
+    }
+
+    /** Los mismos topes de rechazos auditados que los demás casos de uso (nada de números en el código). */
+    @Bean
+    FiltroDeRechazosAuditados filtroDeRechazosAuditados(LimitadorDeTasa limitador,
+            @Qualifier("topeDeRechazoRepetido") TopeDeTasa topeDeRechazoRepetido,
+            @Qualifier("topeDeRechazosPorUsuario") TopeDeTasa topeDeRechazosPorUsuario) {
+        return new FiltroDeRechazosAuditadosConTope(limitador, topeDeRechazoRepetido, topeDeRechazosPorUsuario);
+    }
+
+    @Bean
+    ConsultarCategorias consultarCategorias(Transaccion transaccion, RepositorioCategorias categorias,
+            RepositorioAtributosDeCategoria atributos) {
+        return new ServicioConsultarCategorias(transaccion, categorias, atributos);
+    }
+
+    @Bean
+    AdministrarCategorias administrarCategorias(OperacionAuditadaDeAdministracion operacionAuditada,
+            RepositorioCategorias categorias, GeneradorId ids, Reloj reloj, FiltroDeRechazosAuditados rechazos) {
+        return new ServicioAdministrarCategorias(operacionAuditada, categorias, ids, reloj, rechazos);
+    }
+
+    @Bean
+    AdministrarAtributos administrarAtributos(OperacionAuditadaDeAdministracion operacionAuditada,
+            RepositorioCategorias categorias, RepositorioAtributosDeCategoria atributos, GeneradorId ids, Reloj reloj,
+            FiltroDeRechazosAuditados rechazos) {
+        return new ServicioAdministrarAtributos(operacionAuditada, categorias, atributos, ids, reloj, rechazos);
     }
 }

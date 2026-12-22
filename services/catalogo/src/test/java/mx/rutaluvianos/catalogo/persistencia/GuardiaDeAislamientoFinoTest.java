@@ -180,12 +180,12 @@ class GuardiaDeAislamientoFinoTest {
     @Test
     void una_tabla_nueva_con_privilegios_que_la_guardia_no_conoce_no_arranca() {
         String base = PostgresDePrueba.baseMigrada();
-        EscenarioDeApi.ejecutar(base, "CREATE TABLE catalogo.categoria (id uuid PRIMARY KEY, negocio_id uuid)",
-                "ALTER TABLE catalogo.categoria OWNER TO %s".formatted(PostgresDePrueba.MIGRADOR),
-                "ALTER TABLE catalogo.categoria ENABLE ROW LEVEL SECURITY", "ALTER TABLE catalogo.categoria FORCE ROW LEVEL SECURITY",
-                "CREATE POLICY p ON catalogo.categoria USING (negocio_id = catalogo.negocio_activo())",
-                "GRANT SELECT ON catalogo.categoria TO catalogo_aplicacion");
-        debeBloquear(base, "categoria:SELECT");
+        EscenarioDeApi.ejecutar(base, "CREATE TABLE catalogo.etiqueta_futura (id uuid PRIMARY KEY, negocio_id uuid)",
+                "ALTER TABLE catalogo.etiqueta_futura OWNER TO %s".formatted(PostgresDePrueba.MIGRADOR),
+                "ALTER TABLE catalogo.etiqueta_futura ENABLE ROW LEVEL SECURITY", "ALTER TABLE catalogo.etiqueta_futura FORCE ROW LEVEL SECURITY",
+                "CREATE POLICY p ON catalogo.etiqueta_futura USING (negocio_id = catalogo.negocio_activo())",
+                "GRANT SELECT ON catalogo.etiqueta_futura TO catalogo_aplicacion");
+        debeBloquear(base, "etiqueta_futura:SELECT");
     }
 
     @Test

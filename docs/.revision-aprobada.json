@@ -1,8 +1,8 @@
 {
-  "veredicto": "APROBADO — catalogo paso 1: esqueleto, RLS, tokens RS256, auditoría y límite de tasa, 222 pruebas, 2 rondas",
-  "fecha": "2026-12-22T21:08:02Z",
-  "commit": "4d9b591",
-  "huella_codigo": "1d8c44ad7ad48c3b55a9e36bf70d00e8fff43b4e8d47024659176fa73d21a0b4",
-  "archivos_revisados": 580,
+  "veredicto": "APROBADO — catalogo paso 2: categorías y atributos, 479 pruebas, 2 rondas",
+  "fecha": "2026-12-22T23:24:30Z",
+  "commit": "71b66b6",
+  "huella_codigo": "515fa84b2d4eaf4a38b15a84ac8e98f3c2d48c7c0b25aa3437a7426a5dbfe425",
+  "archivos_revisados": 648,
   "alcance": "services/"
 }

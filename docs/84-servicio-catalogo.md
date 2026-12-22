@@ -245,7 +245,7 @@ Todas las pruebas se escriben **desde esta lista**, no desde el código, y cada 
 
 ## 9. Orden de construcción dentro de la Fase 2
 
-**Avance (22-12-2026):** paso 1 ✅ (222 pruebas, revisor independiente en 2 rondas).
+**Avance (22-12-2026):** pasos 1 y 2 ✅ (479 pruebas, revisor independiente en 2 rondas cada uno).
 
 | Paso | Qué | Depende de |
 |---|---|---|

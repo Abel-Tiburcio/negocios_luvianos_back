@@ -24,6 +24,16 @@ public class ManejadorDeAccesoDenegado implements AccessDeniedHandler {
     @Override
     public void handle(HttpServletRequest peticion, HttpServletResponse respuesta,
             AccessDeniedException error) throws IOException {
+        if (Boolean.TRUE.equals(peticion.getAttribute(AutorizacionDeAdministracion.ATRIBUTO_SESION_NO_VALIDA))) {
+            ProblemasDeSeguridad.escribir(respuesta, json, HttpStatus.UNAUTHORIZED.value(),
+                    "SESION_INVALIDA", "Tu sesión ya no es válida", PuntoDeEntradaNoAutenticado.MENSAJE);
+            return;
+        }
+        if (Boolean.TRUE.equals(peticion.getAttribute(AutorizacionDeAdministracion.ATRIBUTO_FALTA_EL_SEGUNDO_PASO))) {
+            ProblemasDeSeguridad.escribir(respuesta, json, HttpStatus.FORBIDDEN.value(),
+                    "SEGUNDO_PASO_REQUERIDO", "Falta el segundo paso", "Completa el segundo paso para entrar aquí");
+            return;
+        }
         ProblemasDeSeguridad.escribir(respuesta, json, HttpStatus.FORBIDDEN.value(),
                 "ACCESO_DENEGADO", "No puedes hacer eso", "Tu cuenta no tiene permiso para esta acción");
     }

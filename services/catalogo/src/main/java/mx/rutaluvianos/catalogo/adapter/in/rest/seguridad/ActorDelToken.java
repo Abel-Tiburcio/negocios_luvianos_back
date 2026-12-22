@@ -20,6 +20,9 @@ import mx.rutaluvianos.catalogo.domain.valor.AsignacionDeRol;
  * <p><strong>Falla cerrada:</strong> toda entrada que no tenga exactamente esa forma (otro rol, código
  * en mayúsculas, sin negocio, negocio que no es un UUID) se descarta y no da ningún acceso. Los roles de
  * plataforma ({@code admin}, ...) tampoco dan acceso a un negocio.</p>
+ *
+ * <p>Además marca si el token es de {@code admin} y si trae la marca del segundo paso ({@code amr} con {@code mfa}).
+ * Las dos marcas son estrictas: solo valen dentro de una lista y con el valor exacto.</p>
  */
 public final class ActorDelToken {
 
@@ -42,7 +45,55 @@ public final class ActorDelToken {
                 asignacionDe(reclamo).ifPresent(roles::add);
             }
         }
-        return new Actor(usuario, roles);
+        return new Actor(usuario, roles, esAdmin(token), conSegundoPaso(token));
+    }
+
+    /** Claim con los métodos de autenticación; el segundo paso lo marca con {@code mfa} (docs/59, docs/83 S21). */
+    static final String CLAIM_AMR = "amr";
+
+    static final String ROL_ADMIN = "admin";
+
+    static final String MARCA_DE_SEGUNDO_PASO = "mfa";
+
+    /**
+     * {@code true} si el claim {@code rol} es una lista que trae exactamente {@code admin}. Estricto: si el claim no
+     * es una lista (por ejemplo un texto con comas) no hay admin; solo cuenta el valor exacto, en minúsculas.
+     */
+    static boolean esAdmin(Jwt token) {
+        return listaDe(token, CLAIM_ROLES).contains(ROL_ADMIN);
+    }
+
+    static final String CLAIM_ESTADO = "est";
+
+    static final String ESTADO_ACTIVO = "ACTIVO";
+
+    static final String CLAIM_SESION = "sid";
+
+    /**
+     * {@code true} si el acceso es de una sesión activa: {@code est} es exactamente el texto {@code ACTIVO} y
+     * {@code sid} es un texto que es un UUID canónico (mismo criterio que `identidad`).
+     */
+    static boolean esDeSesionActiva(Jwt token) {
+        return token.getClaim(CLAIM_ESTADO) instanceof String estado && ESTADO_ACTIVO.equals(estado)
+                && token.getClaim(CLAIM_SESION) instanceof String sesion && uuidEstricto(sesion).isPresent();
+    }
+
+    /** {@code true} si el claim {@code amr} es una lista que trae exactamente {@code mfa}. */
+    static boolean conSegundoPaso(Jwt token) {
+        return listaDe(token, CLAIM_AMR).contains(MARCA_DE_SEGUNDO_PASO);
+    }
+
+    private static List<String> listaDe(Jwt token, String claim) {
+        if (!(token.getClaim(claim) instanceof java.util.Collection<?> valores)) {
+            return List.of();
+        }
+        List<String> textos = new ArrayList<>();
+        for (Object valor : valores) {
+            if (valor instanceof String texto) {
+                textos.add(texto);
+            }
+        }
+        return textos;
     }
 
     /** {@code dueno:<uuid>} y compañía; vacío si no es un rol de negocio bien formado. */
