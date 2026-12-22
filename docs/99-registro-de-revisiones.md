@@ -177,6 +177,7 @@ su motivo.
 | 21-12-2026 | 77 (nuevo) | Pantallas de la app `negocios` (13 pantallas) y 3 dudas que no cuadran entre documentos (aviso de «listo», alta de empleados, nombres repetidos) | `docs/77` con N1 a N13; decisiones **217–219** en `docs/14`; `docs/06` §5 con el estado `LISTO`; `docs/41` §2.3 con la invitación | ✅ N1 a N5 contestadas |
 | 22-12-2026 | 78 (nuevo) | Pantallas de la app `reparto` (11 pantallas) y 3 choques entre `docs/46`, `docs/08` y `docs/13` (el repartidor cobra o no, aceptar o rechazar, cuándo es obligatoria la foto) | `docs/78` con R1 a R11; decisiones **223–229** en `docs/14`; `docs/46` §9 y `docs/13` corregidos | ✅ Aplicado (la 228 falta con el abogado) |
 | 22-12-2026 | 79 (nuevo) | Pantallas de la app `admin` (13 pantallas) y 7 puntos que no cuadran (2 pasos sin construir, una app contra cuatro, nodos, vigencia de la llave, script del primer admin) | `docs/79` con M1 a M13 y las preguntas A1 a A6; decisiones **230–235** en `docs/14`; `docs/40`, `docs/42` y `docs/75` corregidos | ✅ Aplicado |
+| 22-12-2026 | 80 (nuevo) | Auditoría de coherencia: planes viejos en `docs/98`, k3s contra Compose, nodos, estados del pedido, JWT, regla de pruebas, cifras supuestas | `docs/80` con H1 a H8 y las preguntas Q1 a Q7; todavía **sin** decisiones nuevas en `docs/14` y sin corregir los documentos señalados | 🟡 Por revisar |
 
 ## Cómo se usa de aquí en adelante
 
