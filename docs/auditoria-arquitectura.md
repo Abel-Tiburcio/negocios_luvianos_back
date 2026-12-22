@@ -150,3 +150,27 @@ marca `amr`, secreto TOTP cifrado con AES-256-GCM, y `/v1/admin/**` y la asignac
 
 **Límites conocidos:** ver `docs/83` §9 (riesgos aceptados y decisiones D-S1 a D-S6). El aviso de bloqueo y el código por correo no se
 entregan hasta que haya proveedor de correo; el comando de servidor para recuperar a un admin aún no existe.
+
+---
+
+## Entrega A (22-12-2026): script del primer admin (`docs/83` §5, decisiones 135 y 259; API 1.7.1, sin migración)
+
+**Quien audita:** el coordinador · **Revisión independiente:** dos rondas (24 de 25 mutaciones detectadas en la primera; el sobreviviente `SecureRandom` → `Random` se corrigió y se volvió a matar).
+
+| # | Regla | Comando | Salida real (resumen) | ✅/❌ | Si ❌: qué falta |
+|---|---|---|---|---|---|
+| 3-4 | Cero frameworks ni imports del borde en el núcleo | `grep -rnE "org.springframework\|jakarta.persistence\|java.sql\|java.net.http" domain/ application/` | 0 coincidencias | ✅ | — |
+| 8 | Java 21 | `./scripts/check-java21.sh` | «Java 21 respetado ✅ (avisos: 0)» | ✅ | — |
+| 9 | Arquitectura | `./scripts/check-arquitectura.sh --estricto` | «arquitectura respetada ✅ (modo estricto)» | ✅ | — |
+| 10 | Pruebas | `mvn -B clean test` en `services/identidad` | **`Tests run: 779, Failures: 0, Errors: 0, Skipped: 1`** · BUILD SUCCESS | ✅ | La saltada es la de `shellcheck` (no instalado) |
+| 10b | Mutación del hallazgo H-01 | `SecureRandom` → `java.util.Random` y correr `GeneradorDeContrasenaTemporalSeguraTest` | `Tests run: 5, Failures: 1` (la prueba lo mata); archivo restaurado (md5 igual) | ✅ | — |
+| 11 | Ningún secreto en el repositorio | `git grep "BEGIN .*PRIVATE KEY" -- infra .env.example` | 0 coincidencias; solo el marcador `cambiar_en_produccion` | ✅ | — |
+| 12 | Sintaxis del script | `bash -n infra/scripts/crear-admin.sh` | sin errores | ✅ | `shellcheck` no está instalado: no verificado |
+
+**Qué trae:** `infra/scripts/crear-admin.sh` (sin argumentos, no abre puerto), comando de la aplicación que corre dentro de `OperacionAuditada`, candado consultivo
+contra carreras, contraseña temporal con `SecureRandom` mostrada una sola vez y solo con terminal, rechazo si ya hay admin o el correo/teléfono ya existe,
+confirmación explícita en producción y auditoría `CREAR_PRIMER_ADMIN` (los rechazos dejan fila `NEGADO`).
+
+**Límites conocidos:** caso A7 (cambio forzoso de la contraseña temporal) sin cumplir por falta del endpoint de cambiar contraseña; sin `recuperar-admin.sh`;
+sin probar una terminal real ni `shellcheck`. Detalle en `docs/83` §9.
+

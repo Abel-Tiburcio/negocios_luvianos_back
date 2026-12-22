@@ -1,8 +1,8 @@
 {
-  "veredicto": "APROBADO — cambio S: segundo paso del admin (2 rondas de revisión; 709 pruebas verificadas por el coordinador)",
-  "fecha": "2026-12-22T07:48:37Z",
-  "commit": "1478a4d",
-  "huella_codigo": "1a1504ccbea25d55b1c665255ecde51732c07faab1e36a55f7fb04ecad056016",
-  "archivos_revisados": 434,
+  "veredicto": "APROBADO — cambio A: script del primer admin; 779 pruebas, revisor independiente en 2 rondas, mutaciones y sondas con PostgreSQL real",
+  "fecha": "2026-12-22T10:10:40Z",
+  "commit": "c24d02e",
+  "huella_codigo": "58c36192460c3df1b9268c014c943597d191231ed9bb4c4cbdc25de50b12ea6f",
+  "archivos_revisados": 378,
   "alcance": "services/"
 }

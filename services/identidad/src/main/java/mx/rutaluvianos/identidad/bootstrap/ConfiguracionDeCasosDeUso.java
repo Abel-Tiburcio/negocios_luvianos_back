@@ -14,6 +14,10 @@ import mx.rutaluvianos.identidad.application.caso.DarDeBajaUsuario;
 import mx.rutaluvianos.identidad.application.caso.IniciarSesion;
 import mx.rutaluvianos.identidad.application.caso.RegistrarUsuario;
 import mx.rutaluvianos.identidad.application.caso.RevocarRol;
+import mx.rutaluvianos.identidad.application.caso.ServicioCrearPrimerAdmin;
+import mx.rutaluvianos.identidad.application.port.entrada.CrearPrimerAdmin;
+import mx.rutaluvianos.identidad.application.port.salida.ControlDelPrimerAdmin;
+import mx.rutaluvianos.identidad.application.port.salida.GeneradorDeContrasenaTemporal;
 import mx.rutaluvianos.identidad.application.caso.ServicioCompletarSegundoPaso;
 import mx.rutaluvianos.identidad.application.caso.ServicioConfigurarSegundoPaso;
 import mx.rutaluvianos.identidad.application.caso.ServicioPrepararDesafioDeSegundoPaso;
@@ -314,5 +318,18 @@ public class ConfiguracionDeCasosDeUso {
     @Bean
     OperacionAuditada operacionAuditada(Transaccion transaccion, RegistroDeAuditoria auditoria) {
         return new OperacionAuditadaTransaccional(transaccion, auditoria);
+    }
+
+    /**
+     * Cambio A (decisiones 135 y 259): crear al primer admin. Solo lo llama el comando de consola
+     * {@code crear-admin} (adapter/in/comando); no hay ruta HTTP que lo invoque.
+     */
+    @Bean
+    CrearPrimerAdmin crearPrimerAdmin(RepositorioUsuarios usuarios, RepositorioRoles roles,
+            ControlDelPrimerAdmin control, ServicioHash servicioHash,
+            GeneradorDeContrasenaTemporal generadorDeContrasena, GeneradorId generadorId, Reloj reloj,
+            OperacionAuditada auditada) {
+        return new ServicioCrearPrimerAdmin(usuarios, roles, control, servicioHash, generadorDeContrasena,
+                generadorId, reloj, auditada);
     }
 }

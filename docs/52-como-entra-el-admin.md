@@ -40,6 +40,8 @@
 
 **El script se niega a correr si ya existe un admin.** Así nadie crea un segundo "primer admin" por error.
 
+> **Estado (22-12-2026):** el script existe: `infra/scripts/crear-admin.sh` (guía en `infra/README.md`). Con el único admin REVOCADO permite crear otro; la contraseña temporal aún no se obliga a cambiar (falta el endpoint de cambiar contraseña): ver `docs/83` §9.
+
 ---
 
 ## 3. Cómo entras tú a usarla (tres contextos, una sola persona)

@@ -61,3 +61,11 @@ recuperación, ventana TOTP ±1 paso, tope de 3 códigos por hora y 10 por día)
 **Pendiente (no es de este cambio):** el envío real de correos (hoy el enviador de desarrollo no manda nada), el
 comando del servidor que recupera a un admin sin celular ni códigos (`docs/52` §6) y las rutas de
 administración M1 a M13.
+
+## Comando del primer admin (cambio A, API 1.7.1)
+
+`java -jar identidad.jar --rutaluvianos.comando=crear-admin` (lo lanza `infra/scripts/crear-admin.sh`, ver `infra/README.md`) crea al
+primer admin una sola vez: se niega si ya hay un admin o si el correo ya es de cualquier cuenta; muestra la contraseña temporal una
+vez en la terminal; audita `CREAR_PRIMER_ADMIN`; en producción pide una frase escrita. Corre sin abrir ningún puerto y solo se
+activa con ese argumento explícito (nunca por una variable de entorno). **Pendiente:** el cambio forzoso de la contraseña temporal
+espera al flujo de cambiar/recuperar contraseña.

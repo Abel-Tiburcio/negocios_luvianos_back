@@ -8,6 +8,46 @@ Formato: `[API MAYOR.MENOR.PARCHE]`. Reglas en `docs/63-versionado-de-la-api.md`
 
 > **Siempre en orden: la versión más nueva arriba, y cada versión aparece una sola vez.**
 
+## [API 1.7.1] — 2026-12-22
+
+### Añadido (el contrato HTTP NO cambia: ninguna ruta, ningún DTO, ningún código de error nuevo)
+- **Comando `crear-admin` del servidor** (cambio A; decisiones 135 y 259; `docs/52` §2, `docs/83` §5). Se corre **una sola
+  vez**, en el servidor, con `./infra/scripts/crear-admin.sh` (envoltura del comando que vive dentro del servicio:
+  `java -jar identidad.jar --rutaluvianos.comando=crear-admin`). Pregunta correo, nombre, apellidos y teléfono, crea la cuenta
+  `ACTIVO` con correo y teléfono ya verificados y rol `admin`, con una **contraseña temporal** que muestra **una sola vez** en la
+  terminal (no se guarda, no va a logs ni a la auditoría). El primer inicio de sesión de ese admin devuelve el desafío de segundo
+  paso `CONFIGURAR` (cambio S): sin completarlo no obtiene acceso.
+- Se **niega** (código de salida 1) si ya existe un admin (`ACTIVO` o `SUSPENDIDO`) o si el correo o el teléfono ya pertenecen a
+  **cualquier** cuenta: no convierte cuentas. Dos corridas a la vez se ponen en fila con un candado consultivo de PostgreSQL
+  (`pg_advisory_xact_lock`): solo una crea.
+- Todo en una transacción con su auditoría (`CREAR_PRIMER_ADMIN`, origen `sistema`, con usuario del sistema operativo y host; sin
+  datos sensibles). Si la auditoría falla, no se crea nada (decisión 254). Un rechazo también deja su fila `negado`.
+- En `ENTORNO=produccion` pide escribir la frase `CREAR ADMIN EN PRODUCCION`; en cualquier entorno pide «si». Sin terminal
+  interactiva se niega (la contraseña no debe acabar en un archivo). `ENTORNO` es obligatorio y solo admite
+  `desarrollo|qa|produccion`; en producción rechaza los valores de ejemplo `cambiar_en_produccion`.
+- Sin la configuración de la base falla con un mensaje claro antes de arrancar (`IDENTIDAD_DB_URL`, `_USUARIO`, `_CONTRASENA`; no
+  usa los valores por defecto de desarrollo). Códigos de salida: 0 creado · 1 negado por una regla · 2 uso/configuración/sin
+  confirmar · 3 fallo técnico (nada creado) · 4 el servicio no pudo arrancar.
+- Nuevos adaptadores y puertos internos: `CrearPrimerAdmin`, `ControlDelPrimerAdmin`, `GeneradorDeContrasenaTemporal`. Sin
+  migración (V8 no hizo falta: el candado es del motor y la unicidad de roles ya la dan los índices de V4).
+
+- Endurecimiento tras la revisión: la consola avisa que se complete el segundo paso ahora y en una terminal que no se grabe; el
+  entorno y el permiso de «sin terminal» solo valen como argumento (nunca por variable de entorno); el script se niega con un `.env`
+  escribible por grupo u otros; si el arranque falla por una clave JWT o del segundo paso mal formada, muestra el mensaje curado.
+
+### Notas de versión (por qué 1.7.1 y no 1.8.0)
+- La versión de la API sigue a lo que ve un cliente HTTP (`docs/63`). Este cambio no toca ningún endpoint, así que es un
+  **PARCHE** compatible que sirve para dejar constancia operativa; si el dueño prefiere no subir versión por un cambio sin
+  contrato, basta con renombrar este encabezado a «Sin cambio de API».
+- **El comando no hace nada en el servicio web:** solo se activa con el argumento explícito `--rutaluvianos.comando=crear-admin`
+  (una variable de entorno o un archivo de configuración lo hacen fallar al arrancar, no ejecutarlo) y en ese modo el servidor
+  no abre ningún puerto.
+
+### Pendiente (dependencia que NO existe todavía)
+- **Cambio forzoso de la contraseña temporal en el primer inicio de sesión** (`docs/52` §2 paso 7, `docs/83` A7): el servicio
+  aún no tiene endpoint de cambiar ni de recuperar contraseña (`docs/75`, P5 «Recuperar contraseña»). Hasta entonces la temporal
+  queda como contraseña vigente del admin; el segundo paso sí es obligatorio desde el primer acceso.
+
 ## [API 1.7.0] — 2026-12-22
 
 ### Añadido (compatible para quien no tiene rol de plataforma)

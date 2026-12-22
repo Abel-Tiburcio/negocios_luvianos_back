@@ -1,5 +1,6 @@
 package mx.rutaluvianos.identidad;
 
+import mx.rutaluvianos.identidad.adapter.in.comando.ArranqueDeComando;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.autoconfigure.domain.EntityScan;
@@ -21,6 +22,12 @@ import org.springframework.boot.autoconfigure.domain.EntityScan;
 public class AplicacionIdentidad {
 
     public static void main(String[] argumentos) {
+        // Modo comando (crear-admin): sin abrir ningun puerto y termina al acabar. Solo se activa con el
+        // argumento explicito --rutaluvianos.comando=...; el servicio normal nunca lo ejecuta.
+        if (ArranqueDeComando.pideComando(argumentos)) {
+            System.exit(ArranqueDeComando.ejecutar(AplicacionIdentidad.class, argumentos));
+            return;
+        }
         SpringApplication.run(AplicacionIdentidad.class, argumentos);
     }
 }

@@ -245,7 +245,8 @@ Sin preguntas abiertas.
 |---|---|---|---|
 | **U** auditoría | Tabla única inmutable (V5), `OperacionAuditada` | `35065d2` | 584 |
 | **J** RS256 | Firma RS256 con `kid`, JWKS, cierre de sesiones (V6), API 1.6.0 | `1478a4d` | 617 |
-| **S** segundo paso | App autenticadora o correo, recuperación, bloqueo, `amr`, V7, API 1.7.0 | pendiente de commit en este documento | 709 |
+| **S** segundo paso | App autenticadora o correo, recuperación, bloqueo, `amr`, V7, API 1.7.0 | `c24d02e` | 709 |
+| **A** primer admin | `infra/scripts/crear-admin.sh` + comando de la aplicación (`--rutaluvianos.comando=crear-admin`, sin puerto), candado en la base, auditoría `CREAR_PRIMER_ADMIN`, sin migración, API 1.7.1 | ver `git log` | 779 (1 saltada: `shellcheck`) |
 
 **Decisiones de diseño que tomó el equipo al construir S** (no estaban en tu lista; están en el código y el revisor las aprobó, pero son **tuyas**: si alguna no te gusta, se cambia):
 
@@ -259,7 +260,8 @@ Sin preguntas abiertas.
 | D-S6 | Topes de código por correo: **3 por hora y 10 por día**, configurables | `docs/54` §6.9.3 |
 
 **Riesgos conocidos y aceptados (el revisor los anotó; no bloquean):**
-- Quien tiene primero la contraseña de una cuenta de plataforma sin segundo paso lo configura él: **el flujo de `crear-admin` (cambio A) debe forzar la activación inmediata**.
+- Quien tiene primero la contraseña de una cuenta de plataforma sin segundo paso lo configura él. **Cambio A:** el script avisa en pantalla que se complete el segundo paso de inmediato, pero **el caso A7 (cambio forzoso de la contraseña temporal) no se pudo cumplir**: no existe en `identidad` ningún endpoint de cambiar o recuperar contraseña. Propuesta: columna `contrasena_temporal`, endpoint de cambio protegido por el token intermedio y login que lo exija; va dentro de «Recuperar contraseña» (`docs/75` P5). Mientras tanto, quien vea primero la contraseña mostrada puede quedarse con el admin: **riesgo que el dueño debe aceptar**.
+- **Cambio A, decisiones del equipo (por confirmar):** «ya existe admin» cuenta solo ACTIVO y SUSPENDIDO, así que con el único admin REVOCADO el script permite crear otro (camino de recuperación mientras no exista `recuperar-admin.sh`); la contraseña solo se muestra con terminal; en todos los entornos se pide «si» y en producción la frase `CREAR ADMIN EN PRODUCCION`; los rechazos dejan fila `NEGADO` en la auditoría; el comando exige las claves JWT y del segundo paso aunque no firme; el `.env` del script no interpreta comillas y se rechaza si es escribible por otros; no hay `recuperar-admin.sh`; la versión 1.7.1 es parche sin cambio de contrato HTTP (puede rotularse «sin cambio de API»). No se pudo verificar: `shellcheck`, una terminal real (TTY), el JAR en producción.
 - Con la contraseña de un admin que usa correo, se pueden agotar sus 3 códigos por hora y 10 por día (negación de servicio contra esa persona). Quien ya tiene la contraseña ya está dentro de lo comprometido.
 - `GET /v1/negocios/{id}/roles` solo lee la base y no exige `mfa` (solo lectura); se puede cerrar al construir las pantallas de admin.
 - Diferencia de ~2 ms en el login de una cuenta inexistente (preexistente, dentro del ruido por red).
