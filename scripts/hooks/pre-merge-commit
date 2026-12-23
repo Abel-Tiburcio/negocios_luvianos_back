@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Controla quién puede unirse a quién (merge sin conflicto; con conflicto lo cubre pre-commit al terminar).
+#   release <- ramas de trabajo ya probadas y con su documentación
+#   dev     <- solo release
+#   main    <- solo dev
+set -euo pipefail
+# shellcheck source=scripts/hooks/lib-ramas.sh
+. "$(dirname "$0")/lib-ramas.sh"
+
+destino="$(rama_actual)"
+[ -z "$destino" ] && exit 0
+# En este hook Git aún no escribió MERGE_HEAD: la rama que se une viene en GIT_REFLOG_ACTION ("merge feat/xyz").
+origen_sha="$(git rev-parse -q --verify MERGE_HEAD || true)"
+if [ -z "$origen_sha" ]; then
+  nombre="${GIT_REFLOG_ACTION:-}"; nombre="${nombre#merge }"; nombre="${nombre##* }"
+  [ -n "$nombre" ] && origen_sha="$(git rev-parse -q --verify "refs/heads/$nombre^{commit}" 2>/dev/null || git rev-parse -q --verify "$nombre^{commit}" 2>/dev/null || true)"
+fi
+# Si no se puede saber qué se está uniendo, en las ramas protegidas se bloquea (falla cerrada).
+[ -z "$origen_sha" ] && fallar "no se pudo identificar la rama que se une a '$destino'; usa 'git merge --no-ff <rama>' con el nombre de la rama."
+ramas_origen="$(git for-each-ref --points-at "$origen_sha" --format='%(refname:short)' refs/heads/ | tr '\n' ' ')"
+
+contiene() { git merge-base --is-ancestor "$origen_sha" "refs/heads/$1" 2>/dev/null; }
+
+case "$destino" in
+  main)
+    git rev-parse -q --verify refs/heads/dev >/dev/null || fallar "no existe la rama dev"
+    contiene dev || fallar "a main solo entra lo que ya está en dev (y dev con todo probado)."
+    ;;
+  dev)
+    git rev-parse -q --verify refs/heads/release >/dev/null || fallar "no existe la rama release"
+    contiene release || fallar "a dev solo entra lo que ya está en release (release completa y probada)."
+    ;;
+  release)
+    ok=0
+    for r in $ramas_origen; do [[ "$r" =~ $PATRON_RAMA_DE_TRABAJO ]] && ok=1; done
+    [ "$ok" = 1 ] || fallar "a release solo entran ramas de trabajo con nombre feat|fix|docs|chore|test/... (la punta unida es: ${ramas_origen:-sin nombre})."
+    base="$(git merge-base HEAD "$origen_sha")"
+    cambios="$(git diff --name-only "$base" "$origen_sha")"
+    if echo "$cambios" | grep -q '^services/\|^web/'; then
+      echo "$cambios" | grep -q '^docs/' || fallar "la rama toca código pero no su documentación en docs/ (cada rama lleva su documentación)."
+      echo "$cambios" | grep -Eq '(^|/)src/test/|(^|/)tests?/|\.spec\.ts$|\.test\.ts$|^scripts/test-' || fallar "la rama toca código pero no trae pruebas (cada rama lleva sus pruebas)."
+    fi
+    ;;
+esac
+exit 0

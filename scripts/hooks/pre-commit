@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Impide commits directos en main, dev y release, y exige nombre válido en las ramas de trabajo.
+set -euo pipefail
+# shellcheck source=scripts/hooks/lib-ramas.sh
+. "$(dirname "$0")/lib-ramas.sh"
+
+rama="$(rama_actual)"
+[ -z "$rama" ] && exit 0   # HEAD suelto (rebase, bisect): no se opina
+
+if es_protegida "$rama"; then
+  fallar "no se hace commit directo en '$rama'. Crea una rama de trabajo (feat/..., fix/..., docs/...) y únela con 'git merge --no-ff'."
+fi
+
+if ! [[ "$rama" =~ $PATRON_RAMA_DE_TRABAJO ]]; then
+  fallar "el nombre de rama '$rama' no sigue el patrón feat|fix|docs|chore|test/<tema-en-minusculas>."
+fi
+exit 0

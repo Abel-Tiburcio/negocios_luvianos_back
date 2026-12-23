@@ -168,6 +168,15 @@ Plataforma de pedidos y entregas locales: negocios publican productos, clientes 
 domicilio, hay reparto por zonas y cobro de suscripción. Toda la documentación vive en
 `docs/`; **`docs/` manda sobre el código**.
 
+## Flujo de ramas (pedido por el dueño el 23-12-2026, `docs/89`)
+
+`main` es producción, `dev` es desarrollo y `release` junta todo lo que se va a liberar. **Cada punto de desarrollo es una
+rama** (`feat/…`, `fix/…`, `docs/…`) que sale de `release`, lleva **su documentación y sus pruebas** y se une a `release`
+con `git merge --no-ff`. Si las pruebas de `release` fallan por algo de una rama, **se corrige en esa rama** y se vuelve a
+unir. `release` completa se une a `dev`; `dev` con todo probado se une a `main`. Nadie hace commit directo en `main`, `dev`
+ni `release`. Los hooks de `scripts/hooks/` lo hacen cumplir (`./scripts/instalar-hooks.sh` los activa). Vale para el back
+y para el front. `git push` sigue necesitando autorización explícita (regla 10).
+
 ## Reglas obligatorias
 
 1. **Leer antes de tocar.** Antes de modificar un módulo, leer `docs/` correspondiente

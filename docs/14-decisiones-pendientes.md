@@ -397,3 +397,4 @@ Se conservan aquí como historial, **ya resueltas**:
 | 272 | **Límite por persona:** 20 invitaciones por hora y 10 restablecimientos por hora por correo, configurables | Evita usar la plataforma para mandar correo basura | 🟡 Por confirmar |
 | 273 | **La IP real** solo se lee de `CF-Connecting-IP` si `IDENTIDAD_PROXY_CONFIABLE=true`; si no, la IP de la conexión | Una IP falsa no salta el tope | 🟡 Por confirmar |
 | 274 | **Un 429 no se audita** | La auditoría es inmutable y un atacante la inflaría | 🟡 Por confirmar |
+| 275 | **Flujo de ramas:** `main` producción, `dev` desarrollo, `release` integración; una rama por punto de desarrollo que sale de `release`, con su documentación y sus pruebas; `release` → `dev` → `main`; los errores de `release` se corrigen en su rama | Pedido del dueño el 23-12-2026; evita arreglos sueltos y mantiene cada cambio con sus pruebas y su documentación | ✅ Aplicado (`docs/89`, hooks en `scripts/hooks/`) |
