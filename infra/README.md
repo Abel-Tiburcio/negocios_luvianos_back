@@ -96,3 +96,17 @@ niegue antes de arrancar: un valor de ejemplo es un secreto sin definir.
 ni desafío del segundo paso, sino un acceso intermedio que solo sirve para cambiarla (`POST /v1/sesiones/cambio-contrasena`). Caduca
 a los **7 días** (`IDENTIDAD_CONTRASENA_TEMPORAL_VIGENCIA`); si caduca sin cambiarla, la cuenta se recupera con el código de
 recuperación (`POST /v1/contrasena/restablecimiento`). Ya cambiada, el primer login devuelve el desafío `CONFIGURAR` del segundo paso.
+
+## Servicio `catalogo` (puerto 8071, mismo PostgreSQL)
+
+`catalogo` usa **este mismo PostgreSQL** con su propio esquema `catalogo` (docs/27 §4). Se conecta con **otro usuario**, que no puede
+saltarse el aislamiento por negocio (RLS): sin superusuario, sin `BYPASSRLS` y sin ser dueño de las tablas. Se prepara una vez:
+
+```bash
+ENTORNO=desarrollo CATALOGO_APP_CONTRASENA=cambiar_en_produccion ./infra/scripts/preparar-catalogo.sh   # idempotente; también cambia la contraseña
+```
+
+Las migraciones las corre el usuario de la base de `infra/` (`CATALOGO_DB_MIGRACION_USUARIO`, por defecto `rutaluvianos`); la
+aplicación corre con `catalogo_app`. `ENTORNO` es obligatorio (`desarrollo`, `qa` o `produccion`, exactos), la contraseña
+debe tener al menos 12 caracteres (la de ejemplo solo en desarrollo) y el script apaga en su sesión los registros de sentencias de
+PostgreSQL para que la contraseña no quede en los logs. Detalle y variables: `services/catalogo/README.md`.

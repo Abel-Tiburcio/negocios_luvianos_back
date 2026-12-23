@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+#
+# Maven wrapper de `identidad` — no hace falta tener Maven instalado.
+#
+# La primera vez descarga Apache Maven 3.9.9 desde Maven Central a
+# ~/.m2/wrapper/dists/ y lo descomprime. Las siguientes veces reutiliza esa
+# copia (idempotente). Después ejecuta `mvn` con los argumentos recibidos.
+#
+# Compatible con bash 3.2 de macOS: sin `mapfile`, sin arrays asociativos.
+set -euo pipefail
+
+MAVEN_VERSION="3.9.9"
+MAVEN_USER_HOME="${MAVEN_USER_HOME:-$HOME/.m2}"
+DISTS_DIR="$MAVEN_USER_HOME/wrapper/dists"
+MAVEN_HOME="$DISTS_DIR/apache-maven-$MAVEN_VERSION"
+MAVEN_BIN="$MAVEN_HOME/bin/mvn"
+
+# La URL vive en .mvn/wrapper/maven-wrapper.properties para poder cambiarla sin
+# tocar este script. Se admite el formato estándar con `\:` escapado.
+AQUI="$(cd "$(dirname "$0")" && pwd)"
+PROPIEDADES="$AQUI/.mvn/wrapper/maven-wrapper.properties"
+URL_DISTRIBUCION=""
+if [ -f "$PROPIEDADES" ]; then
+  URL_DISTRIBUCION="$(sed -n 's/^distributionUrl=//p' "$PROPIEDADES" | sed 's/\\:/:/g' | head -n 1)"
+fi
+
+if [ -z "$URL_DISTRIBUCION" ]; then
+  URL_DISTRIBUCION="https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/$MAVEN_VERSION/apache-maven-$MAVEN_VERSION-bin.tar.gz"
+fi
+
+if [ ! -x "$MAVEN_BIN" ]; then
+  echo "Maven $MAVEN_VERSION no está en caché; descargándolo desde Maven Central..." >&2
+  mkdir -p "$DISTS_DIR"
+
+  TEMPORAL="$DISTS_DIR/apache-maven-$MAVEN_VERSION.tar.gz.$$"
+  trap 'rm -f "$TEMPORAL"' EXIT INT TERM
+
+  curl -fSL --retry 3 --connect-timeout 20 -o "$TEMPORAL" "$URL_DISTRIBUCION"
+  tar -xzf "$TEMPORAL" -C "$DISTS_DIR"
+  rm -f "$TEMPORAL"
+  trap - EXIT INT TERM
+
+  chmod +x "$MAVEN_BIN"
+  echo "Maven $MAVEN_VERSION listo en $MAVEN_HOME" >&2
+fi
+
+exec "$MAVEN_BIN" "$@"

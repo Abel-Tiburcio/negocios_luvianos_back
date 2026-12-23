@@ -12,8 +12,10 @@ Resumen mínimo (el detalle está en `AGENTS.md`):
 - Dominio Java puro: sin dependencias de Spring/JPA/HTTP.
 - Commits pequeños por objetivo, en español, explicando el "por qué".
 - No `git push`, no reinicios de servicios, no producción sin autorización explícita.
+- Flujo de ramas (`docs/89`): una rama por punto de desarrollo, que sale de `release` y lleva su documentación y sus pruebas; `release` → `dev` → `main`. Sin commits directos en `main`, `dev` ni `release`.
 - Pruebas: **sí** se escriben las que exige `AGENTS.md` (decisión 242); no se escriben pruebas extra que nadie pidió.
 
 Estado actual (21-12-2026): existe el servicio **`identidad`** (registro, sesiones con JWT RS256, roles, segundo paso del personal de plataforma y comando `crear-admin`; API 1.9.0, con invitaciones de empleados, cambio y recuperación de contraseña y límite de tasa).
-Lo demás (catálogo, negocios, pedidos, front) **no existe**: ningún servicio nuevo se empieza sin su documento
+Del servicio **`catalogo`** (aprobado, `docs/84`) existen los pasos 1 a 4: esqueleto, tokens, aislamiento por negocio (RLS), auditoría, categorías con atributos, el negocio (alta, revisión, aprobación) y productos con artículos, stock y límites del plan.
+Lo demás (fotos, búsqueda, reservas, pedidos, front) **no existe**: ningún servicio nuevo se empieza sin su documento
 aprobado (decisión 99). Qué hay y qué sigue: `docs/72` y `docs/74`.

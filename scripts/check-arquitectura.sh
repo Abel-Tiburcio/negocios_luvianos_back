@@ -7,7 +7,19 @@
 #   ./scripts/check-arquitectura.sh --estricto → las 10 bloqueantes (es lo que corre test-todo.sh)
 set -uo pipefail
 cd "$(dirname "$0")/.."
-SRC=services/identidad/src/main/java/mx/rutaluvianos/identidad
+
+# Sin SERVICIO definido, se verifican TODOS los servicios (cada uno con su salida) y falla si falla alguno.
+# `SERVICIO=catalogo ./scripts/check-arquitectura.sh --estricto` verifica solo uno.
+SERVICIOS="identidad catalogo"
+if [ -z "${SERVICIO:-}" ]; then
+  rc=0
+  for s in $SERVICIOS; do
+    echo "################ servicio: $s"
+    SERVICIO="$s" "$0" "$@" || rc=1
+  done
+  exit $rc
+fi
+SRC=services/$SERVICIO/src/main/java/mx/rutaluvianos/$SERVICIO
 fallos=0
 avisos=0
 
@@ -30,12 +42,12 @@ aviso() {
 }
 
 echo "== 1) domain NO puede importar application ni adapter =="
-if grep -rn "import mx.rutaluvianos.identidad.\(application\|adapter\)" "$SRC/domain" 2>/dev/null; then
+if grep -rn "import mx.rutaluvianos.$SERVICIO.\(application\|adapter\)" "$SRC/domain" 2>/dev/null; then
   echo "  ✗ el dominio mira hacia afuera"; bloqueante
 else echo "  ✓ el dominio no conoce capas de afuera"; fi
 
 echo "== 2) application NO puede importar adapter =="
-if grep -rn "import mx.rutaluvianos.identidad.adapter" "$SRC/application" 2>/dev/null; then
+if grep -rn "import mx.rutaluvianos.$SERVICIO.adapter" "$SRC/application" 2>/dev/null; then
   echo "  ✗ la aplicación conoce al adaptador"; bloqueante
 else echo "  ✓ la aplicación no conoce al adaptador"; fi
 

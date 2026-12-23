@@ -1,0 +1,103 @@
+# Configuración del servicio `catalogo` (docs/84, paso 1).
+#
+# Nada de credenciales en el repo: todo sale de variables de entorno (ver .env.example).
+# Los valores por defecto son SOLO para desarrollo local (infra/ levanta PostgreSQL en 5423).
+spring:
+  application:
+    name: catalogo
+  datasource:
+    # La aplicación se conecta con un usuario SIN BYPASSRLS, sin superusuario y que NO es dueño de las
+    # tablas (miembro de `catalogo_aplicacion`). Si no cumple, la GuardiaDeAislamiento impide arrancar.
+    url: ${CATALOGO_DB_URL:jdbc:postgresql://localhost:5423/rutaluvianos}
+    username: ${CATALOGO_DB_USUARIO:catalogo_app}
+    password: ${CATALOGO_DB_CONTRASENA:cambiar_en_produccion}
+    hikari:
+      maximum-pool-size: 10
+  jackson:
+    parser:
+      # Un cuerpo con la misma clave repetida («precio»:5,«precio»:-1) es 400: ningún valor «gana» sin que nadie lo note.
+      STRICT_DUPLICATE_DETECTION: true
+  jpa:
+    # El esquema lo manda Flyway. Hibernate SOLO valida: `update` y `create` están prohibidos.
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    # Las migraciones corren con OTRO usuario (el dueño de las tablas), nunca con el de la aplicación.
+    url: ${CATALOGO_DB_MIGRACION_URL:${CATALOGO_DB_URL:jdbc:postgresql://localhost:5423/rutaluvianos}}
+    user: ${CATALOGO_DB_MIGRACION_USUARIO:rutaluvianos}
+    password: ${CATALOGO_DB_MIGRACION_CONTRASENA}
+    schemas: catalogo
+    default-schema: catalogo
+    locations: classpath:db/migration
+
+server:
+  port: ${CATALOGO_PUERTO:8071}
+  # Tope de las cabeceras (el token Bearer va en una): lo que pase de aquí lo corta Tomcat con 400.
+  max-http-request-header-size: ${CATALOGO_CABECERA_MAXIMA:16KB}
+  error:
+    include-message: never
+    include-stacktrace: never
+
+rutaluvianos:
+  entorno: ${ENTORNO:desarrollo}
+  jwt:
+    # Tokens de acceso RS256 emitidos por `identidad`. Solo se necesita la clave PÚBLICA, que se lee de su JWKS.
+    # No hay ninguna clave en el repositorio ni se acepta HS256/none: solo RS256 con un `kid` que el JWKS conozca.
+    jwks-url: ${CATALOGO_JWT_JWKS_URL:http://localhost:8070/.well-known/jwks.json}
+    emisor: ${CATALOGO_JWT_EMISOR:rutaluvianos-identidad}
+    # Opcional. Si se define, el token debe traerla en `aud`. Vacía = no se exige (identidad aún no emite `aud`).
+    audiencia: ${CATALOGO_JWT_AUDIENCIA:}
+    tolerancia-de-reloj: ${CATALOGO_JWT_TOLERANCIA_DE_RELOJ:PT30S}
+    # Cuánto se recuerda el JWKS antes de volver a pedirlo (una rotación de `kid` desconocido lo pide antes).
+    jwks-cache-ttl: ${CATALOGO_JWKS_CACHE_TTL:PT5M}
+    # Mínimo entre dos descargas del JWKS: un atacante con `kid` inventados no martilla a `identidad`.
+    jwks-espera-minima: ${CATALOGO_JWKS_ESPERA_MINIMA:PT10S}
+    jwks-tiempo-de-conexion: ${CATALOGO_JWKS_TIEMPO_DE_CONEXION:PT2S}
+    jwks-tiempo-de-lectura: ${CATALOGO_JWKS_TIEMPO_DE_LECTURA:PT2S}
+  # Registro de tokens que no se pudieron verificar (JWKS caído, kid falso en ráfaga): un solo WARN por ventana
+  # con el conteo, para que un atacante no llene el registro.
+  registro:
+    fallos-de-token-ventana: ${CATALOGO_LOG_FALLOS_DE_TOKEN_VENTANA:PT1M}
+  # Límite de tasa: ningún número está en el código. Un mismo proceso cuenta en memoria (con más instancias pasa a
+  # Redis, como en `identidad`). Se aplica ANTES de validar el token, de abrir transacción y de auditar.
+  limite-de-tasa:
+    por-ip:
+      maximo: ${CATALOGO_LIMITE_IP_MAXIMO:120}
+      ventana: ${CATALOGO_LIMITE_IP_VENTANA:PT1M}
+    por-usuario:
+      maximo: ${CATALOGO_LIMITE_USUARIO_MAXIMO:60}
+      ventana: ${CATALOGO_LIMITE_USUARIO_VENTANA:PT1M}
+    # Tope de llaves recordadas: con millones de IP o usuarios distintos la memoria no crece sin límite.
+    max-llaves: ${CATALOGO_LIMITE_MAX_LLAVES:100000}
+    # true SOLO detrás del túnel de Cloudflare (único camino de entrada): entonces se lee CF-Connecting-IP.
+    proxy-confiable: ${CATALOGO_PROXY_CONFIABLE:false}
+  # Auditoría de rechazos (403/404/400 con sesión): la tabla es inmutable, así que se acota lo que una cuenta
+  # puede provocar. Cada rechazo igual (usuario, negocio, acción, motivo) se anota una vez por ventana, y cada
+  # usuario tiene un máximo de rechazos anotados por ventana.
+  auditoria:
+    rechazo-repetido:
+      ventana: ${CATALOGO_AUDITORIA_RECHAZO_REPETIDO_VENTANA:PT10M}
+    rechazos-por-usuario:
+      maximo: ${CATALOGO_AUDITORIA_RECHAZOS_POR_USUARIO_MAXIMO:20}
+      ventana: ${CATALOGO_AUDITORIA_RECHAZOS_POR_USUARIO_VENTANA:PT1H}
+  peticion:
+    # Tope del cuerpo de una petición, en bytes (413 si se pasa).
+    cuerpo-maximo-bytes: ${CATALOGO_CUERPO_MAXIMO_BYTES:32768}
+  listado:
+    # Tope de filas por listado (la paginación real llega con la búsqueda, docs/84 §9 paso 6).
+    maximo: ${CATALOGO_LISTADO_MAXIMO:100}
+
+# Auditoría (decisión 261): tabla propia `catalogo.auditoria`, sin UPDATE ni DELETE. Retención: 2 años (política).
+
+logging:
+  level:
+    # El mensaje del driver trae la fila que falló (datos de auditoría, IP); solo se apaga este registrador.
+    org.hibernate.engine.jdbc.spi.SqlExceptionHelper: "OFF"
+  pattern:
+    level: "%5p [traza:%X{traza:-sin-traza}]"

@@ -189,6 +189,15 @@ su motivo.
 | 22-12-2026 | 85 (nuevo), 14 | Lo que se espera de cada prueba para recuperar y cambiar la contraseña, la contraseña temporal (caso A7) y el límite de tasa | `docs/85` con 12+8+10+13 casos y las decisiones 267 a 274 por confirmar | 🟡 Pendiente de construir |
 | 22-12-2026 | 84, 14 | Preguntas K1 a K7 contestadas por el dueño | Decisiones 260 a 266; el costo pasa a ser el permiso configurable `ver_costo` (R12, C22b, C22c); `AGOTADO` se oculta | ✅ Aplicado |
 | 22-12-2026 | 59, 60, 72, 83, 85 | Cambio P (contraseña, contraseña temporal y límite de tasa, API 1.9.0, V9) hecho y revisado en dos rondas | Contrato en `docs/59` §3.12; variables en `docs/60`; cierra A7 de `docs/83`; decisiones 267 a 274 siguen por confirmar |
+| 22-12-2026 | 84 | `docs/84` aprobado por el dueño; empieza la construcción de `catalogo` | Cumple la decisión 99; orden de construcción en `docs/84` §9 |
+| 22-12-2026 | 72, 84 | `catalogo` paso 1 hecho y revisado en dos rondas (222 pruebas) | Tabla en `docs/auditoria-arquitectura.md` (entrega C1); siguen los pasos 2 a 8 |
+| 22-12-2026 | 86 | Se escribe lo que se espera de las pruebas del paso 2 de `catalogo` (categorías y atributos) | Casos K1 a K18; decisiones 🟡 en `docs/86` §3 |
+| 22-12-2026 | 72, 84, 86 | `catalogo` paso 2 (categorías y atributos) hecho y revisado en dos rondas (479 pruebas) | Entrega C2 en `docs/auditoria-arquitectura.md`; siguen los pasos 3 a 8 |
+| 22-12-2026 | 87 | Se escribe lo que se espera de las pruebas del paso 3 de `catalogo` (el negocio) | Casos N1 a N28; decisiones 🟡 en `docs/87` §3 |
+| 22-12-2026 | 72, 84, 87 | `catalogo` paso 3 (el negocio) hecho y revisado en dos rondas (802 pruebas) | Ruta `reactivar` agregada a `docs/84` §5.3; entrega C3 en `docs/auditoria-arquitectura.md`; siguen los pasos 4 a 8 |
+| 22-12-2026 | 88 | Se escribe lo que se espera de las pruebas del paso 4 de `catalogo` (productos, artículos y límites del plan) | Casos P1 a P30; decisiones 🟡 en `docs/88` §3 |
+| 23-12-2026 | 89, 14 | Flujo de ramas: `main` producción, `dev` desarrollo, `release` integración y una rama por punto de desarrollo | Hooks en `scripts/hooks/`; decisión 275 |
+| 23-12-2026 | 88, 84, 72 | Paso 4 de `catalogo` hecho: productos, artículos, stock y límites del plan | 998 pruebas; revisor independiente en 3 rondas (CAMBIOS NECESARIOS, CAMBIOS NECESARIOS, APROBADO), 65 + 50 + 28 mutaciones propias del revisor |
 
 ## Cómo se usa de aquí en adelante
 

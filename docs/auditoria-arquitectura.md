@@ -211,3 +211,67 @@ Detalle y decisiones por confirmar: `docs/83` §9.
 **Qué trae:** restablecer con el código `RECUPERAR`, cambiar con sesión, contraseña temporal de un solo uso (7 días) con cambio forzoso, límite de 30 por minuto por IP, 20 invitaciones por hora y 10 restablecimientos por hora por correo, IP real detrás de Cloudflare (`IDENTIDAD_PROXY_CONFIABLE`). V9, API 1.9.0.
 
 **Límites conocidos:** contadores en memoria (con más de una instancia hace falta Redis, `docs/71` §5); el resto, en `docs/83` §9.
+
+## Entrega C1 (22-12-2026): `catalogo` paso 1, esqueleto, RLS, tokens y auditoría (`docs/84` §9, decisiones 99, 261, 263)
+
+**Quien audita:** el coordinador · **Revisión independiente:** dos rondas (68 mutaciones propias del revisor en la primera, más 37 nuevas y las 16 que sobrevivieron en la segunda; todas mueren).
+
+| # | Regla | Comando | Salida real (resumen) | ✅/❌ | Si ❌: qué falta |
+|---|---|---|---|---|---|
+| 3-4 | Cero frameworks ni imports del borde en el núcleo | `grep -rnE "org.springframework\|jakarta.persistence\|java.sql\|java.net.http" domain application` | 0 coincidencias | ✅ | — |
+| 8 | Java 21 | `./scripts/check-java21.sh` | «Java 21 respetado ✅ (avisos: 0)» | ✅ | — |
+| 9 | Arquitectura | `./scripts/check-arquitectura.sh --estricto` | «arquitectura respetada ✅ (modo estricto)» para `identidad` y `catalogo` | ✅ | — |
+| 10 | Pruebas | `mvn -B clean test` en `services/catalogo` | **`Tests run: 222, Failures: 0, Errors: 0, Skipped: 0`** | ✅ | — |
+| 11 | Ningún secreto en el repositorio | `git grep "BEGIN .*PRIVATE KEY" -- services/catalogo` | solo en pruebas | ✅ | — |
+| 12 | Sin `.orig` ni `.rej` | `find . -name '*.orig' -o -name '*.rej'` | 0 | ✅ | — |
+
+**Qué trae:** servicio `catalogo` (puerto 8071) con esquema propio, RLS forzada por `negocio_id`, rol de aplicación sin privilegios, guardia que impide arrancar con permisos de más, tokens RS256 de `identidad` por JWKS (falla cerrada), auditoría inmutable propia, límite de tasa por IP y por persona, y un endpoint mínimo de productos borrador para demostrar el aislamiento.
+
+**Límites conocidos:** el cierre de sesión de `identidad` no llega a `catalogo` (un token vale hasta que vence); límite de tasa en memoria; sin probar contra un `identidad` vivo. Detalle en la lista final de dudas.
+
+## Entrega C2 (22-12-2026): `catalogo` paso 2, categorías y atributos (`docs/86`, K1 a K18)
+
+**Quien audita:** el coordinador · **Revisión independiente:** dos rondas (45 mutaciones propias del revisor; sobrevivieron 8 y todas mueren tras la segunda ronda, más 30 del desarrollador).
+
+| # | Regla | Comando | Salida real (resumen) | ✅/❌ | Si ❌: qué falta |
+|---|---|---|---|---|---|
+| 3-4 | Cero frameworks ni imports del borde en el núcleo | `grep -rnE "org.springframework\|jakarta.persistence\|java.sql\|java.net.http" domain application` | 0 coincidencias | ✅ | — |
+| 8 | Java 21 | `./scripts/check-java21.sh` | «Java 21 respetado ✅ (avisos: 0)» | ✅ | — |
+| 9 | Arquitectura | `./scripts/check-arquitectura.sh --estricto` | «arquitectura respetada ✅ (modo estricto)» para `identidad` y `catalogo` | ✅ | — |
+| 10 | Pruebas | `mvn -B clean test` en `services/catalogo` | **`Tests run: 479, Failures: 0, Errors: 0, Skipped: 0`** (también con orden aleatorio de pruebas, semillas 11, 22, 33 y 44) | ✅ | — |
+| 12 | Sin `.orig` ni `.rej` | `find . -name '*.orig' -o -name '*.rej'` | 0 | ✅ | — |
+
+**Qué trae:** tablas globales `categoria` y `atributo_categoria` (V2), semilla de 32 categorías, lectura pública solo de las abiertas, administración en `/v1/admin/categorias` solo para `admin` con segundo paso, `est=ACTIVO` y `sid`, auditoría de cada cambio, y una guardia de arranque que comprueba presencia y exceso de políticas, triggers, índices y privilegios.
+
+**Límites conocidos:** la unicidad de atributos entre padre e hija es del caso de uso y puede romperse por carrera; la lista de sesiones revocadas de `identidad` no llega a `catalogo`.
+
+## Entrega C3 (22-12-2026): `catalogo` paso 3, el negocio (`docs/87`, N1 a N28)
+
+**Quien audita:** el coordinador · **Revisión independiente:** dos rondas (58 mutaciones propias del revisor; 10 sobrevivieron y todas mueren tras la segunda ronda, más 42 del desarrollador).
+
+| # | Regla | Comando | Salida real (resumen) | ✅/❌ | Si ❌: qué falta |
+|---|---|---|---|---|---|
+| 3-4 | Cero frameworks ni imports del borde en el núcleo | `grep -rnE "org.springframework\|jakarta.persistence\|java.sql\|java.net.http" domain application` | 0 coincidencias | ✅ | — |
+| 8 | Java 21 | `./scripts/check-java21.sh` | «Java 21 respetado ✅ (avisos: 0)» | ✅ | — |
+| 9 | Arquitectura | `./scripts/check-arquitectura.sh --estricto` | «arquitectura respetada ✅ (modo estricto)» para `identidad` y `catalogo` | ✅ | — |
+| 10 | Pruebas | `mvn -B clean test` en `services/catalogo` | **`Tests run: 802, Failures: 0, Errors: 0, Skipped: 0`** (también con orden aleatorio) | ✅ | — |
+| 12 | Sin `.orig` ni `.rej` | `find . -name '*.orig' -o -name '*.rej'` | 0 | ✅ | — |
+
+**Qué trae:** `negocio`, `sucursal` y `negocio_categoria_autorizada` (V3); ciclo `BORRADOR → EN_REVISION → ACTIVO ⇄ SUSPENDIDO` con trigger en la base; cambiar domicilio o categoría de un activo lo devuelve a revisión; un admin nunca decide sobre su propio negocio; ficha pública sin teléfono ni datos internos; la guardia de arranque compara ahora el cuerpo de las funciones y la definición completa de los CHECK.
+
+**Límites conocidos:** la lectura pública de los activos vive en la base y expone teléfono y dueño a cualquier transacción (la aplicación solo proyecta 6 columnas); el horario no expresa cierre pasada la medianoche; la autorización de categoría no se revoca; `municipioId` y `zonaId` sin validar.
+
+## Entrega C4 (23-12-2026): `catalogo` paso 4, productos, artículos, stock y límites del plan (`docs/88`, P1 a P30)
+
+**Quien audita:** el coordinador · **Revisión independiente:** tres rondas (1.ª: 65 mutaciones propias, CAMBIOS NECESARIOS; 2.ª: 50 mutaciones propias, CAMBIOS NECESARIOS; 3.ª: 28 mutaciones propias, **APROBADO** con 3 observaciones bajas: faltan pruebas para el candado de `crear` artículo, el de `ajustarStock` y el 409 de un alta de límites con `version` y sin fila).
+
+| # | Regla | Comando | Salida real (resumen) | ✅/❌ | Si ❌: qué falta |
+|---|---|---|---|---|---|
+| 3-4 | Cero frameworks ni imports del borde en el núcleo | `grep -rnE "org.springframework\|jakarta.persistence\|java.sql\|java.net.http" domain application` | 0 coincidencias | ✅ | — |
+| 8 | Java 21 | `./scripts/check-java21.sh` | «Java 21 respetado ✅ (avisos: 0)» | ✅ | — |
+| 9 | Arquitectura | `./scripts/check-arquitectura.sh --estricto` | «arquitectura respetada ✅ (modo estricto)» | ✅ | — |
+| 10 | Pruebas | `mvn -B clean test` en `services/catalogo` | **`Tests run: 998, Failures: 0, Errors: 0, Skipped: 0`** (el orden aleatorio lo corrió el desarrollador, no yo) | ✅ | — |
+| 12 | Sin `.orig`, `.rej` ni `.mutbak` | `find . -name '*.orig' -o -name '*.rej' -o -name '*.mutbak'` | 0 | ✅ | — |
+| — | Mutación propia del coordinador | JSON estricto apagado en `application.yml` | `ProductosRevisionApiTest`: 1 falla (la mutación muere); archivo restaurado | ✅ | — |
+
+**Dudas para el dueño:** un negocio suspendido puede subir stock y cambiar precios; publicar, pausar y reactivar aceptan que no se mande `version`; el SKU solo admite letras, números, espacio y `- _ . / #`; el JSON con claves repetidas da 400 en todo el servicio; `maxFotos` y `maxZonas` se guardan pero nadie los usa hasta los pasos siguientes.

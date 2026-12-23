@@ -1,8 +1,8 @@
 {
-  "veredicto": "APROBADO — cambio P: contraseña, contraseña temporal y límite de tasa (API 1.9.0, V9), 1015 pruebas, 2 rondas",
-  "fecha": "2026-12-22T18:23:11Z",
-  "commit": "f5383de",
-  "huella_codigo": "5a883a64f1b5fc94e6dd9cd32222d45a5e403079c323233d96dac59e1bd281ad",
-  "archivos_revisados": 468,
+  "veredicto": "APROBADO — catalogo paso 4 (productos, artículos, stock y límites del plan): 998 pruebas; revisor independiente en 3 rondas, aprobado en la tercera; verificado por el coordinador",
+  "fecha": "2026-12-23T16:22:45Z",
+  "commit": "69eb887",
+  "huella_codigo": "873091997111de6e4eb7e4c8914a6f04f3b1a328e655731f3b39c628e01ca5bf",
+  "archivos_revisados": 861,
   "alcance": "services/"
 }
