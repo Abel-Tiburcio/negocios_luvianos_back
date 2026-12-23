@@ -71,11 +71,11 @@ class FiltroJpqlSinRlsTest {
         UUID a = EscenarioDeApi.crearNegocio(BASE, "A");
         UUID b = EscenarioDeApi.crearNegocio(BASE, "B");
         transaccion.ejecutarEnNegocio(a, () -> {
-            productos.guardar(Producto.borrador(UUID.randomUUID(), a, "De A", null, Instant.now()));
+            productos.guardar(Producto.borrador(UUID.randomUUID(), a, null, "De A", null, null, null, null, null, false, false, Instant.now()));
             return null;
         });
         transaccion.ejecutarEnNegocio(b, () -> {
-            productos.guardar(Producto.borrador(UUID.randomUUID(), b, "De B", null, Instant.now()));
+            productos.guardar(Producto.borrador(UUID.randomUUID(), b, null, "De B", null, null, null, null, null, false, false, Instant.now()));
             return null;
         });
 

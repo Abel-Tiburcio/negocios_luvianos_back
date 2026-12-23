@@ -13,6 +13,10 @@ spring:
     password: ${CATALOGO_DB_CONTRASENA:cambiar_en_produccion}
     hikari:
       maximum-pool-size: 10
+  jackson:
+    parser:
+      # Un cuerpo con la misma clave repetida («precio»:5,«precio»:-1) es 400: ningún valor «gana» sin que nadie lo note.
+      STRICT_DUPLICATE_DETECTION: true
   jpa:
     # El esquema lo manda Flyway. Hibernate SOLO valida: `update` y `create` están prohibidos.
     hibernate:

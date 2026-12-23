@@ -44,6 +44,11 @@ public final class RepositorioDeNegociosEnMemoria implements RepositorioNegocios
     }
 
     @Override
+    public Optional<Negocio> buscarBloqueando(UUID negocioId) {
+        return buscar(negocioId);
+    }
+
+    @Override
     public void guardarNuevo(Negocio negocio) {
         guardados.put(negocio.id(), negocio);
         historial.add(negocio);

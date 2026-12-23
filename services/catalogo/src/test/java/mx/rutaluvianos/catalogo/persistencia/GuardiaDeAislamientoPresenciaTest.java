@@ -100,7 +100,7 @@ class GuardiaDeAislamientoPresenciaTest {
                 caso("G22 atributo sin RLS", "atributo_categoria",
                         "ALTER TABLE catalogo.atributo_categoria DISABLE ROW LEVEL SECURITY"),
                 caso("G23 sin la tabla atributo_categoria", "tabla atributo_categoria",
-                        "DROP TABLE catalogo.atributo_categoria"),
+                        "DROP TABLE catalogo.atributo_categoria CASCADE"),
                 caso("G24 sin la tabla categoria", "tabla categoria",
                         "DROP TABLE catalogo.categoria CASCADE"),
                 caso("G25 vista sobre categoria", "vistas",

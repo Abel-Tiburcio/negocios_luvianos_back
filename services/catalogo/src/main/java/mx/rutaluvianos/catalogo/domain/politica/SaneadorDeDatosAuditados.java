@@ -55,7 +55,9 @@ public final class SaneadorDeDatosAuditados {
      */
     private static final Set<String> PALABRAS_SECRETAS = Set.of(
             "pwd", "pass", "psw", "contra", "key", "seed", "pin", "nip", "cvv", "cvc", "otp", "tok",
-            "session", "sesion", "firma", "mfa", "clabe", "card", "secreto");
+            "session", "sesion", "firma", "mfa", "clabe", "card", "secreto",
+            // El costo de un artículo es privado del dueño (docs/84 R12, decisión 221): nunca en claro en un rastro.
+            "costo");
 
     /**
      * Palabras que se pegan a una palabra corta secreta formando UNA sola palabra

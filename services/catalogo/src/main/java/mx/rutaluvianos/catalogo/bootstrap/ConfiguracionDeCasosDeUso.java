@@ -8,12 +8,18 @@ import org.springframework.context.annotation.Configuration;
 import mx.rutaluvianos.catalogo.application.caso.ServicioAdministrarAtributos;
 import mx.rutaluvianos.catalogo.application.caso.ServicioAdministrarCategorias;
 import mx.rutaluvianos.catalogo.application.caso.ServicioConsultarCategorias;
-import mx.rutaluvianos.catalogo.application.caso.ServicioCrearProductoBorrador;
+import mx.rutaluvianos.catalogo.application.caso.ServicioAdministrarArticulos;
+import mx.rutaluvianos.catalogo.application.caso.ServicioAdministrarProductos;
+import mx.rutaluvianos.catalogo.application.caso.ServicioConsultarProducto;
+import mx.rutaluvianos.catalogo.application.caso.ServicioFijarLimitesDePlan;
 import mx.rutaluvianos.catalogo.application.caso.ServicioListarProductosDelNegocio;
 import mx.rutaluvianos.catalogo.application.port.entrada.AdministrarAtributos;
 import mx.rutaluvianos.catalogo.application.port.entrada.AdministrarCategorias;
 import mx.rutaluvianos.catalogo.application.port.entrada.ConsultarCategorias;
-import mx.rutaluvianos.catalogo.application.port.entrada.CrearProductoBorrador;
+import mx.rutaluvianos.catalogo.application.port.entrada.AdministrarArticulos;
+import mx.rutaluvianos.catalogo.application.port.entrada.AdministrarProductos;
+import mx.rutaluvianos.catalogo.application.port.entrada.ConsultarProducto;
+import mx.rutaluvianos.catalogo.application.port.entrada.FijarLimitesDePlan;
 import mx.rutaluvianos.catalogo.application.port.entrada.ListarProductosDelNegocio;
 import mx.rutaluvianos.catalogo.application.dto.TopeDeTasa;
 import mx.rutaluvianos.catalogo.application.port.salida.GeneradorId;
@@ -23,7 +29,10 @@ import mx.rutaluvianos.catalogo.application.port.salida.Reloj;
 import mx.rutaluvianos.catalogo.application.port.salida.RepositorioAtributosDeCategoria;
 import mx.rutaluvianos.catalogo.application.port.salida.RepositorioCategorias;
 import mx.rutaluvianos.catalogo.application.port.salida.RepositorioNegocios;
+import mx.rutaluvianos.catalogo.application.port.salida.RepositorioArticulos;
+import mx.rutaluvianos.catalogo.application.port.salida.RepositorioLimitesDePlan;
 import mx.rutaluvianos.catalogo.application.port.salida.RepositorioProductos;
+import mx.rutaluvianos.catalogo.application.port.salida.RepositorioValoresDeAtributo;
 import mx.rutaluvianos.catalogo.application.caso.ServicioAdministrarNegocios;
 import mx.rutaluvianos.catalogo.application.caso.ServicioConsultarFichaDeNegocio;
 import mx.rutaluvianos.catalogo.application.caso.ServicioConsultarNegociosDelDueno;
@@ -63,18 +72,40 @@ public class ConfiguracionDeCasosDeUso {
     }
 
     @Bean
-    CrearProductoBorrador crearProductoBorrador(OperacionAuditada operacionAuditada, RepositorioNegocios negocios,
-            RepositorioProductos productos, GeneradorId ids, Reloj reloj, LimitadorDeTasa limitador,
-            @Qualifier("topeDeRechazoRepetido") TopeDeTasa topeDeRechazoRepetido,
-            @Qualifier("topeDeRechazosPorUsuario") TopeDeTasa topeDeRechazosPorUsuario) {
-        return new ServicioCrearProductoBorrador(operacionAuditada, negocios, productos, ids, reloj, limitador,
-                topeDeRechazoRepetido, topeDeRechazosPorUsuario);
+    AdministrarProductos administrarProductos(OperacionAuditada operacionAuditada, RepositorioNegocios negocios,
+            RepositorioProductos productos, RepositorioArticulos articulos, RepositorioValoresDeAtributo valores,
+            RepositorioLimitesDePlan limites, RepositorioCategorias categorias, RepositorioCategoriasAutorizadas autorizadas,
+            RepositorioAtributosDeCategoria atributos, GeneradorId ids, Reloj reloj, FiltroDeRechazosAuditados rechazos) {
+        return new ServicioAdministrarProductos(operacionAuditada, negocios, productos, articulos, valores, limites,
+                categorias, autorizadas, atributos, ids, reloj, rechazos);
+    }
+
+    @Bean
+    AdministrarArticulos administrarArticulos(OperacionAuditada operacionAuditada, RepositorioNegocios negocios,
+            RepositorioProductos productos, RepositorioArticulos articulos, RepositorioValoresDeAtributo valores,
+            RepositorioLimitesDePlan limites, RepositorioCategorias categorias, RepositorioAtributosDeCategoria atributos,
+            GeneradorId ids, Reloj reloj, FiltroDeRechazosAuditados rechazos) {
+        return new ServicioAdministrarArticulos(operacionAuditada, negocios, productos, articulos, valores, limites,
+                categorias, atributos, ids, reloj, rechazos);
     }
 
     @Bean
     ListarProductosDelNegocio listarProductosDelNegocio(Transaccion transaccion, RepositorioProductos productos,
+            RepositorioArticulos articulos, RepositorioLimitesDePlan limites,
             @Value("${rutaluvianos.listado.maximo}") int maximo) {
-        return new ServicioListarProductosDelNegocio(transaccion, productos, maximo);
+        return new ServicioListarProductosDelNegocio(transaccion, productos, articulos, limites, maximo);
+    }
+
+    @Bean
+    ConsultarProducto consultarProducto(Transaccion transaccion, RepositorioProductos productos,
+            RepositorioArticulos articulos, RepositorioValoresDeAtributo valores) {
+        return new ServicioConsultarProducto(transaccion, productos, articulos, valores);
+    }
+
+    @Bean
+    FijarLimitesDePlan fijarLimitesDePlan(OperacionAuditadaDeAdministracionDeNegocio operacionAuditada,
+            RepositorioNegocios negocios, RepositorioLimitesDePlan limites, Reloj reloj, FiltroDeRechazosAuditados rechazos) {
+        return new ServicioFijarLimitesDePlan(operacionAuditada, negocios, limites, reloj, rechazos);
     }
 
     @Bean

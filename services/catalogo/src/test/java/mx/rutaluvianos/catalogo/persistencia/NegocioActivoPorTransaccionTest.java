@@ -25,6 +25,7 @@ import mx.rutaluvianos.catalogo.application.port.salida.RepositorioProductos;
 import mx.rutaluvianos.catalogo.application.port.salida.Transaccion;
 import mx.rutaluvianos.catalogo.domain.modelo.Producto;
 import mx.rutaluvianos.catalogo.soporte.EscenarioDeApi;
+import mx.rutaluvianos.catalogo.soporte.ProductosDePrueba;
 import mx.rutaluvianos.catalogo.soporte.PostgresDePrueba;
 
 /**
@@ -132,7 +133,7 @@ class NegocioActivoPorTransaccionTest {
     void los_repositorios_se_niegan_a_consultar_sin_la_transaccion_de_negocio() {
         assertThatThrownBy(() -> productos.listarDelNegocio(negocioA, 10)).isInstanceOf(IllegalTransactionStateException.class);
         assertThatThrownBy(() -> negocios.existe(negocioA)).isInstanceOf(IllegalTransactionStateException.class);
-        assertThatThrownBy(() -> productos.guardar(Producto.borrador(UUID.randomUUID(), negocioA, "Sin contexto", null, Instant.now())))
+        assertThatThrownBy(() -> productos.guardar(ProductosDePrueba.borrador(UUID.randomUUID(), negocioA, "Sin contexto", Instant.now())))
                 .isInstanceOf(IllegalTransactionStateException.class);
     }
 
@@ -150,7 +151,7 @@ class NegocioActivoPorTransaccionTest {
 
     @Test
     void guardar_un_producto_de_otro_negocio_dentro_de_la_transaccion_lo_impide_la_base() {
-        Producto colado = Producto.borrador(UUID.randomUUID(), negocioB, "Colado", null, Instant.now());
+        Producto colado = ProductosDePrueba.borrador(UUID.randomUUID(), negocioB, "Colado", Instant.now());
         assertThatThrownBy(() -> transaccion.ejecutarEnNegocio(negocioA, () -> {
             productos.guardar(colado);
             return null;

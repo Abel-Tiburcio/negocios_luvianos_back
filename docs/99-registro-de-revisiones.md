@@ -197,6 +197,7 @@ su motivo.
 | 22-12-2026 | 72, 84, 87 | `catalogo` paso 3 (el negocio) hecho y revisado en dos rondas (802 pruebas) | Ruta `reactivar` agregada a `docs/84` §5.3; entrega C3 en `docs/auditoria-arquitectura.md`; siguen los pasos 4 a 8 |
 | 22-12-2026 | 88 | Se escribe lo que se espera de las pruebas del paso 4 de `catalogo` (productos, artículos y límites del plan) | Casos P1 a P30; decisiones 🟡 en `docs/88` §3 |
 | 23-12-2026 | 89, 14 | Flujo de ramas: `main` producción, `dev` desarrollo, `release` integración y una rama por punto de desarrollo | Hooks en `scripts/hooks/`; decisión 275 |
+| 23-12-2026 | 88, 84, 72 | Paso 4 de `catalogo` hecho: productos, artículos, stock y límites del plan | 998 pruebas; revisor independiente en 3 rondas (CAMBIOS NECESARIOS, CAMBIOS NECESARIOS, APROBADO), 65 + 50 + 28 mutaciones propias del revisor |
 
 ## Cómo se usa de aquí en adelante
 

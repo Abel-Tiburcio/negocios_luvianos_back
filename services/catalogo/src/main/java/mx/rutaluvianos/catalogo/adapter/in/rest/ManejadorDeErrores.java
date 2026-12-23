@@ -37,7 +37,17 @@ import mx.rutaluvianos.catalogo.domain.error.SegundoPasoRequerido;
 import mx.rutaluvianos.catalogo.domain.error.SinPermisoDeAdministracion;
 import mx.rutaluvianos.catalogo.domain.error.SolicitudDeCatalogoInvalida;
 import mx.rutaluvianos.catalogo.domain.error.VersionDesactualizada;
+import mx.rutaluvianos.catalogo.domain.error.ArticuloNoEncontrado;
+import mx.rutaluvianos.catalogo.domain.error.ImporteInvalido;
+import mx.rutaluvianos.catalogo.domain.error.LimiteDePlanExcedido;
+import mx.rutaluvianos.catalogo.domain.error.NegocioNoActivo;
 import mx.rutaluvianos.catalogo.domain.error.NegocioNoEncontrado;
+import mx.rutaluvianos.catalogo.domain.error.PlanNoConfigurado;
+import mx.rutaluvianos.catalogo.domain.error.ProductoNoEncontrado;
+import mx.rutaluvianos.catalogo.domain.error.ProductoNoPublicable;
+import mx.rutaluvianos.catalogo.domain.error.SkuRepetido;
+import mx.rutaluvianos.catalogo.domain.error.StockPorDebajoDeLoReservado;
+import mx.rutaluvianos.catalogo.domain.error.TransicionDeProductoInvalida;
 import mx.rutaluvianos.catalogo.domain.error.NombreDeProductoInvalido;
 import mx.rutaluvianos.catalogo.adapter.in.rest.seguridad.CuerpoDemasiadoGrande;
 import mx.rutaluvianos.catalogo.domain.error.SinPermiso;
@@ -84,6 +94,16 @@ public class ManejadorDeErrores extends ResponseEntityExceptionHandler {
             Map.entry("CATEGORIA_YA_AUTORIZADA", "Esa categoría ya estaba autorizada"),
             Map.entry("CATEGORIA_NO_AUTORIZABLE", "Esa categoría no necesita ni admite autorización"),
             Map.entry("VERSION_DESACTUALIZADA", "Otra persona cambió esto antes"),
+            Map.entry("NEGOCIO_NO_ACTIVO", "El negocio todavía no está activo"),
+            Map.entry("PLAN_NO_CONFIGURADO", "Tu plan todavía no está configurado"),
+            Map.entry("PRODUCTO_NO_ENCONTRADO", "No existe ese producto"),
+            Map.entry("ARTICULO_NO_ENCONTRADO", "No existe ese artículo"),
+            Map.entry("SKU_REPETIDO", "Ese SKU ya existe en tu negocio"),
+            Map.entry("TRANSICION_DE_PRODUCTO_INVALIDA", "Ese paso no es válido para el producto"),
+            Map.entry("STOCK_POR_DEBAJO_DE_LO_RESERVADO", "El stock no puede quedar por debajo de lo reservado"),
+            Map.entry("LIMITE_DE_PLAN", "Llegaste al límite de tu plan"),
+            Map.entry("PRODUCTO_NO_PUBLICABLE", "Al producto le falta algo para publicarse"),
+            Map.entry("IMPORTE_INVALIDO", "El importe no es válido"),
             Map.entry("SEGUNDO_PASO_REQUERIDO", "Falta el segundo paso"),
             Map.entry("RUTA_NO_ENCONTRADA", "La dirección no existe"),
             Map.entry("METODO_NO_PERMITIDO", "Ese método no se permite"),
@@ -215,6 +235,18 @@ public class ManejadorDeErrores extends ResponseEntityExceptionHandler {
             case CategoriaNoAutorizable c -> new Traduccion(HttpStatus.CONFLICT, "CATEGORIA_NO_AUTORIZABLE", detalle);
             case VersionDesactualizada version ->
                     new Traduccion(HttpStatus.CONFLICT, "VERSION_DESACTUALIZADA", detalle);
+            case NegocioNoActivo c -> new Traduccion(HttpStatus.CONFLICT, "NEGOCIO_NO_ACTIVO", detalle);
+            case PlanNoConfigurado c -> new Traduccion(HttpStatus.CONFLICT, "PLAN_NO_CONFIGURADO", detalle);
+            case ProductoNoEncontrado c -> new Traduccion(HttpStatus.NOT_FOUND, "PRODUCTO_NO_ENCONTRADO", detalle);
+            case ArticuloNoEncontrado c -> new Traduccion(HttpStatus.NOT_FOUND, "ARTICULO_NO_ENCONTRADO", detalle);
+            case SkuRepetido c -> new Traduccion(HttpStatus.CONFLICT, "SKU_REPETIDO", detalle);
+            case TransicionDeProductoInvalida c ->
+                    new Traduccion(HttpStatus.CONFLICT, "TRANSICION_DE_PRODUCTO_INVALIDA", detalle);
+            case StockPorDebajoDeLoReservado c ->
+                    new Traduccion(HttpStatus.CONFLICT, "STOCK_POR_DEBAJO_DE_LO_RESERVADO", detalle);
+            case LimiteDePlanExcedido c -> new Traduccion(HttpStatus.CONFLICT, "LIMITE_DE_PLAN", detalle);
+            case ProductoNoPublicable c -> new Traduccion(HttpStatus.BAD_REQUEST, "PRODUCTO_NO_PUBLICABLE", detalle);
+            case ImporteInvalido c -> new Traduccion(HttpStatus.BAD_REQUEST, "IMPORTE_INVALIDO", detalle);
             // Un ErrorDominio futuro sin traducción sigue siendo un error mostrable, no un 500.
             default -> new Traduccion(HttpStatus.BAD_REQUEST, "PETICION_INVALIDA", detalle);
         };

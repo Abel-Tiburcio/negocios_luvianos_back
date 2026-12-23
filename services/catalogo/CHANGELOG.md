@@ -3,6 +3,83 @@
 Formato: `[API MAYOR.MENOR.PARCHE]`. Reglas en `docs/63-versionado-de-la-api.md`.
 Siempre en orden: la versión más nueva arriba, y cada versión aparece una sola vez.
 
+## [API 0.4.0] — 2026-12-23
+
+Paso 4 de `docs/84` §9 (`docs/88`): productos, artículos, stock y límites del plan. Migración V4: completa `producto` y crea `articulo`,
+`valor_atributo` y `limite_de_plan_negocio` (las tres con `negocio_id` y RLS forzada; sin `DELETE`).
+
+### Cambiado (rompe el producto mínimo del paso 1)
+- `POST /v1/negocios/{id}/productos` ya no acepta solo `{ nombre, descripcion }`: acepta también `categoriaId`, `pesoKg`, `altoCm`,
+  `anchoCm`, `largoCm`, `esFragil`, `requiereRefrigeracion`, `atributos` y `articulos` (0 o más). El negocio debe estar `ACTIVO`
+  (`409 NEGOCIO_NO_ACTIVO`) y tener plan (`409 PLAN_NO_CONFIGURADO`). La respuesta incluye ahora los artículos, `version` y fechas.
+- `GET /v1/negocios/{id}/productos` devuelve `{ productos: [...con artículos], contador: { productos, limiteProductos, unidades,
+  limiteUnidades, planConfigurado } }` en 3 consultas. El aislamiento (403 idéntico, RLS, solo lo propio) no cambia.
+- La acción de auditoría de crear un producto sigue siendo `CREAR_PRODUCTO_BORRADOR`.
+
+### Añadido
+- `GET /v1/negocios/{id}/productos/{pid}` (con valores de atributo), `PUT` (edita; lo que no viene no cambia; `version?` opcional),
+  `POST …/publicar`, `…/pausar`, `…/reactivar` (cuerpo opcional `{ version }`). **No hay `DELETE`**: «borrar» es pausar.
+- `POST /v1/negocios/{id}/productos/{pid}/articulos`, `PUT /v1/negocios/{id}/articulos/{aid}` (sku, nombre, precio, costo,
+  unidadVenta, atributos) y `PUT …/articulos/{aid}/stock` `{ stock, motivo, version }` (motivo y versión obligatorios; el stock
+  es el que queda, no una diferencia; nunca negativo ni bajo lo reservado; dos ajustes a la vez: uno gana y el otro `409`).
+- `PUT /v1/admin/negocios/{id}/limites-de-plan` `{ maxProductos, maxUnidades, maxFotos, maxZonas, version? }` (admin + segundo paso +
+  `est` + `sid`; reemplazo completo; `null` = sin límite; enteros de 0 o más; auditado con antes y después). La persona dueña **no**
+  cambia el suyo (`403 NEGOCIO_PROPIO` para el admin que es dueño; la base lo impide además a quien no es admin).
+- Errores nuevos: `409 NEGOCIO_NO_ACTIVO`, `PLAN_NO_CONFIGURADO`, `LIMITE_DE_PLAN`, `SKU_REPETIDO`, `TRANSICION_DE_PRODUCTO_INVALIDA`,
+  `STOCK_POR_DEBAJO_DE_LO_RESERVADO`; `404 PRODUCTO_NO_ENCONTRADO`, `ARTICULO_NO_ENCONTRADO`; `400 PRODUCTO_NO_PUBLICABLE` (el `detail`
+  dice todo lo que falta), `IMPORTE_INVALIDO`.
+- Reglas: precio `> 0` con 2 decimales como máximo y 10 enteros; costo `>= 0` o nulo; stock entero `>= 0`; SKU único por negocio sin
+  distinguir mayúsculas; moneda siempre `MXN`. Publicar (`BORRADOR → ACTIVO`) exige peso, tres medidas, categoría elegible, atributos
+  obligatorios de la categoría (los de nivel artículo, en todos los artículos) y al menos un artículo con stock. `AGOTADO` lo calcula
+  el sistema (sin unidades en ningún artículo; con alguna vuelve a `ACTIVO`); el negocio no lo marca ni lo puede mandar.
+- **El costo se guarda y NO se devuelve en ninguna respuesta**; la auditoría lo anota como `[OCULTO]` (y `costo` es clave secreta del
+  saneador). Auditoría con antes y después: `CREAR_PRODUCTO_BORRADOR`, `EDITAR_PRODUCTO`, `PUBLICAR_PRODUCTO`, `PAUSAR_PRODUCTO`,
+  `REACTIVAR_PRODUCTO`, `CREAR_ARTICULO`, `EDITAR_ARTICULO`, `AJUSTAR_STOCK`, `FIJAR_LIMITES_DE_PLAN`.
+- La guardia de arranque cubre las tablas, políticas, disparadores, índices, CHECK y privilegios nuevos (y recalcula los md5 de las
+  funciones `producto_reglas` y `articulo_reglas`).
+
+### Endurecido tras la revisión del paso 4
+- `PUT /v1/admin/negocios/{id}/limites-de-plan` exige los **cuatro** campos escritos (`null` solo si se manda a propósito = sin límite; un
+  campo ausente o `{}` es `400`) y la `version` cuando el negocio ya tiene fila (sin ella `400`; desfasada `409`).
+- Un artículo nuevo, o editado, de un producto que ya salió de `BORRADOR` (activo, agotado o pausado) exige los atributos obligatorios
+  de nivel artículo de su categoría: `400 PRODUCTO_NO_PUBLICABLE` que los nombra.
+- SKU: se guarda en NFC y se compara por una **clave** (NFKC + minúsculas con `Locale.ROOT`, columna `sku_clave` con su índice único):
+  «café» en NFC y NFD, `A-1` y `a-1`, `İ` e `i̇` son el mismo SKU (409 igual en cuerpos separados y en el mismo cuerpo). Solo letras,
+  números, marcas, espacio y `- _ . / #`: ancho completo, ligaduras, emoji y símbolos son `400`.
+- Los cuerpos con una clave JSON repetida (`"precio":5,"precio":-1`) son `400` (`STRICT_DUPLICATE_DETECTION`).
+- Base: `precio_lista` y `costo` rechazan `NaN`; la aplicación ya **no puede** actualizar `stock_reservado` (UPDATE por columna; lo moverá
+  el servicio de reservas con su propio rol); un trigger mantiene `AGOTADO` también por SQL directo (sin stock en todos los artículos
+  de un producto publicado pasa a `AGOTADO`; con stock vuelve a `ACTIVO`).
+- La guardia de arranque ahora vigila también tipos y precisión de las columnas de V4, nulabilidad, defaults, columnas de más, la lista
+  EXACTA de disparadores por tabla, que las funciones de reglas no sean `SECURITY DEFINER` ni lleven `SET`, que ninguna llave
+  foránea tenga `ON DELETE`/`ON UPDATE` distinto de `NO ACTION` y las columnas actualizables de `articulo`.
+- Publicar, pausar y reactivar con una `version` desfasada: `409` (la versión sigue siendo opcional en esos tres cuerpos).
+
+### Segunda revisión del paso 4
+- El disparador de disponibilidad ahora **toma el producto** (`FOR UPDATE`) y **sube su `version`** cuando mueve el estado
+  (`ACTIVO` ↔ `AGOTADO`): quien leyó el producto antes recibe `409` al pausarlo o editarlo con la versión vieja.
+- La auditoría de `AJUSTAR_STOCK` y `CREAR_ARTICULO` anota el estado del producto de **antes de verdad** (se lee antes de tocar el
+  artículo) y el de después (se relee de la base, no de la memoria de la transacción). `CREAR_ARTICULO` ahora trae `datos_antes`
+  con solo `estadoDelProducto`.
+- `PUT …/limites-de-plan` toma el candado del negocio: seis administradores a la vez sobre un negocio sin fila dejan una sola fila y
+  ningún `500` (el que pierde recibe `400` si no llevaba `version`, o `409` si la llevaba desfasada); la llave primaria repetida
+  también se traduce a `409 VERSION_DESACTUALIZADA` como defensa.
+- `DatosDeArticuloNuevo`, `CambiosDeArticulo`, `SolicitudDeArticuloRest` y `CambiosDeArticuloRest` ocultan el costo en su `toString`.
+- Unidades del plan = suma de `stock` (las reservadas **cuentan**); decisión 🟡 en `docs/88` §3, fijada por prueba.
+- El costo **no se puede borrar** con `PUT` de un artículo: `costo: null` significa «sin cambio» (como todo campo ausente). Poner un
+  costo de nuevo en `0` sí se puede; dejarlo vacío otra vez no tiene ruta en este paso.
+- Pendiente (baja, no se hizo): la guardia aún no vigila `CREATE RULE`, `GRANT … WITH GRANT OPTION`, llaves foráneas `DEFERRABLE`,
+  funciones `IMMUTABLE`, `CHECK`/`UNIQUE` extra ni `COLLATE` distintos.
+
+### Dudas elegidas por seguridad (sin acción)
+- (H11) Un negocio `SUSPENDIDO` o en revisión **puede** seguir cambiando precio, nombre y stock de lo que ya tiene (solo no crea, publica
+  ni reactiva). Es una duda de producto: ¿debe quedar congelado el catálogo mientras está suspendido?
+- `maxFotos` y `maxZonas` se guardan pero todavía nadie los consume: los usarán fotos y zonas en pasos futuros.
+- Solo un negocio `ACTIVO` crea, publica o reactiva; editar, ajustar stock y pausar se permiten aunque se suspenda.
+- Sin fila de límites no se crea nada ni se sube stock; los `PAUSADO`, `AGOTADO` y `BORRADOR` cuentan para el límite de productos.
+- Publicar exige stock mayor a 0 en algún artículo. `AGOTADO` se calcula con el stock total (no con lo disponible).
+- El artículo no tiene estado propio; los valores de atributo no se pueden quitar; V4 normaliza a `BORRADOR` cualquier producto viejo.
+
 ## [API 0.3.0] — 2026-12-22
 
 Paso 3 de `docs/84` §9 (`docs/87`): el negocio (alta, solicitud, aprobación, rechazo, suspensión, categorías autorizadas y ficha

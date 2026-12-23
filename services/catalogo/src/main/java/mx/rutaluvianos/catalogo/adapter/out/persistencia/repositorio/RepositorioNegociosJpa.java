@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.PersistenceException;
 
@@ -81,6 +82,16 @@ public class RepositorioNegociosJpa implements RepositorioNegocios {
     @Transactional(propagation = Propagation.MANDATORY)
     public Optional<Negocio> buscar(UUID negocioId) {
         NegocioFila fila = em.find(NegocioFila.class, negocioId);
+        if (fila == null) {
+            return Optional.empty();
+        }
+        return Optional.of(mapeador.aDominio(fila, sucursalDe(negocioId)));
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<Negocio> buscarBloqueando(UUID negocioId) {
+        NegocioFila fila = em.find(NegocioFila.class, negocioId, LockModeType.PESSIMISTIC_WRITE);
         if (fila == null) {
             return Optional.empty();
         }

@@ -63,9 +63,9 @@ class AislamientoApiTest {
 
     @BeforeAll
     static void negocios() {
-        negocioA = EscenarioDeApi.crearNegocio(BASE, "Abarrotes Doña Mary");
-        negocioB = EscenarioDeApi.crearNegocio(BASE, "Abarrotes Doña Mary");
-        negocioC = EscenarioDeApi.crearNegocio(BASE, "Tortillería La Luvianense");
+        negocioA = EscenarioDeApi.crearNegocioActivo(BASE, "Abarrotes Doña Mary");
+        negocioB = EscenarioDeApi.crearNegocioActivo(BASE, "Abarrotes Doña Mary");
+        negocioC = EscenarioDeApi.crearNegocioActivo(BASE, "Tortillería La Luvianense");
     }
 
     @AfterAll
@@ -114,8 +114,8 @@ class AislamientoApiTest {
 
     @Test
     void c24_cada_negocio_lista_solo_los_suyos() throws Exception {
-        UUID a = EscenarioDeApi.crearNegocio(BASE, "Papelería A");
-        UUID b = EscenarioDeApi.crearNegocio(BASE, "Papelería B");
+        UUID a = EscenarioDeApi.crearNegocioActivo(BASE, "Papelería A");
+        UUID b = EscenarioDeApi.crearNegocioActivo(BASE, "Papelería B");
         String duenoA = bearer(duenoDe(a));
         String duenoB = bearer(duenoDe(b));
         assertThat(crear(duenoA, a, "Cuaderno de A").getResponse().getStatus()).isEqualTo(201);
@@ -131,7 +131,7 @@ class AislamientoApiTest {
 
     @Test
     void el_producto_nace_en_borrador_en_el_negocio_de_la_ruta_y_sin_costo() throws Exception {
-        UUID negocio = EscenarioDeApi.crearNegocio(BASE, "Mercería");
+        UUID negocio = EscenarioDeApi.crearNegocioActivo(BASE, "Mercería");
         mvc.perform(post("/v1/negocios/%s/productos".formatted(negocio))
                 .header("Authorization", bearer(duenoDe(negocio)))
                 .contentType(MediaType.APPLICATION_JSON)
@@ -206,7 +206,7 @@ class AislamientoApiTest {
 
     @Test
     void permisos_por_rol_dueno_y_encargado_escriben_el_empleado_solo_lee() throws Exception {
-        UUID negocio = EscenarioDeApi.crearNegocio(BASE, "Ferretería");
+        UUID negocio = EscenarioDeApi.crearNegocioActivo(BASE, "Ferretería");
         assertThat(crear(bearer(duenoDe(negocio)), negocio, "Martillo").getResponse().getStatus()).isEqualTo(201);
         assertThat(crear(bearer("encargado:%s".formatted(negocio)), negocio, "Clavos").getResponse().getStatus()).isEqualTo(201);
         assertThat(crear(bearer("empleado:%s".formatted(negocio)), negocio, "Sierra").getResponse().getStatus()).isEqualTo(403);
@@ -239,8 +239,8 @@ class AislamientoApiTest {
 
     @Test
     void peticiones_simultaneas_de_dos_negocios_nunca_se_mezclan_con_el_pool_de_conexiones() throws Exception {
-        UUID x = EscenarioDeApi.crearNegocio(BASE, "Concurrente X");
-        UUID y = EscenarioDeApi.crearNegocio(BASE, "Concurrente Y");
+        UUID x = EscenarioDeApi.crearNegocioActivo(BASE, "Concurrente X");
+        UUID y = EscenarioDeApi.crearNegocioActivo(BASE, "Concurrente Y");
         crear(bearer(duenoDe(x)), x, "Solo X");
         crear(bearer(duenoDe(y)), y, "Solo Y");
         ExecutorService hilos = Executors.newFixedThreadPool(16);
@@ -340,7 +340,7 @@ class AislamientoApiTest {
 
     @Test
     void crear_deja_su_rastro_y_el_rechazo_tambien() throws Exception {
-        UUID negocio = EscenarioDeApi.crearNegocio(BASE, "Rastros");
+        UUID negocio = EscenarioDeApi.crearNegocioActivo(BASE, "Rastros");
         UUID usuario = UUID.randomUUID();
         String autorizacion = "Bearer %s".formatted(TokensDePrueba.acceso(PAR, usuario, duenoDe(negocio)));
         MvcResult creado = mvc.perform(post("/v1/negocios/%s/productos".formatted(negocio))
@@ -357,7 +357,7 @@ class AislamientoApiTest {
                 .formatted(productoId, negocio, usuario, negocio));
 
         // Un rechazo (otro negocio) deja su fila `negado`, a nombre de quien lo intentó y sobre el negocio que pidió.
-        UUID ajeno = EscenarioDeApi.crearNegocio(BASE, "Ajeno");
+        UUID ajeno = EscenarioDeApi.crearNegocioActivo(BASE, "Ajeno");
         mvc.perform(post("/v1/negocios/%s/productos".formatted(ajeno)).header("Authorization", autorizacion)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"nombre\":\"Intento\"}")).andExpect(status().isForbidden());
         assertThat(EscenarioDeApi.textos(BASE, """

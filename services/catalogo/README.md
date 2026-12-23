@@ -1,11 +1,14 @@
 # Servicio `catalogo`
 
-Negocios, categorías, productos y artículos de Ruta Luvianos (`docs/84`). **Estado: paso 3 de `docs/84` §9** — esqueleto,
+Negocios, categorías, productos y artículos de Ruta Luvianos (`docs/84`). **Estado: paso 4 de `docs/84` §9** — esqueleto,
 validación de los tokens de `identidad`, esquema `catalogo` con **aislamiento por negocio (RLS)**, auditoría propia,
 **categorías y atributos** (`GET /v1/catalogo/categorias` pública y `/v1/admin/categorias` para el admin con segundo paso) y, nuevo,
 **el negocio**: alta, solicitud de revisión, aprobación, rechazo, suspensión, categorías autorizadas y ficha pública.
-Además hay un endpoint de **prueba de aislamiento**: crear un producto borrador y listar los propios.
-Artículos, fotos, búsqueda, reservas y ganancias llegan en los pasos 4 a 8.
+Y, nuevo (paso 4), **productos, artículos, stock y límites del plan**: crear (siempre `BORRADOR`), editar, publicar, pausar y reactivar
+productos; artículos con precio `DECIMAL(12,2)` y stock; ajuste de stock con motivo y versión; el contador «12 de 40»; y
+`PUT /v1/admin/negocios/{id}/limites-de-plan` (los valores del plan los carga el admin, no el código). **El costo se guarda pero ninguna
+respuesta lo devuelve** (se muestra en el paso 8) y la auditoría lo anota como `[OCULTO]`. Fotos, búsqueda, reservas y ganancias
+llegan en los pasos 5 a 8.
 
 ## Qué es / dónde está / qué hace
 
@@ -44,8 +47,13 @@ Para crear un producto hace falta un token real de `identidad` con rol `dueno:<n
 con `POST /v1/negocios`, ya sin insertar filas a mano):
 
 ```bash
+# 1. El admin (con segundo paso) fija el plan del negocio; sin esa fila no se crea nada (409 PLAN_NO_CONFIGURADO)
+curl -s -X PUT localhost:8071/v1/admin/negocios/$NEGOCIO/limites-de-plan -H "Authorization: Bearer $TOKEN_ADMIN" \
+     -H 'Content-Type: application/json' -d '{"maxProductos":40,"maxUnidades":null,"maxFotos":null,"maxZonas":null}'
+# 2. La persona dueña crea el producto (negocio ACTIVO) con sus artículos y lo lista con el contador
 curl -s -X POST localhost:8071/v1/negocios/$NEGOCIO/productos -H "Authorization: Bearer $TOKEN" \
-     -H 'Content-Type: application/json' -d '{"nombre":"Tortillas de maíz"}'
+     -H 'Content-Type: application/json' \
+     -d '{"nombre":"Tortillas de maíz","articulos":[{"sku":"TORT-1","nombre":"Kilo","precio":"28.50","costo":"19","stock":20,"unidadVenta":"kilo"}]}'
 curl -s localhost:8071/v1/negocios/$NEGOCIO/productos -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -113,6 +121,25 @@ curl -s localhost:8071/v1/negocios/$NEGOCIO/productos -H "Authorization: Bearer 
 - **Lo que solo hace valer el dominio:** devolver a revisión al cambiar domicilio o categoría de un `ACTIVO`, y que un `ACTIVO`
   siga completo, no los exige la base (ver el CHANGELOG, API 0.3.0).
 
+### Dudas del paso 4 (se eligió lo más seguro; ver el CHANGELOG, API 0.4.0)
+
+- Solo un negocio `ACTIVO` crea productos o artículos, publica y reactiva; editar, ajustar stock y pausar se permiten aunque se suspenda.
+- Sin fila de límites no se crea nada (también artículos ni se sube stock). Un límite nulo es «sin límite»; `0` impide crear.
+- Los productos `PAUSADO`, `AGOTADO` y `BORRADOR` cuentan para el límite de productos; las unidades son la suma del `stock` de todos los
+  artículos del negocio. Bajar el stock nunca se rechaza por el plan.
+- Publicar exige un artículo con **stock mayor a 0** (lectura estricta de «precio y stock»).
+- `AGOTADO` sale del stock total del artículo (no de lo disponible = stock − reservado): se afina cuando exista la reserva (paso 7).
+- El artículo no tiene estado propio (docs/84 §3 lo lista sin valores): se omite hasta que se documente.
+- Los valores de atributo se agregan o cambian; no hay forma de quitarlos (no hay `DELETE`).
+- Un negocio suspendido o en revisión puede seguir cambiando precio, nombre y stock de lo que ya tiene (duda de producto: ¿congelar?).
+- `maxFotos` y `maxZonas` se guardan pero nadie los consume todavía (fotos y zonas, pasos futuros).
+- El SKU se compara por una clave (NFKC + minúsculas): «café» NFC y NFD son el mismo; ancho completo y emoji son 400.
+- El costo no se puede borrar con `PUT` de un artículo: `costo: null` es «sin cambio».
+- Pendiente (baja): la guardia no vigila aún `CREATE RULE`, `GRANT … WITH GRANT OPTION`, FK `DEFERRABLE`, funciones `IMMUTABLE`,
+  `CHECK`/`UNIQUE` extra ni `COLLATE`.
+- Unidades del plan = suma de `stock`; las reservadas cuentan (docs/88 §3, decisión 8; duda a confirmar cuando exista `reserva_stock`).
+- `PUT …/limites-de-plan` exige los cuatro límites escritos (`null` = sin límite a propósito) y `version` si ya hay fila.
+
 ## Tabla de problemas comunes
 
 | Si ves… | Suele ser |
@@ -126,12 +153,14 @@ curl -s localhost:8071/v1/negocios/$NEGOCIO/productos -H "Authorization: Bearer 
 | `403 SIN_PERMISO` | En productos: el token no trae rol (`dueno`/`encargado`/`empleado`) en **ese** `negocioId`. En `/v1/negocios/{id}`: no eres la persona dueña |
 | `403 CUENTA_NO_VERIFICADA` | El token no trae `est=ACTIVO`: falta verificar la cuenta en `identidad` |
 | `403 CATEGORIA_NO_PERMITIDA` | La categoría es cerrada sin autorización del admin, prohibida o no existe |
+| `409 NEGOCIO_NO_ACTIVO` | El negocio aún no está aprobado (o está suspendido): no crea productos ni artículos, ni publica |
+| `409 PLAN_NO_CONFIGURADO` / `409 LIMITE_DE_PLAN` | El admin aún no fijó el plan del negocio / ya se llegó al límite de productos o de unidades |
 | `404 NEGOCIO_NO_ENCONTRADO` | Tienes rol en ese negocio pero la fila no existe en `catalogo.negocio` |
 | `Connection refused` en `5423` | El contenedor no está arriba: `cd infra && docker compose up -d` |
 
 ## Pruebas
 
 `/opt/maven/bin/mvn -B clean test` dentro de `services/catalogo` (necesita Docker: Testcontainers levanta `postgres:16-alpine`).
-Cubren `docs/84` §8 C23 y C24, el aislamiento a nivel de base, la validación de tokens por JWKS (firma, `alg`, `kid`, expiración, JWKS
+Cubren `docs/84` §8 C23 y C24, `docs/88` P1 a P30 (productos, artículos, stock y límites), el aislamiento a nivel de base, la validación de tokens por JWKS (firma, `alg`, `kid`, expiración, JWKS
 caído, rotación), la auditoría (si falla, la operación se cancela) y la migración desde cero. Verificadores de arquitectura:
 `./scripts/check-arquitectura.sh --estricto` y `./scripts/check-java21.sh` (cubren los dos servicios).

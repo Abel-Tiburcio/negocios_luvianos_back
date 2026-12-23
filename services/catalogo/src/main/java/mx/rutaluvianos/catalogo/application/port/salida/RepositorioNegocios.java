@@ -22,6 +22,12 @@ public interface RepositorioNegocios {
     /** El negocio con su sucursal (dos consultas); vacío si la base no lo deja ver. */
     Optional<Negocio> buscar(UUID negocioId);
 
+    /**
+     * Como {@link #buscar} pero toma el candado de la fila del negocio hasta el fin de la transacción: serializa lo que cuenta
+     * productos o unidades contra el límite del plan (dos altas a la vez no pasan las dos por el último lugar).
+     */
+    Optional<Negocio> buscarBloqueando(UUID negocioId);
+
     /** Guarda un negocio nuevo con su sucursal si la trae (siempre {@code BORRADOR}; el negocio activo es este). */
     void guardarNuevo(Negocio negocio);
 

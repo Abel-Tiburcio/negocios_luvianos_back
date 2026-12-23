@@ -148,7 +148,8 @@ class GuardiaDeAislamientoFinoTest {
 
     @Test
     void privilegios_de_mas_sobre_producto_y_negocio_no_arrancan_uno_por_uno() {
-        for (String privilegio : new String[] {"UPDATE", "DELETE", "TRUNCATE"}) {
+        // Desde V4 el producto se cambia (UPDATE es lo esperado); borrarlo o vaciarlo, nunca.
+        for (String privilegio : new String[] {"DELETE", "TRUNCATE"}) {
             String base = PostgresDePrueba.baseMigrada();
             EscenarioDeApi.ejecutar(base, "GRANT %s ON catalogo.producto TO catalogo_aplicacion".formatted(privilegio));
             debeBloquear(base, "producto:%s".formatted(privilegio));
@@ -164,8 +165,8 @@ class GuardiaDeAislamientoFinoTest {
     @Test
     void un_privilegio_por_columna_cuenta_igual() {
         String base = PostgresDePrueba.baseMigrada();
-        EscenarioDeApi.ejecutar(base, "GRANT UPDATE (nombre) ON catalogo.producto TO catalogo_aplicacion");
-        debeBloquear(base, "producto:UPDATE");
+        EscenarioDeApi.ejecutar(base, "GRANT UPDATE (accion) ON catalogo.auditoria TO catalogo_aplicacion");
+        debeBloquear(base, "auditoria:UPDATE");
         String otra = PostgresDePrueba.baseMigrada();
         EscenarioDeApi.ejecutar(otra, "GRANT SELECT (accion) ON catalogo.auditoria TO catalogo_aplicacion");
         debeBloquear(otra, "auditoria:SELECT");

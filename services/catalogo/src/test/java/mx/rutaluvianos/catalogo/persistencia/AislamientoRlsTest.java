@@ -226,7 +226,6 @@ class AislamientoRlsTest {
             fijarNegocio(c, NEGOCIO_A);
             for (String sql : List.of(
                     "DELETE FROM catalogo.producto",
-                    "UPDATE catalogo.producto SET nombre = 'x'",
                     "TRUNCATE catalogo.producto",
                     "INSERT INTO catalogo.negocio (id, usuario_dueno_id, nombre_comercial, creado_en) VALUES (gen_random_uuid(), gen_random_uuid(), 'x', now())",
                     "DELETE FROM catalogo.negocio")) {

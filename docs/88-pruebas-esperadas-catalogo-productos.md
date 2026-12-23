@@ -49,3 +49,6 @@ Las tablas `producto` (se completan las columnas de `docs/84` §3), `articulo`, 
 4. El costo se guarda desde este paso pero se muestra en el paso 8, junto con el permiso `ver_costo`.
 5. El SKU es único por negocio.
 6. El peso y las medidas se piden para **publicar**, no para guardar un borrador.
+7. 🟡 **El SKU** (decisión del paso 4, tras la revisión): se guarda en NFC y solo admite letras, números, marcas, espacio y `- _ . / #` (largo 1 a 128 sin controles); ancho completo, ligaduras, emoji y símbolos son `400`. La unicidad por negocio se decide sobre una clave `sku_clave` = NFKC + minúsculas con `Locale.ROOT`: «café» NFC y NFD, `A-1` y `a-1`, `İ` e `i̇` son el mismo SKU. Limitación conocida: no es un plegado completo de mayúsculas; `ß` y `SS` NO se pliegan igual (son SKU distintos) y `ΑΣ` y `Ασ` (sigma final) tampoco.
+8. 🟡 **Las unidades del plan** son la suma de `stock` de los artículos del negocio (las reservadas siguen contando: siguen siendo del negocio hasta que se venden). Los documentos no dicen otra cosa; es una duda a confirmar cuando exista `reserva_stock`.
+9. 🟡 El estado `AGOTADO` también lo mueve un disparador de la base (con `version` +1 del producto) si el stock cambia por SQL directo; por la API lo relee el dominio y la auditoría anota el estado de antes y de después.

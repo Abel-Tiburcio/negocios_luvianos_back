@@ -57,7 +57,7 @@ class LimiteDeTasaApiTest {
 
     @BeforeAll
     static void negocio() {
-        negocio = EscenarioDeApi.crearNegocio(BASE, "Abarrotes Doña Mary");
+        negocio = EscenarioDeApi.crearNegocioActivo(BASE, "Abarrotes Doña Mary");
     }
 
     @AfterAll

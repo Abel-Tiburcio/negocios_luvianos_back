@@ -28,6 +28,34 @@ public final class EscenarioDeApi {
         return id;
     }
 
+    /**
+     * Un negocio ya aprobado ({@code ACTIVO}) con un plan SIN límites (todos nulos). Se inserta saltándose los disparadores
+     * (solo el superusuario puede): el camino normal de aprobación se prueba en sus propias pruebas.
+     */
+    public static UUID crearNegocioActivo(String base, String nombre) {
+        return crearNegocioActivoConPlan(base, nombre, null, null);
+    }
+
+    /** Un negocio {@code ACTIVO} con los límites que se pidan ({@code null} = sin límite). */
+    public static UUID crearNegocioActivoConPlan(String base, String nombre, Integer maxProductos, Integer maxUnidades) {
+        UUID id = UUID.randomUUID();
+        ejecutar(base, "SET session_replication_role = replica", """
+                INSERT INTO catalogo.negocio (id, usuario_dueno_id, nombre_comercial, estado, creado_en)
+                VALUES ('%s', gen_random_uuid(), '%s', 'ACTIVO', now())
+                """.formatted(id, nombre));
+        fijarPlan(base, id, maxProductos, maxUnidades);
+        return id;
+    }
+
+    /** Fija (o reemplaza) la fila de límites de un negocio, como superusuario. */
+    public static void fijarPlan(String base, UUID negocioId, Integer maxProductos, Integer maxUnidades) {
+        ejecutar(base, """
+                INSERT INTO catalogo.limite_de_plan_negocio (negocio_id, max_productos, max_unidades, creado_en, actualizado_en)
+                VALUES ('%s', %s, %s, now(), now())
+                ON CONFLICT (negocio_id) DO UPDATE SET max_productos = EXCLUDED.max_productos, max_unidades = EXCLUDED.max_unidades
+                """.formatted(negocioId, maxProductos == null ? "NULL" : maxProductos, maxUnidades == null ? "NULL" : maxUnidades));
+    }
+
     /** Cuántas filas hay de verdad (como superusuario). */
     public static long contar(String base, String sql) {
         try (Connection c = PostgresDePrueba.superusuario(base); Statement s = c.createStatement();

@@ -53,9 +53,10 @@ class MigracionV1Test {
         // V1: negocio, producto, auditoria. V2 (paso 2) agrega las dos tablas globales de categorias.
         assertThat(columna("SELECT tablename FROM pg_tables WHERE schemaname = 'catalogo'"))
                 .containsExactlyInAnyOrder("negocio", "producto", "auditoria", "categoria", "atributo_categoria",
-                        "sucursal", "negocio_categoria_autorizada", "flyway_schema_history");
+                        "sucursal", "negocio_categoria_autorizada", "articulo", "valor_atributo", "limite_de_plan_negocio",
+                        "flyway_schema_history");
         assertThat(columna("SELECT version FROM catalogo.flyway_schema_history WHERE success AND version IS NOT NULL ORDER BY installed_rank"))
-                .containsExactly("1", "2", "3");
+                .containsExactly("1", "2", "3", "4");
     }
 
     @Test
@@ -89,7 +90,8 @@ class MigracionV1Test {
                 "auditoria:INSERT", "categoria:INSERT", "categoria:SELECT", "categoria:UPDATE", "negocio:ALL", "negocio:SELECT",
                 "negocio:SELECT", "negocio:SELECT", "negocio_categoria_autorizada:INSERT",
                 "negocio_categoria_autorizada:SELECT", "negocio_categoria_autorizada:SELECT", "producto:ALL",
-                "sucursal:ALL", "sucursal:SELECT");
+                "sucursal:ALL", "sucursal:SELECT", "articulo:ALL", "valor_atributo:ALL", "limite_de_plan_negocio:SELECT",
+                "limite_de_plan_negocio:INSERT", "limite_de_plan_negocio:UPDATE");
         assertThat(columna("""
                 SELECT qual FROM pg_policies WHERE schemaname = 'catalogo' AND tablename = 'producto'
                 """).getFirst()).contains("negocio_activo()").contains("negocio_id");
@@ -130,8 +132,10 @@ class MigracionV1Test {
                 """)).containsExactlyInAnyOrder("atributo_categoria:INSERT", "atributo_categoria:SELECT", "atributo_categoria:UPDATE",
                 "auditoria:INSERT", "categoria:INSERT", "categoria:SELECT", "categoria:UPDATE",
                 "negocio:INSERT", "negocio:SELECT", "negocio:UPDATE", "negocio_categoria_autorizada:INSERT",
-                "negocio_categoria_autorizada:SELECT", "producto:INSERT", "producto:SELECT", "sucursal:INSERT",
-                "sucursal:SELECT", "sucursal:UPDATE");
+                "negocio_categoria_autorizada:SELECT", "producto:INSERT", "producto:SELECT", "producto:UPDATE", "sucursal:INSERT",
+                "sucursal:SELECT", "sucursal:UPDATE", "articulo:INSERT", "articulo:SELECT",
+                "valor_atributo:INSERT", "valor_atributo:SELECT", "valor_atributo:UPDATE", "limite_de_plan_negocio:INSERT",
+                "limite_de_plan_negocio:SELECT", "limite_de_plan_negocio:UPDATE");
     }
 
     @Test
@@ -169,6 +173,8 @@ class MigracionV1Test {
             ResultSet repetidos = s.executeQuery("SELECT count(*) FROM catalogo.negocio WHERE nombre_comercial = 'Tienda'");
             repetidos.next();
             assertThat(repetidos.getInt(1)).isEqualTo(2);
+            // Los CHECK de la V1 se prueban solos: sin los disparadores (que desde la V4 se les adelantan).
+            s.execute("SET session_replication_role = replica");
             assertThatThrownBy(() -> s.execute("""
                     INSERT INTO catalogo.producto (id, negocio_id, nombre, estado, creado_en)
                     VALUES (gen_random_uuid(), '%s', 'X', 'INVENTADO', now())

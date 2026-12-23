@@ -260,3 +260,18 @@ Detalle y decisiones por confirmar: `docs/83` §9.
 **Qué trae:** `negocio`, `sucursal` y `negocio_categoria_autorizada` (V3); ciclo `BORRADOR → EN_REVISION → ACTIVO ⇄ SUSPENDIDO` con trigger en la base; cambiar domicilio o categoría de un activo lo devuelve a revisión; un admin nunca decide sobre su propio negocio; ficha pública sin teléfono ni datos internos; la guardia de arranque compara ahora el cuerpo de las funciones y la definición completa de los CHECK.
 
 **Límites conocidos:** la lectura pública de los activos vive en la base y expone teléfono y dueño a cualquier transacción (la aplicación solo proyecta 6 columnas); el horario no expresa cierre pasada la medianoche; la autorización de categoría no se revoca; `municipioId` y `zonaId` sin validar.
+
+## Entrega C4 (23-12-2026): `catalogo` paso 4, productos, artículos, stock y límites del plan (`docs/88`, P1 a P30)
+
+**Quien audita:** el coordinador · **Revisión independiente:** tres rondas (1.ª: 65 mutaciones propias, CAMBIOS NECESARIOS; 2.ª: 50 mutaciones propias, CAMBIOS NECESARIOS; 3.ª: 28 mutaciones propias, **APROBADO** con 3 observaciones bajas: faltan pruebas para el candado de `crear` artículo, el de `ajustarStock` y el 409 de un alta de límites con `version` y sin fila).
+
+| # | Regla | Comando | Salida real (resumen) | ✅/❌ | Si ❌: qué falta |
+|---|---|---|---|---|---|
+| 3-4 | Cero frameworks ni imports del borde en el núcleo | `grep -rnE "org.springframework\|jakarta.persistence\|java.sql\|java.net.http" domain application` | 0 coincidencias | ✅ | — |
+| 8 | Java 21 | `./scripts/check-java21.sh` | «Java 21 respetado ✅ (avisos: 0)» | ✅ | — |
+| 9 | Arquitectura | `./scripts/check-arquitectura.sh --estricto` | «arquitectura respetada ✅ (modo estricto)» | ✅ | — |
+| 10 | Pruebas | `mvn -B clean test` en `services/catalogo` | **`Tests run: 998, Failures: 0, Errors: 0, Skipped: 0`** (el orden aleatorio lo corrió el desarrollador, no yo) | ✅ | — |
+| 12 | Sin `.orig`, `.rej` ni `.mutbak` | `find . -name '*.orig' -o -name '*.rej' -o -name '*.mutbak'` | 0 | ✅ | — |
+| — | Mutación propia del coordinador | JSON estricto apagado en `application.yml` | `ProductosRevisionApiTest`: 1 falla (la mutación muere); archivo restaurado | ✅ | — |
+
+**Dudas para el dueño:** un negocio suspendido puede subir stock y cambiar precios; publicar, pausar y reactivar aceptan que no se mande `version`; el SKU solo admite letras, números, espacio y `- _ . / #`; el JSON con claves repetidas da 400 en todo el servicio; `maxFotos` y `maxZonas` se guardan pero nadie los usa hasta los pasos siguientes.
