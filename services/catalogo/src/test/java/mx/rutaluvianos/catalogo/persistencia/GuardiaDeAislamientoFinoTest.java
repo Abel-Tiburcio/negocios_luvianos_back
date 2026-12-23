@@ -153,7 +153,8 @@ class GuardiaDeAislamientoFinoTest {
             EscenarioDeApi.ejecutar(base, "GRANT %s ON catalogo.producto TO catalogo_aplicacion".formatted(privilegio));
             debeBloquear(base, "producto:%s".formatted(privilegio));
         }
-        for (String privilegio : new String[] {"INSERT", "UPDATE", "DELETE"}) {
+        // Desde V3 el negocio se crea y se cambia (INSERT y UPDATE son lo esperado); borrarlo, nunca.
+        for (String privilegio : new String[] {"DELETE", "TRUNCATE"}) {
             String base = PostgresDePrueba.baseMigrada();
             EscenarioDeApi.ejecutar(base, "GRANT %s ON catalogo.negocio TO catalogo_aplicacion".formatted(privilegio));
             debeBloquear(base, "negocio:%s".formatted(privilegio));

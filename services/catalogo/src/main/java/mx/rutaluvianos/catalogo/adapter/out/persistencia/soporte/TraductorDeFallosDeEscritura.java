@@ -18,6 +18,16 @@ public final class TraductorDeFallosDeEscritura {
     private TraductorDeFallosDeEscritura() {
     }
 
+    /** Solo el control optimista: otra persona cambió lo mismo a la vez ({@link VersionDesactualizada}); lo demás, igual. */
+    public static RuntimeException traducirVersion(PersistenceException fallo) {
+        for (Throwable actual = fallo; actual != null; actual = actual.getCause() == actual ? null : actual.getCause()) {
+            if (actual instanceof OptimisticLockException || actual instanceof org.hibernate.StaleStateException) {
+                return new VersionDesactualizada();
+            }
+        }
+        return fallo;
+    }
+
     /**
      * @param indiceDeNombre nombre del índice único que protege el nombre ({@code uq_categoria_nombre}, ...)
      * @param mensajeRepetido lo que se le dice a la persona si el nombre ya existe

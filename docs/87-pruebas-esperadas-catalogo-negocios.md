@@ -1,6 +1,6 @@
 # 87 — Qué se espera de las pruebas: `catalogo` paso 3, el negocio (alta, revisión, aprobación y suspensión)
 
-**Estado:** ✅ Escrito el 22-12-2026 antes de programar (`AGENTS.md` 11.1) · **Base:** `docs/84` §3, §4.1, §5.2, §5.3, C1 a C8, C27, K3 · `docs/41` §2.2 · **No es nuevo requisito:** baja a casos lo ya decidido; lo que propongo va con 🟡 y sale en la lista final de dudas.
+**Estado:** ✅ Construido y revisado el 22-12-2026 (802 pruebas). Escrito el 22-12-2026 antes de programar (`AGENTS.md` 11.1) · **Base:** `docs/84` §3, §4.1, §5.2, §5.3, C1 a C8, C27, K3 · `docs/41` §2.2 · **No es nuevo requisito:** baja a casos lo ya decidido; lo que propongo va con 🟡 y sale en la lista final de dudas.
 
 ## 1. Qué entra
 

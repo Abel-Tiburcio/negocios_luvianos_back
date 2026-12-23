@@ -91,7 +91,7 @@ class ServicioCrearProductoBorradorTest {
         }
         rastro.add(evento);
     };
-    private final RepositorioNegocios negocios = id -> negocioExiste;
+    private final RepositorioNegocios negocios = new RepositorioDeNegociosEnMemoria(() -> negocioExiste);
     private final RepositorioProductos productos = new RepositorioProductos() {
         @Override
         public void guardar(Producto producto) {

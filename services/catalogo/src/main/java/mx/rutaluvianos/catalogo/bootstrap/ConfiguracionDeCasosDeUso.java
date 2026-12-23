@@ -24,6 +24,23 @@ import mx.rutaluvianos.catalogo.application.port.salida.RepositorioAtributosDeCa
 import mx.rutaluvianos.catalogo.application.port.salida.RepositorioCategorias;
 import mx.rutaluvianos.catalogo.application.port.salida.RepositorioNegocios;
 import mx.rutaluvianos.catalogo.application.port.salida.RepositorioProductos;
+import mx.rutaluvianos.catalogo.application.caso.ServicioAdministrarNegocios;
+import mx.rutaluvianos.catalogo.application.caso.ServicioConsultarFichaDeNegocio;
+import mx.rutaluvianos.catalogo.application.caso.ServicioConsultarNegociosDelDueno;
+import mx.rutaluvianos.catalogo.application.caso.ServicioCrearNegocio;
+import mx.rutaluvianos.catalogo.application.caso.ServicioEditarNegocio;
+import mx.rutaluvianos.catalogo.application.caso.ServicioSolicitarRevisionDeNegocio;
+import mx.rutaluvianos.catalogo.application.port.entrada.AdministrarNegocios;
+import mx.rutaluvianos.catalogo.application.port.entrada.ConsultarFichaDeNegocio;
+import mx.rutaluvianos.catalogo.application.port.entrada.ConsultarNegociosDelDueno;
+import mx.rutaluvianos.catalogo.application.port.entrada.CrearNegocio;
+import mx.rutaluvianos.catalogo.application.port.entrada.EditarNegocio;
+import mx.rutaluvianos.catalogo.application.port.entrada.SolicitarRevisionDeNegocio;
+import mx.rutaluvianos.catalogo.application.port.salida.RepositorioCategoriasAutorizadas;
+import mx.rutaluvianos.catalogo.application.port.salida.TransaccionDeAdministracionDeNegocio;
+import mx.rutaluvianos.catalogo.application.port.salida.TransaccionDelDueno;
+import mx.rutaluvianos.catalogo.application.soporte.OperacionAuditadaDeAdministracionDeNegocio;
+import mx.rutaluvianos.catalogo.application.soporte.OperacionAuditadaDeAdministracionDeNegocioTransaccional;
 import mx.rutaluvianos.catalogo.application.port.salida.Transaccion;
 import mx.rutaluvianos.catalogo.application.port.salida.TransaccionDeAdministracion;
 import mx.rutaluvianos.catalogo.application.soporte.FiltroDeRechazosAuditados;
@@ -91,5 +108,53 @@ public class ConfiguracionDeCasosDeUso {
             RepositorioCategorias categorias, RepositorioAtributosDeCategoria atributos, GeneradorId ids, Reloj reloj,
             FiltroDeRechazosAuditados rechazos) {
         return new ServicioAdministrarAtributos(operacionAuditada, categorias, atributos, ids, reloj, rechazos);
+    }
+
+    @Bean
+    OperacionAuditadaDeAdministracionDeNegocio operacionAuditadaDeAdministracionDeNegocio(
+            TransaccionDeAdministracionDeNegocio administracion, Transaccion transaccion, RegistroDeAuditoria auditoria) {
+        return new OperacionAuditadaDeAdministracionDeNegocioTransaccional(administracion, transaccion, auditoria);
+    }
+
+    @Bean
+    CrearNegocio crearNegocio(OperacionAuditada operacionAuditada, RepositorioNegocios negocios,
+            RepositorioCategorias categorias, GeneradorId ids, Reloj reloj, FiltroDeRechazosAuditados rechazos) {
+        return new ServicioCrearNegocio(operacionAuditada, negocios, categorias, ids, reloj, rechazos);
+    }
+
+    @Bean
+    EditarNegocio editarNegocio(OperacionAuditada operacionAuditada, RepositorioNegocios negocios,
+            RepositorioCategorias categorias, RepositorioCategoriasAutorizadas autorizadas, GeneradorId ids, Reloj reloj,
+            FiltroDeRechazosAuditados rechazos) {
+        return new ServicioEditarNegocio(operacionAuditada, negocios, categorias, autorizadas, ids, reloj, rechazos);
+    }
+
+    @Bean
+    SolicitarRevisionDeNegocio solicitarRevisionDeNegocio(OperacionAuditada operacionAuditada,
+            RepositorioNegocios negocios, RepositorioCategorias categorias, RepositorioCategoriasAutorizadas autorizadas,
+            Reloj reloj, FiltroDeRechazosAuditados rechazos) {
+        return new ServicioSolicitarRevisionDeNegocio(operacionAuditada, negocios, categorias, autorizadas, reloj,
+                rechazos);
+    }
+
+    @Bean
+    ConsultarNegociosDelDueno consultarNegociosDelDueno(Transaccion transaccion, TransaccionDelDueno transaccionDelDueno,
+            RepositorioNegocios negocios, @Value("${rutaluvianos.listado.maximo}") int maximo) {
+        return new ServicioConsultarNegociosDelDueno(transaccion, transaccionDelDueno, negocios, maximo);
+    }
+
+    @Bean
+    AdministrarNegocios administrarNegocios(OperacionAuditadaDeAdministracionDeNegocio operacionAuditada,
+            TransaccionDeAdministracion administracion, RepositorioNegocios negocios, RepositorioCategorias categorias,
+            RepositorioCategoriasAutorizadas autorizadas, GeneradorId ids, Reloj reloj, FiltroDeRechazosAuditados rechazos,
+            @Value("${rutaluvianos.listado.maximo}") int maximo) {
+        return new ServicioAdministrarNegocios(operacionAuditada, administracion, negocios, categorias, autorizadas, ids,
+                reloj, rechazos, maximo);
+    }
+
+    @Bean
+    ConsultarFichaDeNegocio consultarFichaDeNegocio(Transaccion transaccion, RepositorioNegocios negocios,
+            RepositorioCategorias categorias) {
+        return new ServicioConsultarFichaDeNegocio(transaccion, negocios, categorias);
     }
 }

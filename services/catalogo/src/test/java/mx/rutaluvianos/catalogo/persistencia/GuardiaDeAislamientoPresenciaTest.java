@@ -122,8 +122,8 @@ class GuardiaDeAislamientoPresenciaTest {
                         "REVOKE INSERT ON catalogo.auditoria FROM catalogo_aplicacion"),
                 caso("G6 DELETE sobre categoria", "categoria:DELETE",
                         "GRANT DELETE ON catalogo.categoria TO catalogo_aplicacion"),
-                caso("G7 UPDATE de una columna de negocio", "negocio:UPDATE",
-                        "GRANT UPDATE (nombre_comercial) ON catalogo.negocio TO catalogo_aplicacion"),
+                caso("G7 DELETE de negocio (V3 si da INSERT y UPDATE, nunca DELETE)", "negocio:DELETE",
+                        "GRANT DELETE ON catalogo.negocio TO catalogo_aplicacion"),
                 // --- disparadores: existentes, habilitados, de fila, antes de insertar o actualizar, con su cuerpo
                 caso("G8 sin disparador de categoria", "disparador categoria.trg_categoria_reglas",
                         "DROP TRIGGER trg_categoria_reglas ON catalogo.categoria"),

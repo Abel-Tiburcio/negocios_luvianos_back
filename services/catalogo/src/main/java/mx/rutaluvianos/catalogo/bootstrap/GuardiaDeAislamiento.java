@@ -52,7 +52,11 @@ public class GuardiaDeAislamiento implements SmartInitializingSingleton {
 
     /** Lo único que la aplicación puede hacer en cada tabla. Una tabla que no está aquí no debe tener privilegios. */
     static final Map<String, Set<String>> PRIVILEGIOS_ESPERADOS = Map.of(
-            "negocio", Set.of("SELECT"),
+            // V3: el negocio se crea y se cambia (nunca DELETE: un negocio se suspende, no se borra).
+            "negocio", Set.of("SELECT", "INSERT", "UPDATE"),
+            "sucursal", Set.of("SELECT", "INSERT", "UPDATE"),
+            // Las autorizaciones de categorías cerradas solo se agregan y se leen.
+            "negocio_categoria_autorizada", Set.of("SELECT", "INSERT"),
             "producto", Set.of("SELECT", "INSERT"),
             "auditoria", Set.of("INSERT"),
             // Tablas GLOBALES (sin negocio_id): se leen para todos y solo las escribe el administrador (V2).
@@ -82,24 +86,56 @@ public class GuardiaDeAislamiento implements SmartInitializingSingleton {
 
     /** Las políticas que debe tener cada tabla, ni una más ni una menos (el nombre y qué comando cubre). */
     private static final Map<String, Map<String, String>> POLITICAS_EXACTAS = Map.of(
-            "negocio", Map.of("aislamiento_por_negocio", "*"),
+            "negocio", Map.of("aislamiento_por_negocio", "*", "lectura_admin", "r", "lectura_publica", "r",
+                    "lectura_del_dueno", "r"),
+            "sucursal", Map.of("aislamiento_por_negocio", "*", "lectura_admin", "r"),
+            "negocio_categoria_autorizada", Map.of("lectura_por_negocio", "r", "lectura_admin", "r",
+                    "escritura_admin_insertar", "a"),
             "producto", Map.of("aislamiento_por_negocio", "*"),
             "auditoria", Map.of(POLITICA_SOLO_AGREGAR, "a"),
             "categoria", POLITICAS_DE_TABLAS_GLOBALES,
             "atributo_categoria", POLITICAS_DE_TABLAS_GLOBALES);
 
+    /**
+     * Las políticas que NO son «por negocio activo», con su expresión exacta ya normalizada (minúsculas, sin
+     * {@code catalogo.}, sin {@code ::text}, sin espacios ni paréntesis). Cada una abre una lectura concreta y nada más:
+     * el admin (solo la transacción de administración fija {@code app.admin}), el público (solo negocios
+     * {@code ACTIVO}) y la persona dueña (solo SUS negocios). Una política nueva, o una de estas con otra expresión
+     * (por ejemplo {@code true}), hace que el servicio no arranque.
+     */
+    static final Map<String, String> POLITICAS_ESPECIALES = Map.of(
+            "negocio.lectura_admin", "admin_activo",
+            "negocio.lectura_publica", "estado='activo'",
+            "negocio.lectura_del_dueno", "usuario_dueno_id=dueno_activo",
+            "sucursal.lectura_admin", "admin_activo",
+            "negocio_categoria_autorizada.lectura_admin", "admin_activo",
+            "negocio_categoria_autorizada.escritura_admin_insertar", "admin_activoandnegocio_id=negocio_activo",
+            // Las que escriben, también completas (USING y WITH CHECK): una que dejara de comparar con el negocio activo
+            // en la parte de escritura abriría escribir en cualquier negocio.
+            "negocio.aislamiento_por_negocio", "id=negocio_activoid=negocio_activo",
+            "sucursal.aislamiento_por_negocio", "negocio_id=negocio_activonegocio_id=negocio_activo",
+            "negocio_categoria_autorizada.lectura_por_negocio", "negocio_id=negocio_activo");
+
     private static final String DISPARADOR_DE_CATEGORIA = "trg_categoria_reglas";
     private static final String DISPARADOR_DE_ATRIBUTO = "trg_atributo_categoria_reglas";
 
-    /** tabla, disparador, función y cuántos {@code RAISE EXCEPTION} lleva su cuerpo (cada uno es una regla). */
+    /**
+     * tabla, disparador, función, cuántos {@code RAISE EXCEPTION} lleva su cuerpo (cada uno es una regla) y su tipo de
+     * PostgreSQL: 23 = fila + antes + insertar + actualizar; 7 = fila + antes + insertar.
+     */
     private static final List<String[]> DISPARADORES = List.of(
-            new String[] {"categoria", DISPARADOR_DE_CATEGORIA, "categoria_reglas", "5"},
-            new String[] {"atributo_categoria", DISPARADOR_DE_ATRIBUTO, "atributo_categoria_reglas", "2"});
+            new String[] {"categoria", DISPARADOR_DE_CATEGORIA, "categoria_reglas", "5", "23"},
+            new String[] {"atributo_categoria", DISPARADOR_DE_ATRIBUTO, "atributo_categoria_reglas", "2", "23"},
+            new String[] {"negocio", "trg_negocio_reglas", "negocio_reglas", "5", "23"},
+            new String[] {"negocio_categoria_autorizada", "trg_negocio_categoria_autorizada_reglas",
+                    "negocio_categoria_autorizada_reglas", "1", "7"});
 
     /** nombre del índice -> tabla y un fragmento que debe aparecer en su definición (único, sin condición parcial). */
     private static final Map<String, String[]> INDICES_UNICOS = Map.of(
             "uq_categoria_nombre", new String[] {"categoria", "coalesce(padre_id, '00000000-0000-0000-0000-000000000000'::uuid), nombre_normalizado"},
-            "uq_atributo_categoria_nombre", new String[] {"atributo_categoria", "(categoria_id, nombre_normalizado)"});
+            "uq_atributo_categoria_nombre", new String[] {"atributo_categoria", "(categoria_id, nombre_normalizado)"},
+            "uq_sucursal_negocio", new String[] {"sucursal", "(negocio_id)"},
+            "uq_negocio_categoria_autorizada", new String[] {"negocio_categoria_autorizada", "(negocio_id, categoria_id)"});
 
     /** Restricción -> fragmentos que debe traer su definición (vacío: basta con que exista y esté validada). */
     private static final Map<String, List<String>> RESTRICCIONES = Map.ofEntries(
@@ -113,10 +149,53 @@ public class GuardiaDeAislamiento implements SmartInitializingSingleton {
             Map.entry("fk_atributo_categoria", List.of()),
             Map.entry("chk_atributo_nivel", List.of("'producto'", "'articulo'")),
             Map.entry("chk_atributo_nombre", List.of("100")),
-            Map.entry("chk_atributo_normalizado", List.of("nombre_normalizado")));
+            Map.entry("chk_atributo_normalizado", List.of("nombre_normalizado")),
+            Map.entry("chk_negocio_estado", List.of("'borrador'", "'en_revision'", "'activo'", "'suspendido'")),
+            Map.entry("chk_negocio_nombre_texto", List.of("120")),
+            Map.entry("chk_negocio_descripcion", List.of("2000")),
+            Map.entry("chk_negocio_telefono", List.of("telefono")),
+            Map.entry("chk_negocio_logo", List.of("https")),
+            Map.entry("chk_negocio_motivo_rechazo", List.of("'borrador'", "500")),
+            Map.entry("chk_negocio_motivo_suspension", List.of("'suspendido'", "500")),
+            Map.entry("pk_sucursal", List.of()),
+            Map.entry("fk_sucursal_negocio", List.of()),
+            Map.entry("chk_sucursal_domicilio_completo", List.of("lat", "lng")),
+            Map.entry("chk_sucursal_pin_rango", List.of("90", "180")),
+            Map.entry("chk_sucursal_direccion", List.of("300")),
+            Map.entry("chk_sucursal_horario", List.of("28")),
+            Map.entry("pk_negocio_categoria_autorizada", List.of()),
+            Map.entry("fk_nca_negocio", List.of()),
+            Map.entry("fk_nca_categoria", List.of()),
+            Map.entry("chk_nca_evidencia", List.of("evidencia_ref")));
+
+    /**
+     * Función de reglas de V3 -> md5 de su cuerpo con espacios colapsados y en minúsculas. Contar los
+     * {@code RAISE EXCEPTION} no basta: cambiar una condición ({@code IN ('ACTIVO','BORRADOR')} por otra) no cambia la
+     * cuenta. Si se edita la migración V3, se recalcula con
+     * {@code md5(regexp_replace(lower(btrim(prosrc)), '\\s+', ' ', 'g'))}.
+     */
+    private static final Map<String, String> CUERPOS_DE_REGLAS = Map.of(
+            "negocio_reglas", "4370987b49ccf36e34d2c9a9691be4a6",
+            "negocio_categoria_autorizada_reglas", "558bcf76904c7dbf1f52d9b3ec090682");
+
+    /** Los CHECK de V3 (y el nombre de V1) con su definición COMPLETA, en minúsculas y con espacios colapsados. */
+    private static final Map<String, String> DEFINICIONES_COMPLETAS = Map.ofEntries(
+            Map.entry("chk_nca_evidencia", "check (((btrim(evidencia_ref) <> ''::text) and (char_length(evidencia_ref) <= 500) and (evidencia_ref !~ '[[:cntrl:]]'::text)))"),
+            Map.entry("chk_negocio_descripcion", "check (((descripcion is null) or ((char_length(descripcion) <= 2000) and (descripcion !~ '[\\x01-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]'::text))))"),
+            Map.entry("chk_negocio_estado", "check ((estado = any (array['borrador'::text, 'en_revision'::text, 'activo'::text, 'suspendido'::text])))"),
+            Map.entry("chk_negocio_logo", "check (((logo_url is null) or ((logo_url ~ '^https://[^[:space:][:cntrl:]]+$'::text) and (char_length(logo_url) <= 500))))"),
+            Map.entry("chk_negocio_motivo_rechazo", "check (((motivo_rechazo is null) or ((estado = 'borrador'::text) and (btrim(motivo_rechazo) <> ''::text) and (char_length(motivo_rechazo) <= 500))))"),
+            Map.entry("chk_negocio_motivo_suspension", "check ((((estado = 'suspendido'::text) and (motivo_suspension is not null) and (btrim(motivo_suspension) <> ''::text) and (char_length(motivo_suspension) <= 500)) or ((estado <> 'suspendido'::text) and (motivo_suspension is null))))"),
+            Map.entry("chk_negocio_nombre_texto", "check (((char_length(btrim(nombre_comercial)) <= 120) and (nombre_comercial !~ '[[:cntrl:]]'::text)))"),
+            Map.entry("chk_negocio_telefono", "check (((telefono is null) or (telefono ~ '^\\+?[0-9]{10,15}$'::text)))"),
+            Map.entry("chk_sucursal_direccion", "check (((direccion is null) or ((btrim(direccion) <> ''::text) and (char_length(direccion) <= 300) and (direccion !~ '[[:cntrl:]]'::text))))"),
+            Map.entry("chk_sucursal_domicilio_completo", "check ((((direccion is null) and (lat is null) and (lng is null)) or ((direccion is not null) and (lat is not null) and (lng is not null))))"),
+            Map.entry("chk_sucursal_horario", "check (((horario is null) or ((jsonb_typeof(horario) = 'array'::text) and ((jsonb_array_length(horario) >= 1) and (jsonb_array_length(horario) <= 28)))))"),
+            Map.entry("chk_sucursal_pin_rango", "check ((((lat is null) or ((lat >= ('-90'::integer)::numeric) and (lat <= (90)::numeric))) and ((lng is null) or ((lng >= ('-180'::integer)::numeric) and (lng <= (180)::numeric)))))"));
 
     /** Las funciones de las que dependen las políticas: estables, sin privilegios de dueño y con este cuerpo. */
     private static final Map<String, String> FUNCIONES_DE_POLITICAS = Map.of(
+            "dueno_activo", "select nullif(current_setting('app.dueno_id', true), '')::uuid",
             "admin_activo", "select coalesce(current_setting('app.admin', true), '') = 'true'",
             "negocio_activo", "select nullif(current_setting('app.negocio_id', true), '')::uuid");
 
@@ -151,7 +230,8 @@ public class GuardiaDeAislamiento implements SmartInitializingSingleton {
             """;
 
     private static final String RESTRICCIONES_PRESENTES = """
-            SELECT k.conname AS nombre, k.convalidated AS validada, lower(pg_get_constraintdef(k.oid)) AS definicion
+            SELECT k.conname AS nombre, k.convalidated AS validada,
+                   regexp_replace(lower(pg_get_constraintdef(k.oid)), '\\s+', ' ', 'g') AS definicion
             FROM pg_constraint k JOIN pg_class c ON c.oid = k.conrelid JOIN pg_namespace n ON n.oid = c.relnamespace
             WHERE n.nspname = 'catalogo'
             """;
@@ -160,6 +240,7 @@ public class GuardiaDeAislamiento implements SmartInitializingSingleton {
             SELECT p.proname AS nombre, p.provolatile AS volatilidad, p.prosecdef AS con_privilegios_de_dueno,
                    p.pronargs AS argumentos, p.prorettype::regtype::text AS devuelve,
                    regexp_replace(lower(btrim(p.prosrc)), '\\s+', ' ', 'g') AS cuerpo,
+                   md5(regexp_replace(lower(btrim(p.prosrc)), '\\s+', ' ', 'g')) AS cuerpo_md5,
                    has_function_privilege(current_user, p.oid, 'EXECUTE') AS la_aplicacion_ejecuta,
                    EXISTS (SELECT 1 FROM aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
                            WHERE a.grantee = 0 AND a.privilege_type = 'EXECUTE') AS publico_ejecuta
@@ -336,8 +417,8 @@ public class GuardiaDeAislamiento implements SmartInitializingSingleton {
         for (String[] esperado : DISPARADORES) {
             boolean bueno = presentes.stream().anyMatch(t -> esperado[0].equals(t.get("tabla")) && esperado[1].equals(t.get("disparador"))
                     && "O".equals(String.valueOf(t.get("habilitado")))
-                    // fila (1) + antes (2) + insertar (4) + actualizar (16)
-                    && Integer.valueOf(23).equals(((Number) t.get("tipo")).intValue())
+                    // el tipo es fila (1) + antes (2) + insertar (4) + actualizar (16), según el disparador
+                    && Integer.parseInt(esperado[4]) == ((Number) t.get("tipo")).intValue()
                     && esperado[2].equals(t.get("funcion")) && Boolean.FALSE.equals(t.get("con_condicion"))
                     && Integer.parseInt(esperado[3]) == ((Number) t.get("reglas")).intValue());
             if (!bueno) {
@@ -361,6 +442,13 @@ public class GuardiaDeAislamiento implements SmartInitializingSingleton {
 
     private void comprobarRestricciones(List<String> faltan) {
         List<Map<String, Object>> presentes = jdbc.queryForList(RESTRICCIONES_PRESENTES);
+        DEFINICIONES_COMPLETAS.forEach((nombre, definicion) -> {
+            boolean buena = presentes.stream().anyMatch(k -> nombre.equals(k.get("nombre")) && Boolean.TRUE.equals(k.get("validada"))
+                    && definicion.equals(k.get("definicion")));
+            if (!buena) {
+                faltan.add("restriccion completa %s".formatted(nombre));
+            }
+        });
         RESTRICCIONES.forEach((nombre, fragmentos) -> {
             boolean buena = presentes.stream().anyMatch(k -> nombre.equals(k.get("nombre")) && Boolean.TRUE.equals(k.get("validada"))
                     && fragmentos.stream().allMatch(f -> String.valueOf(k.get("definicion")).contains(f)));
@@ -382,6 +470,11 @@ public class GuardiaDeAislamiento implements SmartInitializingSingleton {
                     && Boolean.FALSE.equals(f.get("publico_ejecuta")));
             if (!buena) {
                 faltan.add("funcion %s()".formatted(nombre));
+            }
+        });
+        CUERPOS_DE_REGLAS.forEach((nombre, md5) -> {
+            if (presentes.stream().noneMatch(f -> nombre.equals(f.get("nombre")) && md5.equals(f.get("cuerpo_md5")))) {
+                faltan.add("cuerpo de la funcion %s()".formatted(nombre));
             }
         });
     }
@@ -419,6 +512,13 @@ public class GuardiaDeAislamiento implements SmartInitializingSingleton {
             if (esLaDeAuditoria) {
                 continue;
             }
+            String especial = POLITICAS_ESPECIALES.get("%s.%s".formatted(tabla, nombre));
+            if (especial != null) {
+                if (!especial.equals(normalizar(expresion))) {
+                    sospechosas.add("%s.%s".formatted(tabla, nombre));
+                }
+                continue;
+            }
             if (!expresion.contains("negocio_activo()") || expresion.contains(" or ")) {
                 sospechosas.add("%s.%s".formatted(tabla, nombre));
             }
@@ -443,6 +543,12 @@ public class GuardiaDeAislamiento implements SmartInitializingSingleton {
         }
         String sinLaFuncion = limpia.replace("catalogo.admin_activo()", "").replace("admin_activo()", "");
         return limpia.contains("admin_activo()") && sinLaFuncion.replaceAll("[\\s()]", "").isEmpty();
+    }
+
+    /** Minúsculas y sin {@code catalogo.}, {@code ::text}, espacios ni paréntesis: la forma en que se comparan las especiales. */
+    static String normalizar(String expresion) {
+        return expresion.toLowerCase(java.util.Locale.ROOT).replace("catalogo.", "").replace("::text", "")
+                .replaceAll("[\\s()]", "");
     }
 
     private void comprobarPrivilegios() {

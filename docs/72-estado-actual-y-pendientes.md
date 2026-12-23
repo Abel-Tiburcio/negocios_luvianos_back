@@ -1,6 +1,6 @@
 # 72 — Estado del proyecto: lo hecho, lo que está en curso y lo que falta
 
-**Actualizado:** 22-12-2026 · **Pruebas:** 1015 de `identidad` y 479 de `catalogo`, todas verdes, 1 saltada (`shellcheck` no instalado) (corridas por el coordinador el 22-12) · **Último commit de código:** `46339d1`
+**Actualizado:** 22-12-2026 · **Pruebas:** 1015 de `identidad` y 802 de `catalogo`, todas verdes, 1 saltada (`shellcheck` no instalado) (corridas por el coordinador el 22-12) · **Último commit de código:** `46339d1`
 
 > Este documento es **el parte de situación**. Se actualiza cada vez que se cierra una entrega.
 > Si algo de aquí no coincide con el código, manda el código y este documento está mal: se corrige.
@@ -25,6 +25,7 @@
 | **83a** | Cambios de `identidad` ya hechos y revisados: **U** auditoría (V5), **J** RS256 (V6, API 1.6.0) y **S** segundo paso (V7, API 1.7.0); **A** `infra/scripts/crear-admin.sh` (sin migración, API 1.7.1); e **I** invitaciones (V8, API 1.8.0) | ✅ Los cuatro cambios de `docs/83` están hechos y revisados |
 | **84a** | Servicio `catalogo`, paso 1 de `docs/84` §9: esqueleto, tokens RS256 de `identidad`, RLS forzada, auditoría propia, límite de tasa y la prueba con dos negocios (C24, C23) | ✅ Hecho y revisado en 2 rondas (222 pruebas, 67 mutaciones propias). Sigue en commit local. Faltan los pasos 2 a 8 |
 | **84b** | Servicio `catalogo`, paso 2 de `docs/84` §9: categorías y atributos (`docs/86`, K1 a K18): árbol de 2 niveles con 22 abiertas, 4 cerradas y 6 prohibidas, lectura pública solo de las abiertas y administración solo por admin con segundo paso | ✅ Hecho y revisado en 2 rondas (479 pruebas). Sigue en commit local. Faltan los pasos 3 a 8 |
+| **84c** | Servicio `catalogo`, paso 3 de `docs/84` §9: el negocio (`docs/87`, N1 a N28): alta, solicitud de revisión, aprobar, rechazar, suspender, reactivar, categorías autorizadas y ficha pública | ✅ Hecho y revisado en 2 rondas (802 pruebas). Sigue en commit local. Faltan los pasos 4 a 8 |
 | **83b** | **P**: restablecer y cambiar la contraseña, contraseña temporal de un solo uso y límite de tasa (V9, API 1.9.0; `docs/85`, decisiones 267 a 274) | ✅ Hecho y revisado (1015 pruebas). Cierra el caso A7 de `docs/83`. Sigue en commit local, sin subir a `dev` |
 | **75** | Descripción de cómo es y cómo funciona, con las pantallas de acceso al detalle | ✅ 9 preguntas contestadas (decisiones 205–213). Siguiente: pantallas de la app `cliente` |
 | **8a** | Catálogo: producto / artículo (nunca «variante»), precio y stock en el artículo | ⏳ después de `docs/75`, **documentar antes de codificar** (decisión 99). Plan de arranque: `docs/74` |

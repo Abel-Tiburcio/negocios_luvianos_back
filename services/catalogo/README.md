@@ -1,16 +1,17 @@
 # Servicio `catalogo`
 
-Negocios, categorías, productos y artículos de Ruta Luvianos (`docs/84`). **Estado: paso 2 de `docs/84` §9** — esqueleto,
-validación de los tokens de `identidad`, esquema `catalogo` con **aislamiento por negocio (RLS)**, auditoría propia y, nuevo,
-**categorías y atributos** (`GET /v1/catalogo/categorias` pública y `/v1/admin/categorias` para el admin con segundo paso).
+Negocios, categorías, productos y artículos de Ruta Luvianos (`docs/84`). **Estado: paso 3 de `docs/84` §9** — esqueleto,
+validación de los tokens de `identidad`, esquema `catalogo` con **aislamiento por negocio (RLS)**, auditoría propia,
+**categorías y atributos** (`GET /v1/catalogo/categorias` pública y `/v1/admin/categorias` para el admin con segundo paso) y, nuevo,
+**el negocio**: alta, solicitud de revisión, aprobación, rechazo, suspensión, categorías autorizadas y ficha pública.
 Además hay un endpoint de **prueba de aislamiento**: crear un producto borrador y listar los propios.
-Negocios (alta y aprobación), artículos, fotos, búsqueda, reservas y ganancias llegan en los pasos 3 a 8.
+Artículos, fotos, búsqueda, reservas y ganancias llegan en los pasos 4 a 8.
 
 ## Qué es / dónde está / qué hace
 
 | Qué es | Dónde está | Qué hace |
 |---|---|---|
-| **Servicio** `catalogo` | `services/catalogo`, puerto `8071` | Guarda negocios y productos y responde la API `/v1/negocios/{id}/productos` |
+| **Servicio** `catalogo` | `services/catalogo`, puerto `8071` | Guarda negocios, categorías y productos: alta y revisión del negocio (`/v1/negocios`, `/v1/admin/negocios`), ficha pública (`/v1/catalogo/negocios/{id}`) y `/v1/negocios/{id}/productos` |
 | **Servicio** `identidad` | `services/identidad`, puerto `8070` | Emite el token de acceso (RS256) y publica su clave pública en `/.well-known/jwks.json`; `catalogo` solo **lee** ese JWKS |
 | **Base** PostgreSQL | `infra/` (contenedor), puerto `5423`, esquema `catalogo` | Guarda las filas; con RLS **activada y forzada** solo deja ver el negocio activo de cada transacción |
 | **Persona** (dueño, encargado, empleado) | Su teléfono o navegador | Llama con su token; sus roles `dueno:<negocioId>`… viajan **dentro del token** |
@@ -39,8 +40,8 @@ cd services/catalogo && CATALOGO_DB_MIGRACION_CONTRASENA=rutaluvianos_dev /opt/m
 curl -s localhost:8071/actuator/health
 ```
 
-Para crear un producto hace falta un token real de `identidad` con rol `dueno:<negocioId>` y un negocio existente (el alta de
-negocios llega en el paso 3; mientras, se inserta una fila en `catalogo.negocio` a mano en desarrollo):
+Para crear un producto hace falta un token real de `identidad` con rol `dueno:<negocioId>` y un negocio existente (se da de alta
+con `POST /v1/negocios`, ya sin insertar filas a mano):
 
 ```bash
 curl -s -X POST localhost:8071/v1/negocios/$NEGOCIO/productos -H "Authorization: Bearer $TOKEN" \
@@ -90,6 +91,28 @@ curl -s localhost:8071/v1/negocios/$NEGOCIO/productos -H "Authorization: Bearer 
 3. **El usuario de la aplicación no se salta nada:** sin superusuario, sin `BYPASSRLS`, sin ser dueño de las tablas. Si no se cumple,
    `GuardiaDeAislamiento` impide que el servicio arranque.
 
+## El negocio (paso 3, `docs/87`)
+
+- **Ciclo:** `BORRADOR → EN_REVISION → ACTIVO ⇄ SUSPENDIDO`; el admin rechaza (vuelve a `BORRADOR` con motivo) y un `ACTIVO` que cambia
+  domicilio o categoría vuelve a `EN_REVISION`. Lo defienden el dominio (`EstadoDeNegocio`, `Negocio`) **y** un disparador de la base.
+- **Quién es la persona dueña:** el `sub` del token igual al `usuario_dueno_id` guardado, o el rol `dueno:<id>`. Cualquier otra persona
+  recibe el mismo `403` exista o no el negocio. Un admin no decide sobre un negocio suyo.
+- **Contextos de la base:** `app.negocio_id` (un negocio), `app.admin` (lectura de todos) y `app.dueno_id` («mis negocios»), todos
+  `set_config(..., true)` por transacción. La ficha pública lee solo `estado = 'ACTIVO'`.
+
+## Precondiciones de la migración V3 y dudas abiertas
+
+- **V3 sobre una base con filas de desarrollo:** un negocio `SUSPENDIDO` sin motivo hace **fallar** la migración (el CHECK
+  `chk_negocio_motivo_suspension` lo exige); hay que ponerle motivo o borrarlo antes. Un `ACTIVO` preexistente **sin teléfono ni
+  sucursal queda `ACTIVO` y público** (la migración no lo revisa). En producción no hay filas: antes de este paso no existía el alta.
+- **Duda (sin acción):** responder `403` a quien no es dueña tarda 2.45 ms contra 1.77 ms si el negocio no existe (medido
+  en la solicitud de revisión): una diferencia de tiempo mínima que en teoría permite distinguir ambos casos.
+- **Duda (sin acción):** un horario no puede cerrar pasada la medianoche (`abre` < `cierra` el mismo día).
+- **Duda (sin acción):** una autorización de categoría cerrada es inmutable: no existe la revocación.
+- **Duda (sin acción):** `municipioId` y `zonaId` no se validan contra ninguna tabla (no existen todavía).
+- **Lo que solo hace valer el dominio:** devolver a revisión al cambiar domicilio o categoría de un `ACTIVO`, y que un `ACTIVO`
+  siga completo, no los exige la base (ver el CHANGELOG, API 0.3.0).
+
 ## Tabla de problemas comunes
 
 | Si ves… | Suele ser |
@@ -100,7 +123,9 @@ curl -s localhost:8071/v1/negocios/$NEGOCIO/productos -H "Authorization: Bearer 
 | `429` con `Retry-After` | Te pasaste del tope por IP o por usuario; espera lo que indica la cabecera. Un 429 nunca queda en la auditoría |
 | El script dice «ENTORNO debe ser desarrollo, qa o produccion» | No hay valor por defecto: escríbelo exacto y en minúsculas |
 | `401 SESION_INVALIDA` con un token que parece bueno | Token vencido, emisor distinto, `kid` que el JWKS no conoce, o `identidad` caído (sin JWKS no hay acceso) |
-| `403 SIN_PERMISO` | El token no trae rol (`dueno`/`encargado`/`empleado`) en **ese** `negocioId` |
+| `403 SIN_PERMISO` | En productos: el token no trae rol (`dueno`/`encargado`/`empleado`) en **ese** `negocioId`. En `/v1/negocios/{id}`: no eres la persona dueña |
+| `403 CUENTA_NO_VERIFICADA` | El token no trae `est=ACTIVO`: falta verificar la cuenta en `identidad` |
+| `403 CATEGORIA_NO_PERMITIDA` | La categoría es cerrada sin autorización del admin, prohibida o no existe |
 | `404 NEGOCIO_NO_ENCONTRADO` | Tienes rol en ese negocio pero la fila no existe en `catalogo.negocio` |
 | `Connection refused` en `5423` | El contenedor no está arriba: `cd infra && docker compose up -d` |
 

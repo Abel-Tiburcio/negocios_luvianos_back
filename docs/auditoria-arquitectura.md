@@ -244,3 +244,19 @@ Detalle y decisiones por confirmar: `docs/83` §9.
 **Qué trae:** tablas globales `categoria` y `atributo_categoria` (V2), semilla de 32 categorías, lectura pública solo de las abiertas, administración en `/v1/admin/categorias` solo para `admin` con segundo paso, `est=ACTIVO` y `sid`, auditoría de cada cambio, y una guardia de arranque que comprueba presencia y exceso de políticas, triggers, índices y privilegios.
 
 **Límites conocidos:** la unicidad de atributos entre padre e hija es del caso de uso y puede romperse por carrera; la lista de sesiones revocadas de `identidad` no llega a `catalogo`.
+
+## Entrega C3 (22-12-2026): `catalogo` paso 3, el negocio (`docs/87`, N1 a N28)
+
+**Quien audita:** el coordinador · **Revisión independiente:** dos rondas (58 mutaciones propias del revisor; 10 sobrevivieron y todas mueren tras la segunda ronda, más 42 del desarrollador).
+
+| # | Regla | Comando | Salida real (resumen) | ✅/❌ | Si ❌: qué falta |
+|---|---|---|---|---|---|
+| 3-4 | Cero frameworks ni imports del borde en el núcleo | `grep -rnE "org.springframework\|jakarta.persistence\|java.sql\|java.net.http" domain application` | 0 coincidencias | ✅ | — |
+| 8 | Java 21 | `./scripts/check-java21.sh` | «Java 21 respetado ✅ (avisos: 0)» | ✅ | — |
+| 9 | Arquitectura | `./scripts/check-arquitectura.sh --estricto` | «arquitectura respetada ✅ (modo estricto)» para `identidad` y `catalogo` | ✅ | — |
+| 10 | Pruebas | `mvn -B clean test` en `services/catalogo` | **`Tests run: 802, Failures: 0, Errors: 0, Skipped: 0`** (también con orden aleatorio) | ✅ | — |
+| 12 | Sin `.orig` ni `.rej` | `find . -name '*.orig' -o -name '*.rej'` | 0 | ✅ | — |
+
+**Qué trae:** `negocio`, `sucursal` y `negocio_categoria_autorizada` (V3); ciclo `BORRADOR → EN_REVISION → ACTIVO ⇄ SUSPENDIDO` con trigger en la base; cambiar domicilio o categoría de un activo lo devuelve a revisión; un admin nunca decide sobre su propio negocio; ficha pública sin teléfono ni datos internos; la guardia de arranque compara ahora el cuerpo de las funciones y la definición completa de los CHECK.
+
+**Límites conocidos:** la lectura pública de los activos vive en la base y expone teléfono y dueño a cualquier transacción (la aplicación solo proyecta 6 columnas); el horario no expresa cierre pasada la medianoche; la autorización de categoría no se revoca; `municipioId` y `zonaId` sin validar.

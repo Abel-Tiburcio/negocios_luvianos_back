@@ -17,6 +17,14 @@ import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+import mx.rutaluvianos.catalogo.domain.error.CuentaNoVerificada;
+import mx.rutaluvianos.catalogo.domain.error.CategoriaNoPermitida;
+import mx.rutaluvianos.catalogo.domain.error.DecisionSobreNegocioPropio;
+import mx.rutaluvianos.catalogo.domain.error.TransicionDeNegocioInvalida;
+import mx.rutaluvianos.catalogo.domain.error.NegocioNoEditable;
+import mx.rutaluvianos.catalogo.domain.error.DatosDeNegocioIncompletos;
+import mx.rutaluvianos.catalogo.domain.error.CategoriaYaAutorizada;
+import mx.rutaluvianos.catalogo.domain.error.CategoriaNoAutorizable;
 import mx.rutaluvianos.catalogo.domain.error.AperturaNoPermitida;
 import mx.rutaluvianos.catalogo.domain.error.AtributoNoEncontrado;
 import mx.rutaluvianos.catalogo.domain.error.CategoriaDemasiadoProfunda;
@@ -67,6 +75,14 @@ public class ManejadorDeErrores extends ResponseEntityExceptionHandler {
             Map.entry("ARBOL_DE_DOS_NIVELES", "El árbol tiene solo 2 niveles"),
             Map.entry("CATEGORIA_PROHIBIDA", "Una categoría prohibida no cambia"),
             Map.entry("APERTURA_NO_PERMITIDA", "Ese cambio de apertura no se permite"),
+            Map.entry("CUENTA_NO_VERIFICADA", "Falta verificar tu cuenta"),
+            Map.entry("CATEGORIA_NO_PERMITIDA", "Esa categoría no está permitida para tu negocio"),
+            Map.entry("NEGOCIO_PROPIO", "No puedes decidir sobre tu propio negocio"),
+            Map.entry("TRANSICION_INVALIDA", "Ese paso no es válido en el estado actual"),
+            Map.entry("NEGOCIO_NO_EDITABLE", "El negocio no se puede editar ahora"),
+            Map.entry("DATOS_INCOMPLETOS", "Faltan datos del negocio"),
+            Map.entry("CATEGORIA_YA_AUTORIZADA", "Esa categoría ya estaba autorizada"),
+            Map.entry("CATEGORIA_NO_AUTORIZABLE", "Esa categoría no necesita ni admite autorización"),
             Map.entry("VERSION_DESACTUALIZADA", "Otra persona cambió esto antes"),
             Map.entry("SEGUNDO_PASO_REQUERIDO", "Falta el segundo paso"),
             Map.entry("RUTA_NO_ENCONTRADA", "La dirección no existe"),
@@ -189,6 +205,14 @@ public class ManejadorDeErrores extends ResponseEntityExceptionHandler {
             case CategoriaProhibidaNoCambia prohibida ->
                     new Traduccion(HttpStatus.CONFLICT, "CATEGORIA_PROHIBIDA", detalle);
             case AperturaNoPermitida apertura -> new Traduccion(HttpStatus.CONFLICT, "APERTURA_NO_PERMITIDA", detalle);
+            case CuentaNoVerificada c -> new Traduccion(HttpStatus.FORBIDDEN, "CUENTA_NO_VERIFICADA", detalle);
+            case CategoriaNoPermitida c -> new Traduccion(HttpStatus.FORBIDDEN, "CATEGORIA_NO_PERMITIDA", detalle);
+            case DecisionSobreNegocioPropio c -> new Traduccion(HttpStatus.FORBIDDEN, "NEGOCIO_PROPIO", detalle);
+            case TransicionDeNegocioInvalida c -> new Traduccion(HttpStatus.CONFLICT, "TRANSICION_INVALIDA", detalle);
+            case NegocioNoEditable c -> new Traduccion(HttpStatus.CONFLICT, "NEGOCIO_NO_EDITABLE", detalle);
+            case DatosDeNegocioIncompletos c -> new Traduccion(HttpStatus.BAD_REQUEST, "DATOS_INCOMPLETOS", detalle);
+            case CategoriaYaAutorizada c -> new Traduccion(HttpStatus.CONFLICT, "CATEGORIA_YA_AUTORIZADA", detalle);
+            case CategoriaNoAutorizable c -> new Traduccion(HttpStatus.CONFLICT, "CATEGORIA_NO_AUTORIZABLE", detalle);
             case VersionDesactualizada version ->
                     new Traduccion(HttpStatus.CONFLICT, "VERSION_DESACTUALIZADA", detalle);
             // Un ErrorDominio futuro sin traducción sigue siendo un error mostrable, no un 500.

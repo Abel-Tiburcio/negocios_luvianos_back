@@ -151,7 +151,7 @@ que la persona tenga rol en ese `negocioId`** y responde `403` si no.
 | Llamada | Qué hace |
 |---|---|
 | `GET /v1/admin/negocios?estado=EN_REVISION` | Lista de solicitudes |
-| `POST /v1/admin/negocios/{id}/aprobar` · `…/rechazar` · `…/suspender` | Cambios de estado, con motivo |
+| `POST /v1/admin/negocios/{id}/aprobar` · `…/rechazar` · `…/suspender` · `…/reactivar` | Cambios de estado, con motivo (`reactivar` la agregó el paso 3: un suspendido vuelve a `ACTIVO`) |
 | `POST /v1/admin/negocios/{id}/categorias-autorizadas` | Activa una categoría cerrada con su evidencia |
 | `GET/PUT /v1/admin/categorias` | Árbol, atributos y apertura |
 
@@ -245,7 +245,7 @@ Todas las pruebas se escriben **desde esta lista**, no desde el código, y cada 
 
 ## 9. Orden de construcción dentro de la Fase 2
 
-**Avance (22-12-2026):** pasos 1 y 2 ✅ (479 pruebas, revisor independiente en 2 rondas cada uno).
+**Avance (22-12-2026):** pasos 1, 2 y 3 ✅ (802 pruebas, revisor independiente en 2 rondas cada uno).
 
 | Paso | Qué | Depende de |
 |---|---|---|

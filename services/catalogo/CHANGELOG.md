@@ -3,6 +3,68 @@
 Formato: `[API MAYOR.MENOR.PARCHE]`. Reglas en `docs/63-versionado-de-la-api.md`.
 Siempre en orden: la versión más nueva arriba, y cada versión aparece una sola vez.
 
+## [API 0.3.0] — 2026-12-22
+
+Paso 3 de `docs/84` §9 (`docs/87`): el negocio (alta, solicitud, aprobación, rechazo, suspensión, categorías autorizadas y ficha
+pública). Migración V3: completa `negocio` y crea `sucursal` y `negocio_categoria_autorizada`.
+
+### Añadido
+- Rutas de la persona dueña (con sesión; el dueño sale **siempre** del `sub` del token, nunca del cuerpo; también vale el rol `dueno:<id>`):
+  - `POST /v1/negocios` `{ nombreComercial, descripcion?, telefono?, categoriaPrincipalId?, municipioId?, direccion?, lat?, lng?,
+    zonaId?, horario? }` (201): crea un `BORRADOR`. Exige cuenta verificada (`est=ACTIVO`); si no, `403 CUENTA_NO_VERIFICADA`.
+    Dos negocios pueden llamarse igual. Domicilio = `direccion` + `lat` + `lng` juntos. `horario` = lista de
+    `{ dia (LUNES..DOMINGO), abre (HH:mm), cierra (HH:mm) }`.
+  - `PUT /v1/negocios/{id}` (200): edita (todo opcional; `null` = no cambiar; `descripcion` en blanco la borra; `version?` opcional,
+    si no es la vigente `409 VERSION_DESACTUALIZADA`). Solo en `BORRADOR` o `ACTIVO`; en `EN_REVISION` o `SUSPENDIDO`
+    `409 NEGOCIO_NO_EDITABLE`. Un `ACTIVO` que cambia **domicilio o categoría** vuelve a `EN_REVISION`; teléfono, horario, nombre y
+    descripción no. **El cuerpo no puede fijar** estado, dueño, motivos, logo, id ni versión: se ignoran.
+  - `POST /v1/negocios/{id}/solicitud` (200): `BORRADOR → EN_REVISION`. Falta algo: `400 DATOS_INCOMPLETOS` y el `detail` dice qué
+    (categoría, domicilio con pin, teléfono, horario). Otro estado: `409 TRANSICION_INVALIDA`.
+  - `GET /v1/negocios/{id}/solicitud` (200): el negocio completo con su estado y el motivo de rechazo o de suspensión.
+  - `GET /v1/negocios` (200): `{ negocios: [{ id, nombreComercial, estado, motivoRechazo, motivoSuspension, version, creadoEn }] }`
+    solo los de quien llama.
+  - Quien no es la persona dueña recibe `403 SIN_PERMISO` **idéntico exista o no el negocio**.
+- Rutas de administración (admin + segundo paso + `est=ACTIVO` + `sid`, igual que el paso 2): `GET /v1/admin/negocios?estado=`,
+  `POST /v1/admin/negocios/{id}/aprobar`, `/rechazar` `{ motivo }`, `/suspender` `{ motivo }`, `/reactivar`
+  (esta última no estaba en `docs/84` §5.3: sale de N16) y `POST /v1/admin/negocios/{id}/categorias-autorizadas`
+  `{ categoriaId, evidencia }` (201). Todas aceptan `version?`. Un admin **nunca** decide sobre un negocio propio:
+  `403 NEGOCIO_PROPIO`. Motivo o evidencia vacíos: `400`. Un paso que no existe: `409 TRANSICION_INVALIDA`.
+  Categoría `PROHIBIDA` o `ABIERTA`: `409 CATEGORIA_NO_AUTORIZABLE`; repetida: `409 CATEGORIA_YA_AUTORIZADA`.
+- `GET /v1/catalogo/negocios/{id}` (pública, sin sesión; `HEAD` y `OPTIONS` tampoco): solo un negocio `ACTIVO`, con `id`,
+  `nombreComercial`, `descripcion`, `logoUrl`, `categoria { id, nombre }` y `municipioId`. **Sin** teléfono, dueño, domicilio, horario,
+  estado, motivos ni versión. Uno que no existe, en borrador, en revisión o suspendido da el **mismo** `404 NEGOCIO_NO_ENCONTRADO`.
+- Categorías: un negocio elige una `ABIERTA` (y su padre también), o una `CERRADA` que el admin le haya autorizado. `PROHIBIDA`,
+  `CERRADA` sin autorizar o inexistente: el mismo `403 CATEGORIA_NO_PERMITIDA`.
+- Auditoría (con antes y después; si falla el cambio se deshace; los rechazos también, con tope): `CREAR_NEGOCIO`, `EDITAR_NEGOCIO`,
+  `DEVOLVER_NEGOCIO_A_REVISION`, `SOLICITAR_REVISION_DE_NEGOCIO`, `APROBAR_NEGOCIO`, `RECHAZAR_NEGOCIO`, `SUSPENDER_NEGOCIO`,
+  `REACTIVAR_NEGOCIO`, `AUTORIZAR_CATEGORIA_DE_NEGOCIO`. El teléfono se audita enmascarado.
+- No hay `DELETE` de negocios: se suspenden.
+
+### Seguridad
+- La base defiende los **estados** por sí sola (disparador `trg_negocio_reglas`): un negocio nace `BORRADOR`, solo se dan los pasos
+  permitidos, aprobar/rechazar/suspender/reactivar exigen `admin_activo()`, y pedir revisión exige datos completos (categoría,
+  teléfono, sucursal activa con domicilio y horario). **Matiz:** devolver a revisión un `ACTIVO` que cambia domicilio o categoría
+  (K3) y que un `ACTIVO` siga completo después de editar solo lo hace valer el dominio; un SQL directo podría dejar un `ACTIVO`
+  sin teléfono o sin domicilio.
+- Nuevas políticas de lectura de `negocio`: `lectura_admin` (`admin_activo()`), `lectura_publica` (`estado = 'ACTIVO'`) y
+  `lectura_del_dueno` (`usuario_dueno_id = dueno_activo()`, variable `app.dueno_id` fijada solo por la transacción «mis negocios»).
+  La escritura sigue siendo solo por negocio activo; el admin escribe un negocio fijando admin **y** ese negocio. La guardia de arranque
+  conoce cada política con su expresión exacta (también `aislamiento_por_negocio`, con USING y WITH CHECK), el **cuerpo** de los dos
+  disparadores (md5 del texto, no solo cuántas reglas llevan), los índices, la definición **completa** de los CHECK y los privilegios nuevos
+  (`negocio`: SELECT/INSERT/UPDATE; `sucursal`: SELECT/INSERT/UPDATE; `negocio_categoria_autorizada`: SELECT/INSERT; nunca DELETE).
+
+### Límites conocidos
+- `lectura_publica` es una política de la base: cualquier transacción puede leer los negocios `ACTIVO` (no los demás). La aplicación
+  solo lee de ellos las columnas públicas por la ficha, pero un SQL escrito a mano dentro de la aplicación vería también su teléfono.
+- **Precondición de V3:** en una base con filas de desarrollo, un negocio `SUSPENDIDO` sin motivo hace fallar la migración, y un
+  `ACTIVO` preexistente sin teléfono ni sucursal queda `ACTIVO` y público. En producción no hay filas (antes no existía el alta).
+- Dudas sin acción: responder `403` a quien no es dueña tarda un poco más que para un negocio inexistente (2.45 ms contra 1.77 ms
+  medidos en la solicitud); un horario no cierra pasada la medianoche; la autorización de una categoría cerrada no se revoca;
+  `municipioId` y `zonaId` no se validan contra nada todavía.
+- El pin se acepta con hasta **6 decimales** (los que se guardan); con más es `400` (antes se redondeaba hasta 20).
+- `est=ACTIVO` es lo que hoy significa «cuenta con correo verificado»: el token de `identidad` no trae otro dato.
+- Una sola categoría principal por negocio y una sola sucursal; la lista de categorías secundarias y varias sucursales llegan después.
+
 ## [API 0.2.0] — 2026-12-22
 
 Paso 2 de `docs/84` §9 (`docs/86`): categorías y atributos. Migración V2 con el árbol de arranque de `docs/05` §4 bis.

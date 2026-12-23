@@ -53,9 +53,9 @@ class MigracionV1Test {
         // V1: negocio, producto, auditoria. V2 (paso 2) agrega las dos tablas globales de categorias.
         assertThat(columna("SELECT tablename FROM pg_tables WHERE schemaname = 'catalogo'"))
                 .containsExactlyInAnyOrder("negocio", "producto", "auditoria", "categoria", "atributo_categoria",
-                        "flyway_schema_history");
+                        "sucursal", "negocio_categoria_autorizada", "flyway_schema_history");
         assertThat(columna("SELECT version FROM catalogo.flyway_schema_history WHERE success AND version IS NOT NULL ORDER BY installed_rank"))
-                .containsExactly("1", "2");
+                .containsExactly("1", "2", "3");
     }
 
     @Test
@@ -70,7 +70,8 @@ class MigracionV1Test {
 
     @Test
     void toda_tabla_de_datos_tiene_la_rls_activada_y_forzada() throws SQLException {
-        for (String tabla : List.of("negocio", "producto", "auditoria", "categoria", "atributo_categoria")) {
+        for (String tabla : List.of("negocio", "producto", "auditoria", "categoria", "atributo_categoria", "sucursal",
+                "negocio_categoria_autorizada")) {
             assertThat(columna("""
                     SELECT relrowsecurity::text || '/' || relforcerowsecurity::text FROM pg_class
                     WHERE oid = ('catalogo.' || ?)::regclass
@@ -84,8 +85,11 @@ class MigracionV1Test {
     void cada_tabla_con_negocio_id_tiene_su_politica_por_negocio_activo() throws SQLException {
         assertThat(columna("""
                 SELECT tablename || ':' || cmd FROM pg_policies WHERE schemaname = 'catalogo' ORDER BY 1
-                """)).containsExactly("atributo_categoria:INSERT", "atributo_categoria:SELECT", "atributo_categoria:UPDATE",
-                "auditoria:INSERT", "categoria:INSERT", "categoria:SELECT", "categoria:UPDATE", "negocio:ALL", "producto:ALL");
+                """)).containsExactlyInAnyOrder("atributo_categoria:INSERT", "atributo_categoria:SELECT", "atributo_categoria:UPDATE",
+                "auditoria:INSERT", "categoria:INSERT", "categoria:SELECT", "categoria:UPDATE", "negocio:ALL", "negocio:SELECT",
+                "negocio:SELECT", "negocio:SELECT", "negocio_categoria_autorizada:INSERT",
+                "negocio_categoria_autorizada:SELECT", "negocio_categoria_autorizada:SELECT", "producto:ALL",
+                "sucursal:ALL", "sucursal:SELECT");
         assertThat(columna("""
                 SELECT qual FROM pg_policies WHERE schemaname = 'catalogo' AND tablename = 'producto'
                 """).getFirst()).contains("negocio_activo()").contains("negocio_id");
@@ -123,9 +127,11 @@ class MigracionV1Test {
         assertThat(columna("""
                 SELECT table_name || ':' || privilege_type FROM information_schema.role_table_grants
                 WHERE grantee = 'catalogo_aplicacion' AND table_schema = 'catalogo' ORDER BY 1
-                """)).containsExactly("atributo_categoria:INSERT", "atributo_categoria:SELECT", "atributo_categoria:UPDATE",
+                """)).containsExactlyInAnyOrder("atributo_categoria:INSERT", "atributo_categoria:SELECT", "atributo_categoria:UPDATE",
                 "auditoria:INSERT", "categoria:INSERT", "categoria:SELECT", "categoria:UPDATE",
-                "negocio:SELECT", "producto:INSERT", "producto:SELECT");
+                "negocio:INSERT", "negocio:SELECT", "negocio:UPDATE", "negocio_categoria_autorizada:INSERT",
+                "negocio_categoria_autorizada:SELECT", "producto:INSERT", "producto:SELECT", "sucursal:INSERT",
+                "sucursal:SELECT", "sucursal:UPDATE");
     }
 
     @Test

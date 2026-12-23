@@ -51,8 +51,20 @@ public record NombreDeCatalogo(String texto, String normalizado) {
         }
     }
 
-    /** Valida y construye; lanza {@link NombreDeCatalogoInvalido} si no sirve. */
+    /** Valida y construye con el largo de categorías y atributos; lanza {@link NombreDeCatalogoInvalido} si no sirve. */
     public static NombreDeCatalogo de(String crudo) {
+        return de(crudo, LARGO_MAXIMO);
+    }
+
+    /**
+     * Las mismas reglas con otro largo máximo (el nombre de un negocio admite más que el de una categoría).
+     *
+     * @param largoMaximo largo máximo en caracteres (puntos de código); debe ser positivo
+     */
+    public static NombreDeCatalogo de(String crudo, int largoMaximo) {
+        if (largoMaximo < 1) {
+            throw new IllegalArgumentException("El largo maximo debe ser positivo");
+        }
         if (crudo == null) {
             throw new NombreDeCatalogoInvalido("El nombre es obligatorio");
         }
@@ -62,8 +74,8 @@ public record NombreDeCatalogo(String texto, String normalizado) {
         if (texto.isEmpty()) {
             throw new NombreDeCatalogoInvalido("El nombre es obligatorio");
         }
-        if (texto.codePointCount(0, texto.length()) > LARGO_MAXIMO) {
-            throw new NombreDeCatalogoInvalido("El nombre no puede pasar de %d caracteres".formatted(LARGO_MAXIMO));
+        if (texto.codePointCount(0, texto.length()) > largoMaximo) {
+            throw new NombreDeCatalogoInvalido("El nombre no puede pasar de %d caracteres".formatted(largoMaximo));
         }
         String normalizado = MARCAS.matcher(Normalizer.normalize(texto, Normalizer.Form.NFKD)).replaceAll("")
                 .toLowerCase(Locale.ROOT);

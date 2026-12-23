@@ -45,7 +45,7 @@ public final class ActorDelToken {
                 asignacionDe(reclamo).ifPresent(roles::add);
             }
         }
-        return new Actor(usuario, roles, esAdmin(token), conSegundoPaso(token));
+        return new Actor(usuario, roles, esAdmin(token), conSegundoPaso(token), cuentaActiva(token));
     }
 
     /** Claim con los métodos de autenticación; el segundo paso lo marca con {@code mfa} (docs/59, docs/83 S21). */
@@ -76,6 +76,14 @@ public final class ActorDelToken {
     static boolean esDeSesionActiva(Jwt token) {
         return token.getClaim(CLAIM_ESTADO) instanceof String estado && ESTADO_ACTIVO.equals(estado)
                 && token.getClaim(CLAIM_SESION) instanceof String sesion && uuidEstricto(sesion).isPresent();
+    }
+
+    /**
+     * {@code true} si {@code est} es exactamente {@code ACTIVO}: en `identidad` una cuenta solo pasa de PENDIENTE a ACTIVO con
+     * el correo y el teléfono verificados. Cualquier otro valor (PENDIENTE, SUSPENDIDO...) o un {@code est} que no es texto, no.
+     */
+    static boolean cuentaActiva(Jwt token) {
+        return token.getClaim(CLAIM_ESTADO) instanceof String estado && ESTADO_ACTIVO.equals(estado);
     }
 
     /** {@code true} si el claim {@code amr} es una lista que trae exactamente {@code mfa}. */

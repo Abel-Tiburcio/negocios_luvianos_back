@@ -220,7 +220,7 @@ class AislamientoRlsTest {
     }
 
     @Test
-    void la_aplicacion_no_puede_borrar_ni_actualizar_productos_ni_tocar_el_negocio() throws SQLException {
+    void la_aplicacion_no_puede_borrar_ni_actualizar_productos_ni_borrar_negocios_ni_crear_otro() throws SQLException {
         try (Connection c = PostgresDePrueba.aplicacion(base); Statement s = c.createStatement()) {
             c.setAutoCommit(false);
             fijarNegocio(c, NEGOCIO_A);
@@ -229,7 +229,6 @@ class AislamientoRlsTest {
                     "UPDATE catalogo.producto SET nombre = 'x'",
                     "TRUNCATE catalogo.producto",
                     "INSERT INTO catalogo.negocio (id, usuario_dueno_id, nombre_comercial, creado_en) VALUES (gen_random_uuid(), gen_random_uuid(), 'x', now())",
-                    "UPDATE catalogo.negocio SET nombre_comercial = 'x'",
                     "DELETE FROM catalogo.negocio")) {
                 assertThatThrownBy(() -> s.execute(sql)).as(sql)
                         .isInstanceOf(SQLException.class)

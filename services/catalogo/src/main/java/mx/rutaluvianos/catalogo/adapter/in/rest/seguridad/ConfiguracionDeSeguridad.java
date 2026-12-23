@@ -35,6 +35,7 @@ public class ConfiguracionDeSeguridad {
 
     /** La única ruta pública de este paso. */
     static final String RUTA_PUBLICA_DE_CATEGORIAS = "/v1/catalogo/categorias";
+    static final String RUTA_PUBLICA_DE_NEGOCIOS = "/v1/catalogo/negocios/*";
 
     /** Prefijo de las rutas de administración de plataforma. */
     static final String RUTAS_DE_ADMINISTRACION = "/v1/admin/**";
@@ -66,6 +67,10 @@ public class ConfiguracionDeSeguridad {
                         .requestMatchers(HttpMethod.GET, RUTA_PUBLICA_DE_CATEGORIAS).permitAll()
                         .requestMatchers(HttpMethod.HEAD, RUTA_PUBLICA_DE_CATEGORIAS).permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, RUTA_PUBLICA_DE_CATEGORIAS).permitAll()
+                        // La ficha de un negocio aprobado también es pública (docs/84 §5.1; docs/87 N21).
+                        .requestMatchers(HttpMethod.GET, RUTA_PUBLICA_DE_NEGOCIOS).permitAll()
+                        .requestMatchers(HttpMethod.HEAD, RUTA_PUBLICA_DE_NEGOCIOS).permitAll()
+                        .requestMatchers(HttpMethod.OPTIONS, RUTA_PUBLICA_DE_NEGOCIOS).permitAll()
                         // Administración de plataforma: siempre admin con segundo paso (docs/59, docs/86 K5 y K6).
                         .requestMatchers(RUTAS_DE_ADMINISTRACION)
                         .access(AutorizacionDeAdministracion.exigirAdminConSegundoPaso())

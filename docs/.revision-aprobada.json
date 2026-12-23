@@ -1,8 +1,8 @@
 {
-  "veredicto": "APROBADO — catalogo paso 2: categorías y atributos, 479 pruebas, 2 rondas",
-  "fecha": "2026-12-22T23:24:30Z",
-  "commit": "71b66b6",
-  "huella_codigo": "515fa84b2d4eaf4a38b15a84ac8e98f3c2d48c7c0b25aa3437a7426a5dbfe425",
-  "archivos_revisados": 648,
+  "veredicto": "APROBADO — catalogo paso 3: el negocio, 802 pruebas, 2 rondas",
+  "fecha": "2026-12-23T02:47:46Z",
+  "commit": "fb59ba4",
+  "huella_codigo": "62734a4abffd946c97b02d03e3cd7b674d3408d218e8a58f40b985a6028d4b09",
+  "archivos_revisados": 779,
   "alcance": "services/"
 }
