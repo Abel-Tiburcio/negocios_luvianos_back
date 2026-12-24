@@ -1,6 +1,6 @@
 # 92 — Servicio `pedidos`: qué es, qué hace y qué se espera de sus pruebas
 
-**Estado:** 🟡 borrador para revisión del dueño (24-12-2026) · **No se programa nada hasta que lo apruebes** (decisión 99) · **Base:** `docs/81` (estados, aprobado), `docs/06` §`pedido`/`pedido_item`/`reserva_stock`, `docs/04` RF-E01 a RF-E09 y RF-N01 a RF-N06, `docs/20` (programados), `docs/27` §saga, `docs/84` (catálogo, pasos 4 a 8), `docs/89` (flujo de ramas) · **Rama:** `docs/servicio-pedidos`.
+**Estado:** 🟡 decisiones de §9 aprobadas por el dueño el 24-12-2026 (276 a 280 de `docs/14`); **falta su aprobación final del documento** antes de programar (decisión 99) · **Base:** `docs/81` (estados, aprobado), `docs/06` §`pedido`/`pedido_item`/`reserva_stock`, `docs/04` RF-E01 a RF-E09 y RF-N01 a RF-N06, `docs/20` (programados), `docs/27` §saga, `docs/84` (catálogo, pasos 4 a 8), `docs/89` (flujo de ramas) · **Rama:** `docs/servicio-pedidos`.
 
 > **Para qué sirve.** `pedidos` es el servicio que dueña el **carrito y el pedido** y mueve su máquina de estados. Este documento es el equivalente de `docs/84` para `pedidos`: dice qué es y qué **no** es, sus tablas, sus llamadas, las reglas que las pruebas deben demostrar y el orden de construcción. Se escribió **sin inventar reglas**: todo lo de los estados sale de `docs/81`; lo que falta decidir va marcado 🟡 en §9.
 
@@ -168,7 +168,7 @@ Estos casos se escriben **antes** de programar, igual que en `docs/84` §8, `doc
 
 Cada paso lo hace **un agente desarrollador y lo revisa otro** (`AGENTS.md`), en su rama que sale de `release` (`docs/89`).
 
-## 9. Decisiones 🟡 para el dueño
+## 9. Decisiones del dueño (aprobadas el 24-12-2026: 1 con mi recomendación, 2 a 5 «correcto»)
 
 1. **¿Quién guarda la reserva de stock?** `docs/06` y `docs/27` la ponen en `pedidos`; `docs/84` ya tiene `stock_reservado` en `catalogo`. **Recomiendo `catalogo`** (una sola verdad sobre el stock) y que `pedidos` solo la pida; así no hay dos números que se desajusten.
 2. **Cancelación por el cliente en `PREPARANDO`:** el documento dice «con aprobación del negocio» sin plazo. **Propongo** que si el negocio no responde en 15 min, el pedido sigue (no se cancela por silencio).
