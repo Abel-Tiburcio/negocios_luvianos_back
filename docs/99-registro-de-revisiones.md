@@ -200,6 +200,7 @@ su motivo.
 | 23-12-2026 | 88, 84, 72 | Paso 4 de `catalogo` hecho: productos, artículos, stock y límites del plan | 998 pruebas; revisor independiente en 3 rondas (CAMBIOS NECESARIOS, CAMBIOS NECESARIOS, APROBADO), 65 + 50 + 28 mutaciones propias del revisor |
 | 24-12-2026 | 91 | Contrato del front contra el back: qué llamadas existen hoy y cuáles faltan | Comparado con el código de `identidad` 1.9.0 y `catalogo` 0.4.0; decisión 🟡 del servidor simulado |
 | 24-12-2026 | 92 | Documento del servicio `pedidos`: qué es, tablas, llamadas, reglas RP1 a RP15 y casos PE1 a PE25 | Escrito sobre los estados aprobados de `docs/81`; decisiones 🟡 en §9 |
+| 24-12-2026 | 14, 91, 92 | El dueño aprueba las decisiones 1 a 5 de `docs/92` §9 | Registradas como 276 a 280 en `docs/14`; la 279 cubre también el servidor simulado de `docs/91` |
 
 ## Cómo se usa de aquí en adelante
 

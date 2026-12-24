@@ -65,6 +65,6 @@
 3. Las demás pantallas se construyen **contra un servidor simulado** que respete este documento, y se conectan cuando exista su servicio.
 4. Antes de programar el front se aprueba este documento y se decide la 🟡 siguiente.
 
-## 6. Decisión 🟡 para el dueño
+## 6. Decisión del dueño (aprobada el 24-12-2026, decisión 279 de `docs/14`)
 
 - **Servidor simulado para las pantallas sin back:** recomiendo construirlas de una vez con respuestas simuladas, para poder enseñarte el recorrido completo (comprar, entregar, cobrar) antes de que existan `pedidos`, `envios` y `pagos`. La alternativa es esperar a cada servicio, que es más lento pero no obliga a rehacer nada si el contrato cambia.
