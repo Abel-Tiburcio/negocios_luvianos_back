@@ -198,6 +198,7 @@ su motivo.
 | 22-12-2026 | 88 | Se escribe lo que se espera de las pruebas del paso 4 de `catalogo` (productos, artículos y límites del plan) | Casos P1 a P30; decisiones 🟡 en `docs/88` §3 |
 | 23-12-2026 | 89, 14 | Flujo de ramas: `main` producción, `dev` desarrollo, `release` integración y una rama por punto de desarrollo | Hooks en `scripts/hooks/`; decisión 275 |
 | 23-12-2026 | 88, 84, 72 | Paso 4 de `catalogo` hecho: productos, artículos, stock y límites del plan | 998 pruebas; revisor independiente en 3 rondas (CAMBIOS NECESARIOS, CAMBIOS NECESARIOS, APROBADO), 65 + 50 + 28 mutaciones propias del revisor |
+| 24-12-2026 | 91 | Contrato del front contra el back: qué llamadas existen hoy y cuáles faltan | Comparado con el código de `identidad` 1.9.0 y `catalogo` 0.4.0; decisión 🟡 del servidor simulado |
 
 ## Cómo se usa de aquí en adelante
 
