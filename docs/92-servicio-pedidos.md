@@ -56,7 +56,7 @@ La **reserva de stock** la guarda `catalogo` (columna `stock_reservado`, paso 7 
 
 ## 4. Estados y cambios
 
-Son **exactamente** los de `docs/81` §2 y §3 (13 estados, 18 cambios). Este servicio no agrega ni quita ninguno. Lo que sí define aquí es **quién puede pedir cada cambio por la API**:
+Son **exactamente** los de `docs/81` §2 y §3 (13 estados, 17 cambios). Este servicio no agrega ni quita ninguno. Lo que sí define aquí es **quién puede pedir cada cambio por la API**:
 
 | Cambio | Lo pide | Cómo llega |
 |---|---|---|
@@ -83,7 +83,7 @@ Son **exactamente** los de `docs/81` §2 y §3 (13 estados, 18 cambios). Este se
 | `GET /v1/pedidos?cliente=yo` · `GET /v1/pedidos/{id}` | Mis pedidos y su detalle |
 | `POST /v1/pedidos/{id}/cancelar` | Cancelar (solo hasta `PAGADO`; después queda pendiente de aprobación) |
 | `GET /v1/pedidos/{id}/codigo-de-entrega` | Ver el código de entrega (lo genera `envios`; `pedidos` solo lo expone al comprador) |
-| `POST /v1/pedidos/{id}/disputas` · `…/calificaciones` · `…/devoluciones` | Reclamar, calificar (nunca en un negocio donde también es dueño o empleado, decisión de `docs/85`) y devolver |
+| `POST /v1/pedidos/{id}/disputas` · `…/calificaciones` · `…/devoluciones` | Reclamar, calificar (un empleado puede comprar en su negocio pero **no calificarlo**, decisión 222 de `docs/14`) y devolver |
 
 ### 5.2 Del negocio
 
@@ -150,7 +150,7 @@ Estos casos se escriben **antes** de programar, igual que en `docs/84` §8, `doc
 | PE21 | `[Abuso]` 20 pedidos a la vez de distintos compradores sobre el último artículo en stock | Corren juntos | **Exactamente uno** gana; los demás 409; stock nunca negativo ni sobrevendido (RP6) |
 | PE22 | La auditoría falla | Cualquier cambio de estado | Se **cancela** la operación (como en `catalogo`) |
 | PE23 | `catalogo` o `pagos` no responde | Se crea o se cobra | El pedido no queda a medias: se compensa (libera reserva) y el error no revela detalles internos |
-| PE24 | Un cliente que también es empleado o dueño del negocio | Califica ese negocio | **403** (decisión de `docs/85`) |
+| PE24 | Un cliente que también es empleado del negocio donde compró | Califica ese negocio | **403** y su calificación no cuenta (decisión 222) |
 | PE25 | La migración inicial sobre una base vacía | Se aplica | Crea las tablas con RLS forzada, índices únicos (`idempotency_key`, folio) y la guardia de arranque falla si falta cualquiera |
 
 ## 8. Orden de construcción
