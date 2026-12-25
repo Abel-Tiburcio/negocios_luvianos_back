@@ -1,6 +1,6 @@
 # Servicio `catalogo`
 
-Negocios, categorías, productos y artículos de Ruta Luvianos (`docs/84`). **Estado: paso 5 de `docs/84` §9** — esqueleto,
+Negocios, categorías, productos y artículos de Ruta Luvianos (`docs/84`). **Estado: paso 6 de `docs/84` §9** — esqueleto,
 validación de los tokens de `identidad`, esquema `catalogo` con **aislamiento por negocio (RLS)**, auditoría propia,
 **categorías y atributos** (`GET /v1/catalogo/categorias` pública y `/v1/admin/categorias` para el admin con segundo paso) y, nuevo,
 **el negocio**: alta, solicitud de revisión, aprobación, rechazo, suspensión, categorías autorizadas y ficha pública.
@@ -12,7 +12,10 @@ Y, nuevo (paso 5, `docs/90`), **las fotos del producto**: hasta 5 por producto (
 `multipart`, el servidor decide el formato por los bytes, comprueba peso y medidas antes de decodificar, endereza según el EXIF, **quita
 todos los metadatos** y guarda tres WebP (lado mayor 200, 600 y 1,200 px, sin agrandar, calidad 80). Se pueden borrar, reordenar y marcar
 una como principal; el archivo se sirve en `GET /v1/catalogo/imagenes/{negocio}/{archivo}` y la ficha pública
-`GET /v1/catalogo/productos/{id}` trae las tres rutas por foto. Búsqueda, reservas y ganancias llegan en los pasos 6 a 8.
+`GET /v1/catalogo/productos/{id}` trae las tres rutas por foto.
+Y, nuevo (paso 6, `docs/93`), **la búsqueda pública de productos** `GET /v1/catalogo/productos` (sin sesión): texto, categoría (con sus
+subcategorías), atributos, precio, zona, orden y páginas; devuelve tarjetas sin costo, stock, SKU, teléfono ni ruta original. Reservas y
+ganancias llegan en los pasos 7 y 8.
 
 ## Qué es / dónde está / qué hace
 
@@ -84,6 +87,8 @@ curl -s localhost:8071/v1/negocios/$NEGOCIO/productos -H "Authorization: Bearer 
 | `CATALOGO_JWKS_CACHE_TTL` · `CATALOGO_JWKS_ESPERA_MINIMA` | caché del JWKS y mínimo entre descargas | `PT5M` · `PT10S` |
 | `CATALOGO_LISTADO_MAXIMO` | tope de filas del listado | `100` |
 | `CATALOGO_LIMITE_IP_MAXIMO` · `_VENTANA` | peticiones por IP a toda la API (429 con `Retry-After`) | `120` por `PT1M` |
+| `CATALOGO_LIMITE_BUSQUEDA_IP_MAXIMO` · `_VENTANA` | peticiones por IP a la búsqueda pública (tope propio, aparte del general) | `60` por `PT1M` |
+| `CATALOGO_BUSQUEDA_*` | largo del texto (80), palabras (8), atributos (5), tamaños (20/50), filas alcanzables (10,000), tiempo máximo (`PT5S`), búsquedas simultáneas (4, `SIMULTANEAS_MAXIMAS`) y espera por turno (`PT1S`, `ESPERA_MAXIMA`) | ver `application.yml` |
 | `CATALOGO_LIMITE_USUARIO_MAXIMO` · `_VENTANA` | peticiones por usuario (el `sub` del token) | `60` por `PT1M` |
 | `CATALOGO_PROXY_CONFIABLE` | `true` solo detrás del túnel de Cloudflare: la IP sale de `CF-Connecting-IP` | `false` |
 | `CATALOGO_AUDITORIA_RECHAZO_REPETIDO_VENTANA` | un mismo rechazo se audita una vez por ventana | `PT10M` |
@@ -201,6 +206,96 @@ curl -s localhost:8071/v1/negocios/$NEGOCIO/productos -H "Authorization: Bearer 
 - El borrado de archivos tras borrar una foto es «lo mejor posible»: si el disco falla queda un archivo sin fila (sobra espacio, no hay fuga).
 - Marcar principal y reordenar son independientes: reordenar conserva la principal; marcar principal no cambia el orden.
 
+## Búsqueda pública de productos (paso 6, `docs/93`)
+
+`GET /v1/catalogo/productos` — pública, sin sesión (un token mandado se ignora: da lo mismo que sin token, así que un token vencido de una
+persona logueada no rompe la búsqueda). Solo lee. Muestra **productos `ACTIVO` de negocios `ACTIVO` con al menos un artículo disponible**
+(`stock > stock_reservado`, la misma cuenta de la ficha pública).
+
+| Parámetro | Qué hace |
+|---|---|
+| `q` | Texto, hasta 80 caracteres y 8 palabras. Cada palabra tiene que aparecer (subcadena) en el nombre, el nombre de un artículo disponible, la descripción o un valor de atributo. No distingue mayúsculas ni acentos. `%`, `_` y `\` son texto literal |
+| `categoria` | UUID. Incluye las subcategorías (el árbol es de 2 niveles). Una categoría que no existe da `200` con 0 resultados (igual que una vacía) |
+| `atr=<atributoId>:<valor>` | Hasta 5, repetible (`atr=…&atr=…`), un solo filtro por atributo. Igualdad sin distinguir mayúsculas ni acentos. Solo atributos con `visible_en_filtro`; uno que no lo es (o no existe) da el mismo `400` |
+| `precio_min`, `precio_max` | Decimales (hasta 9 enteros y 2 decimales, sin signo ni notación científica). Extremos incluidos. Cuenta el precio de los artículos **disponibles**: sale el producto si alguno cae en el rango |
+| `zona` | UUID. Negocios con una sucursal **activa** en esa zona |
+| `orden` | `precio_asc`, `precio_desc`, `reciente` o `relevancia` (lista cerrada). Por defecto `relevancia` si hay `q`, si no `reciente`. `relevancia` sin `q` es `400`. Empates por `id` (orden estable entre páginas) |
+| `pagina`, `tamano` | Página desde 0; tamaño 1 a 50 (20 por defecto). `pagina * tamano` no puede pasar de 10,000 (`400`) |
+
+Respuesta `200`: `{ total, pagina, tamano, productos: [{ id, nombre, categoria_id, precio_desde, moneda, disponible, negocio: { id, nombre },
+foto: { ruta_200, ruta_600 } | null }] }`. Nunca trae `costo`, stock, `stock_reservado`, SKU, teléfono, el dueño ni `ruta_original`/`ruta_1200`.
+`total` y la página salen de **una sola sentencia** (misma lectura): el total siempre es el de los productos que se ordenaron.
+
+**Errores** (texto fijo, jamás repiten lo recibido): `400 PETICION_INVALIDA`, `429 DEMASIADAS_PETICIONES` con `Retry-After` (60 por minuto por IP, tope
+propio de esta ruta; `CATALOGO_LIMITE_BUSQUEDA_IP_*`) y `503 SERVICIO_NO_DISPONIBLE` con `Retry-After` si la base falla (el registro lleva solo el SQLSTATE).
+El texto buscado y la IP completa **no se registran**; buscar no escribe auditoría.
+
+### Texto sin acentos (decisión 🟡 1): función propia, sin extensiones
+
+`catalogo.normalizar_busqueda(texto)` (V6) es `translate` + `lower` + quitar las marcas combinantes (NFD): PostgreSQL puro, `IMMUTABLE`,
+independiente del idioma de la base. **No** se usó `unaccent` ni `pg_trgm`: las dos piden `CREATE EXTENSION`, y en producción eso exige
+superusuario. El texto buscado pasa por **la misma función SQL** (no hay una segunda versión en Java que pueda diferir). La ñ se pliega a n
+(quien no tiene la tecla encuentra «piñata» escribiendo «pinata»). La guardia vigila su cuerpo (md5), volatilidad y privilegios.
+
+### Migración V6
+
+Políticas `lectura_publica` (solo con la marca `app.publico` de la transacción, como la ficha) en `valor_atributo` (valores de un producto o
+artículo público) y `sucursal` (la sucursal **activa** de un negocio `ACTIVO`); `categoria` y `atributo_categoria` ya eran de lectura abierta
+desde la V2 (no necesitan política). Siete índices parciales/funcionales (producto `ACTIVO` por fecha, por categoría y por negocio; artículo
+disponible por producto y por precio; sucursal activa por zona; valor de atributo plegado). La guardia de arranque vigila políticas (expresión
+exacta), la función (cuerpo, volatilidad, privilegios) y los siete índices (definición completa, válidos y listos).
+
+### Dudas del paso 6 para el dueño (se eligió lo más seguro; ver el CHANGELOG, API 0.6.0)
+
+- **Parámetro vacío (`q=`, `categoria=`…) es `400`**, no «sin filtro»: es más estricto y evita confundir un error del front con «ver todo».
+- **Orden por defecto** (no está en docs/93): `relevancia` con `q`, `reciente` sin `q`.
+- **«Disponible» = `stock > stock_reservado`** (como la ficha pública). El disparador que pasa un producto a `AGOTADO` usa `stock` total: un
+  producto con todo reservado sigue `ACTIVO` pero no sale en la búsqueda hasta que se libere.
+- **Varias palabras = todas deben aparecer** (Y), con tope de 8. La relevancia suma 3 si está en el nombre, 2 en un artículo, 1 en
+  descripción o atributo (por palabra).
+- **La ñ se pliega a n.** Si el dueño no lo quiere, se cambia la función (nueva migración) y se actualiza el md5 de la guardia.
+- **JSON en `snake_case`** (`precio_desde`, `ruta_200`) como pide el contrato de docs/93/84, aunque el resto de las respuestas del servicio usa
+  `camelCase`: hay que unificar en una versión mayor del contrato.
+- **La búsqueda ignora el token**: las otras rutas públicas del servicio responden `401` si se manda un Bearer inválido; aquí `200` (docs/93 B17).
+- **Búsqueda por subcadena sin índice de trigramas** (`pg_trgm` exige superusuario): el texto libre recorre los productos publicados por
+  su índice parcial y su costo crece lineal con el número de productos (unos 70 µs por producto: unos 0.7 s con 10,000). Con cientos de miles
+  de productos hará falta otra solución (búsqueda de texto completo en español, una columna de búsqueda mantenida con disparadores o un servicio
+  aparte). El total cuenta **todos** los candidatos en cada petición.
+- **Rendimiento medido (revisión H1)**: PostgreSQL 16 (Testcontainers), rol de la aplicación con RLS real, 10,000 productos, 30,000 artículos y
+  50,000 valores de atributo. Tiempos por la API (`BusquedaRendimientoApiTest`, que imprime las líneas `MEDIDA`):
+
+  | Búsqueda | Antes | Ahora |
+  |---|---|---|
+  | 8 palabras | 66 s | 0.6 a 0.9 s |
+  | `zzz zzz zzz` | 24 s | 0.7 s |
+  | 1 palabra | 8.2 s | 0.7 a 0.8 s |
+  | 80 letras | 8 a 9 s | 0.7 a 0.8 s |
+  | atributo + precio | 4.8 s | 0.2 a 0.3 s |
+  | sin texto | 0.07 s | 0.1 s |
+
+  **Causa real:** no eran las políticas en sí sino el **JIT de PostgreSQL**: la consulta con las políticas copiadas es enorme y PostgreSQL la
+  compilaba con LLVM (de 5 a 60 s), compilación que **no se puede cancelar**, y por eso `statement_timeout` tampoco cortaba a tiempo. Ahora cada
+  lectura fija `jit = off` y `statement_timeout` locales a la transacción (con el tope de 300 ms de la prueba, la respuesta 503 salió a los 331 ms).
+  Además la consulta se reescribió: los textos de cada producto se pliegan una vez por producto (no una vez por palabra) y el filtro por atributo es
+  una unión de conjuntos por el índice. **Búsquedas simultáneas:** un semáforo (`CATALOGO_BUSQUEDA_SIMULTANEAS_MAXIMAS`, 4) se pide antes de abrir la
+  transacción; sin turno en `CATALOGO_BUSQUEDA_ESPERA_MAXIMA` (1 s) responde `503` con `Retry-After`. Con 30 búsquedas caras a la vez: 4 atendidas,
+  26 con 503, y `GET /v1/catalogo/categorias` siguió respondiendo (peor espera 0.9 a 1.1 s por la carga de CPU de la base, no por falta de conexiones).
+  Las cifras dependen de la máquina; las pruebas usan presupuestos de entre 2 y 3 veces lo medido (el caso de 8 palabras que coinciden tiene 3 s de presupuesto para unos 1.0 s medidos).
+- **Categorías `CERRADA`** con productos ya publicados no se filtran: sale lo que está `ACTIVO`.
+- El tope de tiempo de cada lectura es `statement_timeout` local de 5 s (`CATALOGO_BUSQUEDA_TIEMPO_MAXIMO`); al pasarse, `503`.
+- **`q` también busca en valores de atributos que no son `visible_en_filtro`** (H7): el texto libre mira todos los valores de atributo publicados.
+  Si algún atributo debe quedar fuera de la búsqueda pública, hay que marcarlo; hoy no existe esa marca. No se cambió el comportamiento.
+- **Cabeceras de caché en datos públicos** (H9): la búsqueda responde con `Cache-Control: no-cache, no-store` (lo pone Spring Security a todos los
+  200). Para que un CDN guarde resultados públicos habría que cambiarlo ruta por ruta; no se cambió.
+- **CORS del front por decidir** (H10): el servicio no declara orígenes permitidos. Cuando exista el front hay que fijar los orígenes en la
+  configuración de seguridad (los pide docs/05 y no están decididos). No se cambió.
+- **El 429 no lleva las cabeceras de seguridad de los 200** (H8: `Cache-Control`, `X-Frame-Options`, `X-XSS-Protection`, `Pragma`, `Expires`): los
+  tres filtros de límite de tasa del servicio (general por IP, por usuario y el de la búsqueda) escriben la respuesta antes de la cadena de
+  seguridad y todos conservan solo `X-Traza`, `X-Content-Type-Options`, `Referrer-Policy` y `Retry-After`. `BusquedaCabecerasDel429ApiTest` fija que
+  la búsqueda es igual a los demás 429. Es un cuerpo JSON sin datos; no se cambió.
+- `docs/auditoria-arquitectura.md` debe actualizarse (tabla de componentes) — esta tarea no tocó `docs/`.
+- docs/84 y docs/93 mencionan una política sobre `atributo_categoria`: no hace falta, ya es de lectura global desde la V2.
+
 ## Tabla de problemas comunes
 
 | Si ves… | Suele ser |
@@ -222,6 +317,6 @@ curl -s localhost:8071/v1/negocios/$NEGOCIO/productos -H "Authorization: Bearer 
 ## Pruebas
 
 `/opt/maven/bin/mvn -B clean test` dentro de `services/catalogo` (necesita Docker: Testcontainers levanta `postgres:16-alpine`).
-Cubren `docs/84` §8 C23 y C24, `docs/88` P1 a P30 (productos, artículos, stock y límites), `docs/90` F1 a F25 (fotos), el aislamiento a nivel de base, la validación de tokens por JWKS (firma, `alg`, `kid`, expiración, JWKS
+Cubren `docs/84` §8 C23 y C24, `docs/88` P1 a P30 (productos, artículos, stock y límites), `docs/90` F1 a F25 (fotos), `docs/93` B1 a B25 (búsqueda pública), el aislamiento a nivel de base, la validación de tokens por JWKS (firma, `alg`, `kid`, expiración, JWKS
 caído, rotación), la auditoría (si falla, la operación se cancela) y la migración desde cero. Verificadores de arquitectura:
 `./scripts/check-arquitectura.sh --estricto` y `./scripts/check-java21.sh` (cubren los dos servicios).

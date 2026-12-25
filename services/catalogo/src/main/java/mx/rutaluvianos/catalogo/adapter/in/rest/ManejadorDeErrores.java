@@ -51,6 +51,8 @@ import mx.rutaluvianos.catalogo.domain.error.TransicionDeProductoInvalida;
 import mx.rutaluvianos.catalogo.domain.error.NombreDeProductoInvalido;
 import mx.rutaluvianos.catalogo.adapter.in.rest.seguridad.CuerpoDemasiadoGrande;
 import mx.rutaluvianos.catalogo.domain.error.SinPermiso;
+import mx.rutaluvianos.catalogo.application.soporte.BusquedaNoDisponible;
+import mx.rutaluvianos.catalogo.application.soporte.BusquedaSaturada;
 import mx.rutaluvianos.catalogo.application.soporte.ProcesadorSaturado;
 import mx.rutaluvianos.catalogo.application.soporte.ServicioNoDisponible;
 import mx.rutaluvianos.catalogo.domain.error.FormatoDeImagenNoSoportado;
@@ -196,8 +198,14 @@ public class ManejadorDeErrores extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ServicioNoDisponible.class)
     public ResponseEntity<Problema> servicioNoDisponible(ServicioNoDisponible error) {
         String traza = FiltroDeTraza.trazaActual();
-        REGISTRO.error("traza={} servicio no disponible: {}", traza, error.getClass().getSimpleName());
-        String detalle = error instanceof ProcesadorSaturado ? error.getMessage()
+        if (error instanceof BusquedaNoDisponible busqueda) {
+            // Solo el estado SQL (un código, no un texto de la base): lo buscado y el SQL no se registran (docs/93 B21).
+            REGISTRO.error("traza={} busqueda no disponible sqlstate={}", traza, busqueda.estadoSql());
+        } else {
+            REGISTRO.error("traza={} servicio no disponible: {}", traza, error.getClass().getSimpleName());
+        }
+        String detalle = error instanceof ProcesadorSaturado || error instanceof BusquedaNoDisponible || error instanceof BusquedaSaturada
+                ? error.getMessage()
                 : "No se pudo guardar la foto en este momento. Intenta de nuevo";
         ResponseEntity<Problema> base = problema(new Traduccion(HttpStatus.SERVICE_UNAVAILABLE, "SERVICIO_NO_DISPONIBLE", detalle), traza);
         return ResponseEntity.status(base.getStatusCode()).contentType(MediaType.APPLICATION_PROBLEM_JSON)

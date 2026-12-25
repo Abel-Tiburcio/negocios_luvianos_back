@@ -1,6 +1,6 @@
 # 93 — Qué se espera de las pruebas: `catalogo` paso 6, búsqueda pública de productos
 
-**Estado:** 🟡 Escrito el 25-12-2026 antes de programar (`AGENTS.md` 11.1); las decisiones 🟡 de §3 las aprueba el dueño · **Base:** `docs/84` §5.1 (`GET /v1/catalogo/productos`), R11 y R12, K7 (decisión 266), `docs/05` §5 (búsqueda y filtros)
+**Estado:** ✅ Construido y revisado el 25-12-2026 (1264 pruebas, 2 rondas de revisión) · Escrito antes de programar (`AGENTS.md` 11.1); las decisiones 🟡 de §3 las aprueba el dueño · **Base:** `docs/84` §5.1 (`GET /v1/catalogo/productos`), R11 y R12, K7 (decisión 266), `docs/05` §5 (búsqueda y filtros)
 
 ## 1. Qué entra y qué no
 

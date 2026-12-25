@@ -171,7 +171,7 @@ class MigracionV3Test {
         assertThat(despues).as("productos, categorias y el negocio quedan igual").isEqualTo(antes);
         assertThat(EscenarioDeApi.contar(conDatos, "SELECT count(*) FROM catalogo.producto")).isEqualTo(2);
         assertThat(EscenarioDeApi.textos(conDatos, "SELECT version FROM catalogo.flyway_schema_history WHERE success AND version IS NOT NULL ORDER BY installed_rank"))
-                .containsExactly("1", "2", "3", "4", "5");
+                .containsExactly("1", "2", "3", "4", "5", "6");
         assertThat(EscenarioDeApi.textos(conDatos, "SELECT version::text FROM catalogo.negocio")).containsExactly("0");
         assertThat(Flyway.configure().dataSource(PostgresDePrueba.url(conDatos), PostgresDePrueba.MIGRADOR, PostgresDePrueba.CONTRASENA)
                 .schemas("catalogo").defaultSchema("catalogo").locations("classpath:db/migration").load().migrate().migrationsExecuted).isZero();
@@ -515,6 +515,6 @@ class MigracionV3Test {
                 "negocio.lectura_del_dueno:SELECT", "negocio.lectura_publica:SELECT",
                 "negocio_categoria_autorizada.escritura_admin_insertar:INSERT",
                 "negocio_categoria_autorizada.lectura_admin:SELECT", "negocio_categoria_autorizada.lectura_por_negocio:SELECT",
-                "sucursal.aislamiento_por_negocio:ALL", "sucursal.lectura_admin:SELECT");
+                "sucursal.aislamiento_por_negocio:ALL", "sucursal.lectura_admin:SELECT", "sucursal.lectura_publica:SELECT");
     }
 }

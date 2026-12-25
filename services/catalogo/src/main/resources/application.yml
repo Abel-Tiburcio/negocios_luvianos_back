@@ -77,6 +77,10 @@ rutaluvianos:
     por-ip:
       maximo: ${CATALOGO_LIMITE_IP_MAXIMO:120}
       ventana: ${CATALOGO_LIMITE_IP_VENTANA:PT1M}
+    # La búsqueda pública (GET /v1/catalogo/productos) tiene su propio tope por IP, además del general (docs/93 B19).
+    busqueda-por-ip:
+      maximo: ${CATALOGO_LIMITE_BUSQUEDA_IP_MAXIMO:60}
+      ventana: ${CATALOGO_LIMITE_BUSQUEDA_IP_VENTANA:PT1M}
     por-usuario:
       maximo: ${CATALOGO_LIMITE_USUARIO_MAXIMO:60}
       ventana: ${CATALOGO_LIMITE_USUARIO_VENTANA:PT1M}
@@ -99,6 +103,20 @@ rutaluvianos:
   listado:
     # Tope de filas por listado (la paginación real llega con la búsqueda, docs/84 §9 paso 6).
     maximo: ${CATALOGO_LISTADO_MAXIMO:100}
+  # Búsqueda pública de productos (docs/93). Ningún número está en el código.
+  busqueda:
+    largo-maximo-del-texto: ${CATALOGO_BUSQUEDA_LARGO_MAXIMO_DEL_TEXTO:80}
+    palabras-maximas: ${CATALOGO_BUSQUEDA_PALABRAS_MAXIMAS:8}
+    atributos-maximos: ${CATALOGO_BUSQUEDA_ATRIBUTOS_MAXIMOS:5}
+    tamano-por-defecto: ${CATALOGO_BUSQUEDA_TAMANO_POR_DEFECTO:20}
+    tamano-maximo: ${CATALOGO_BUSQUEDA_TAMANO_MAXIMO:50}
+    # Hasta qué posición se puede paginar (pagina * tamano); más es 400.
+    filas-alcanzables: ${CATALOGO_BUSQUEDA_FILAS_ALCANZABLES:10000}
+    # Tope de tiempo de cada lectura (statement_timeout local a la transacción): una búsqueda lenta no acapara la base.
+    tiempo-maximo: ${CATALOGO_BUSQUEDA_TIEMPO_MAXIMO:PT5S}
+    # Búsquedas a la vez (cada una ocupa una conexión del pool de 10). Sin turno en la espera máxima: 503 con Retry-After.
+    simultaneas-maximas: ${CATALOGO_BUSQUEDA_SIMULTANEAS_MAXIMAS:4}
+    espera-maxima: ${CATALOGO_BUSQUEDA_ESPERA_MAXIMA:PT1S}
   # Fotos de los productos (docs/90). Ningún número está en el código.
   imagenes:
     # Carpeta de los archivos (un subdirectorio por negocio). En producción, un volumen aparte; MinIO la sustituirá (docs/90 dec. 1).

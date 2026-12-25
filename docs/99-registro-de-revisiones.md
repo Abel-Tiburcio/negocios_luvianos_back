@@ -211,3 +211,4 @@ su motivo.
 4. El documento revisado se marca al inicio con su estado: `✅ CERRADO`, `🟡 ABIERTO` o
    `⏸️ POSPUESTO`.
 | 25-12-2026 | 90 | Paso 5 de `catalogo` (fotos) construido y revisado: 1.ª ronda CAMBIOS NECESARIOS (69 mutaciones propias; huecos de pruebas H1 a H5), 2.ª ronda APROBADO (40 mutaciones propias, 31 muertas) | 1132 pruebas; dudas para el dueño en `services/catalogo/README.md` |
+| 25-12-2026 | 93 | Paso 6 de `catalogo` (búsqueda pública) construido y revisado: 1.ª ronda CAMBIOS NECESARIOS (105 mutaciones propias; búsqueda de 18 a 66 s con RLS y posible agotamiento del pool sin sesión; 12 mutantes vivos), 2.ª ronda APROBADO (45 mutaciones propias, 42 muertas; 5,000 y 10,000 productos medidos con el rol de la app: menos de 0.6 s; 60 búsquedas caras en paralelo sin agotar el pool). 1264 pruebas. Pendientes de dueño en el README |

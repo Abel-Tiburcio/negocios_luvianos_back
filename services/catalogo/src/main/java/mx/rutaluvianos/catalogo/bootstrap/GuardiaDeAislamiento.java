@@ -38,7 +38,10 @@ import org.springframework.stereotype.Component;
  *       de cada una (permisivas y para todos), los privilegios que la aplicación necesita, los disparadores de las
  *       categorías (existentes y habilitados), los índices únicos de nombre, los CHECK, las funciones
  *       {@code negocio_activo()} y {@code admin_activo()} (estables, con su cuerpo, sin {@code EXECUTE} para PUBLIC y con
- *       él para la aplicación) y que sigan las categorías prohibidas de arranque (nada puede borrarlas ni cambiarlas).</li>
+ *       él para la aplicación) y que sigan las categorías prohibidas de arranque (nada puede borrarlas ni cambiarlas);</li>
+ *   <li>V6, la búsqueda pública: las políticas {@code lectura_publica} de {@code valor_atributo} y {@code sucursal} (solo con la
+ *       marca y solo lo publicado), la función de plegado {@code normalizar_busqueda} (inmutable, con su cuerpo) y los siete
+ *       índices que hacen que cada filtro trabaje por índice (definición completa: columnas, orden y condición parcial).</li>
  * </ol>
  *
  * <p><strong>Mantenimiento:</strong> una tabla nueva de {@code catalogo} con privilegios para la aplicación debe
@@ -96,7 +99,8 @@ public class GuardiaDeAislamiento implements SmartInitializingSingleton {
     private static final Map<String, Map<String, String>> POLITICAS_EXACTAS = Map.ofEntries(
             Map.entry("negocio", Map.of("aislamiento_por_negocio", "*", "lectura_admin", "r", "lectura_publica", "r",
                     "lectura_del_dueno", "r")),
-            Map.entry("sucursal", Map.of("aislamiento_por_negocio", "*", "lectura_admin", "r")),
+            // V6: la sucursal activa de un negocio ACTIVO y los valores de atributo de lo publicado se leen solo con la marca pública.
+            Map.entry("sucursal", Map.of("aislamiento_por_negocio", "*", "lectura_admin", "r", "lectura_publica", "r")),
             Map.entry("negocio_categoria_autorizada", Map.of("lectura_por_negocio", "r", "lectura_admin", "r",
                     "escritura_admin_insertar", "a")),
             // V5: la lectura pública de lo publicado solo opera con la marca de la transacción pública (publico_activo()).
@@ -105,7 +109,7 @@ public class GuardiaDeAislamiento implements SmartInitializingSingleton {
             // los escribe el administrador (insertar y actualizar), nunca la persona dueña.
             Map.entry("articulo", Map.of("aislamiento_por_negocio", "*", "lectura_publica", "r")),
             Map.entry("imagen_producto", Map.of("aislamiento_por_negocio", "*", "lectura_publica", "r")),
-            Map.entry("valor_atributo", Map.of("aislamiento_por_negocio", "*")),
+            Map.entry("valor_atributo", Map.of("aislamiento_por_negocio", "*", "lectura_publica", "r")),
             Map.entry("limite_de_plan_negocio", Map.of("lectura_por_negocio", "r", "escritura_admin_insertar", "a",
                     "escritura_admin_actualizar", "w")),
             Map.entry("auditoria", Map.of(POLITICA_SOLO_AGREGAR, "a")),
@@ -144,6 +148,12 @@ public class GuardiaDeAislamiento implements SmartInitializingSingleton {
             Map.entry("articulo.lectura_publica", "publico_activoandexistsselect1fromproductopwherep.id=articulo.producto_id"),
             Map.entry("imagen_producto.lectura_publica",
                     "publico_activoandexistsselect1fromproductopwherep.id=imagen_producto.producto_id"),
+            // V6: lectura pública de la búsqueda: solo con la marca, solo lo publicado. El valor de atributo cuelga de un producto
+            // público o de un artículo público; la sucursal es la ACTIVA de un negocio ACTIVO.
+            Map.entry("valor_atributo.lectura_publica",
+                    "publico_activoandexistsselect1fromproductopwherep.id=valor_atributo.producto_idorexistsselect1fromarticuloawherea.id=valor_atributo.articulo_id"),
+            Map.entry("sucursal.lectura_publica",
+                    "publico_activoandactivaandexistsselect1fromnegocionwheren.id=sucursal.negocio_idandn.estado='activo'"),
             Map.entry("limite_de_plan_negocio.lectura_por_negocio", "negocio_id=negocio_activo"),
             Map.entry("limite_de_plan_negocio.escritura_admin_insertar", "admin_activoandnegocio_id=negocio_activo"),
             Map.entry("limite_de_plan_negocio.escritura_admin_actualizar",
@@ -252,6 +262,28 @@ public class GuardiaDeAislamiento implements SmartInitializingSingleton {
     private static final Map<String, String[]> INDICES_UNICOS_PARCIALES = Map.of(
             "uq_imagen_principal", new String[] {"imagen_producto", "(producto_id)", "where principal"});
 
+    /**
+     * V6: los índices de la búsqueda pública (docs/93 B25), con su definición COMPLETA (minúsculas, sin {@code catalogo.}, espacios
+     * colapsados): ninguno es único y todos tienen que existir válidos y listos. Una columna cambiada, el orden o el predicado
+     * parcial distinto ({@code estado = 'activo'}, {@code stock > stock_reservado}) hacen que el servicio no arranque: con otra
+     * forma la consulta dejaría de trabajar por índice.
+     */
+    static final Map<String, String[]> INDICES_DE_BUSQUEDA = Map.ofEntries(
+            Map.entry("idx_producto_publico_reciente", new String[] {"producto",
+                    "create index idx_producto_publico_reciente on producto using btree (creado_en desc, id desc) where (estado = 'activo'::text)"}),
+            Map.entry("idx_producto_publico_categoria", new String[] {"producto",
+                    "create index idx_producto_publico_categoria on producto using btree (categoria_id, creado_en desc, id desc) where (estado = 'activo'::text)"}),
+            Map.entry("idx_producto_publico_negocio", new String[] {"producto",
+                    "create index idx_producto_publico_negocio on producto using btree (negocio_id) where (estado = 'activo'::text)"}),
+            Map.entry("idx_articulo_disponible", new String[] {"articulo",
+                    "create index idx_articulo_disponible on articulo using btree (producto_id) include (precio_lista) where (stock > stock_reservado)"}),
+            Map.entry("idx_articulo_disponible_precio", new String[] {"articulo",
+                    "create index idx_articulo_disponible_precio on articulo using btree (precio_lista, producto_id) where (stock > stock_reservado)"}),
+            Map.entry("idx_sucursal_zona", new String[] {"sucursal",
+                    "create index idx_sucursal_zona on sucursal using btree (zona_id, negocio_id) where activa"}),
+            Map.entry("idx_valor_atributo_filtro", new String[] {"valor_atributo",
+                    "create index idx_valor_atributo_filtro on valor_atributo using btree (atributo_id, normalizar_busqueda(valor))"}));
+
     /** Restricción -> fragmentos que debe traer su definición (vacío: basta con que exista y esté validada). */
     private static final Map<String, List<String>> RESTRICCIONES = Map.ofEntries(
             Map.entry("pk_categoria", List.of()),
@@ -325,7 +357,10 @@ public class GuardiaDeAislamiento implements SmartInitializingSingleton {
             "articulo_disponibilidad", "f03cb92eb78673548caa73c77ecb57dc",
             // V5: lo inmutable de una foto y la consistencia (una principal, orden 1..n) que se comprueba al confirmar.
             "imagen_producto_reglas", "46cacc0f9356346b667a29e02d0b3151",
-            "imagen_producto_consistencia", "e319457c14db441375a908f727be5e9f");
+            "imagen_producto_consistencia", "e319457c14db441375a908f727be5e9f",
+            // V6: el plegado de mayúsculas y acentos de la búsqueda. También la usa un índice: cambiar su cuerpo cambiaría lo que el
+            // índice guardó. Se recalcula con la misma fórmula si se edita la V6.
+            "normalizar_busqueda", "66ef34cdefd45d9cd2844708f3bfda2f");
 
     /** Los CHECK de V3 (y el nombre de V1) con su definición COMPLETA, en minúsculas y con espacios colapsados. */
     private static final Map<String, String> DEFINICIONES_COMPLETAS = Map.ofEntries(
@@ -410,7 +445,7 @@ public class GuardiaDeAislamiento implements SmartInitializingSingleton {
 
     private static final String FUNCIONES_PRESENTES = """
             SELECT p.proname AS nombre, p.provolatile AS volatilidad, p.prosecdef AS con_privilegios_de_dueno,
-                   (p.proconfig IS NULL) AS sin_configuracion,
+                   (p.proconfig IS NULL) AS sin_configuracion, p.proparallel AS paralelismo,
                    p.pronargs AS argumentos, p.prorettype::regtype::text AS devuelve,
                    regexp_replace(lower(btrim(p.prosrc)), '\\s+', ' ', 'g') AS cuerpo,
                    md5(regexp_replace(lower(btrim(p.prosrc)), '\\s+', ' ', 'g')) AS cuerpo_md5,
@@ -626,6 +661,15 @@ public class GuardiaDeAislamiento implements SmartInitializingSingleton {
                 faltan.add("indice unico %s".formatted(nombre));
             }
         });
+        INDICES_DE_BUSQUEDA.forEach((nombre, esperado) -> {
+            boolean bueno = presentes.stream().anyMatch(i -> nombre.equals(i.get("indice")) && esperado[0].equals(i.get("tabla"))
+                    && Boolean.FALSE.equals(i.get("unico")) && Boolean.TRUE.equals(i.get("valido"))
+                    && Boolean.TRUE.equals(i.get("listo"))
+                    && esperado[1].equals(String.valueOf(i.get("definicion")).replace("catalogo.", "").replaceAll("\\s+", " ")));
+            if (!bueno) {
+                faltan.add("indice de busqueda %s".formatted(nombre));
+            }
+        });
         INDICES_UNICOS_PARCIALES.forEach((nombre, esperado) -> {
             boolean bueno = presentes.stream().anyMatch(i -> nombre.equals(i.get("indice")) && esperado[0].equals(i.get("tabla"))
                     && Boolean.TRUE.equals(i.get("unico")) && Boolean.TRUE.equals(i.get("valido"))
@@ -670,6 +714,16 @@ public class GuardiaDeAislamiento implements SmartInitializingSingleton {
                 faltan.add("funcion %s()".formatted(nombre));
             }
         });
+        // V6: la función de plegado es IMMUTABLE (la usa un índice), de un texto, devuelve texto, sin privilegios de dueño y con
+        // EXECUTE solo para la aplicación.
+        boolean plegado = presentes.stream().anyMatch(f -> "normalizar_busqueda".equals(f.get("nombre"))
+                && "i".equals(String.valueOf(f.get("volatilidad"))) && "s".equals(String.valueOf(f.get("paralelismo")))
+                && Boolean.FALSE.equals(f.get("con_privilegios_de_dueno")) && Boolean.TRUE.equals(f.get("sin_configuracion"))
+                && ((Number) f.get("argumentos")).intValue() == 1 && "text".equals(f.get("devuelve"))
+                && Boolean.TRUE.equals(f.get("la_aplicacion_ejecuta")) && Boolean.FALSE.equals(f.get("publico_ejecuta")));
+        if (!plegado) {
+            faltan.add("funcion normalizar_busqueda(text)");
+        }
         CUERPOS_DE_REGLAS.forEach((nombre, md5) -> {
             // Además del cuerpo: sin SECURITY DEFINER (correría como el dueño y se saltaría la RLS) y sin SET (search_path...).
             if (presentes.stream().noneMatch(f -> nombre.equals(f.get("nombre")) && md5.equals(f.get("cuerpo_md5"))

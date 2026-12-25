@@ -290,3 +290,18 @@ Detalle y decisiones por confirmar: `docs/83` §9.
 | — | Mutación propia del coordinador | `TOPE_POR_PRODUCTO` de 5 a 6 | `ImagenesApiTest` + `ImagenesDeProductoTest`: 4 fallas (la mutación muere); md5 restaurado idéntico | ✅ | — |
 
 **Observaciones abiertas del revisor (bajas, no bloquean):** memoria de la cola de subidas sin medir; el tope del semáforo no lo fija ninguna prueba; el handler `LinkageError` del `ManejadorDeErrores` es código muerto; el smoke test no verifica la cabecera RIFF/WEBP.
+
+## Entrega C6 (25-12-2026): `catalogo` paso 6, búsqueda pública de productos (`docs/93`, B1 a B25)
+
+**Quien audita:** el coordinador · **Revisión independiente:** dos rondas (1.ª: 105 mutaciones propias, CAMBIOS NECESARIOS por rendimiento y huecos de pruebas; 2.ª: 45 mutaciones propias, 42 muertas, APROBADO con observaciones menores)
+
+| # | Regla | Comando | Salida real (resumen) | ✅/❌ | Si ❌: qué falta |
+|---|---|---|---|---|---|
+| 3-4 | Cero frameworks ni imports del borde en el núcleo | `grep -rlE "org.springframework\|jakarta\|java.sql\|org.hibernate\|com.fasterxml" domain application` | 0 coincidencias | ✅ | — |
+| 8 | Java 21 | `./scripts/check-java21.sh` | «Java 21 respetado ✅ (avisos: 0)» | ✅ | — |
+| 9 | Arquitectura | `./scripts/check-arquitectura.sh --estricto` | «arquitectura respetada ✅ (modo estricto)» | ✅ | — |
+| 10 | Pruebas | `mvn -B -o clean test` en `services/catalogo` | **`Tests run: 1264, Failures: 0, Errors: 0, Skipped: 0`** (corrido por mí tras los últimos ajustes) | ✅ | — |
+| 12 | Sin `.orig`, `.rej` ni `.mutbak` | `find . -name '*.orig' -o -name '*.rej' -o -name '*.mutbak'` | 0 | ✅ | — |
+| — | Mutación propia del coordinador | mínimo de precio estricto (`>=` a `>`) en `ConstructorDeConsultaDeBusqueda` | `BusquedaPublicaApiTest.b11_el_rango_de_precio_incluye_los_extremos…` falla (la mutación muere); md5 restaurado idéntico | ✅ | — |
+
+**Observaciones abiertas del revisor (bajas, no bloquean):** 3 mutantes vivos sin prueba (esperar turno del semáforo antes de `espera-maxima`; interrupción mientras se espera; `atributosFiltrables` sin tope de tiempo); los hilos de Tomcat esperan hasta 1 s por turno (un atacante con muchas IP podría ocuparlos); las cifras del README varían unos cientos de ms entre máquinas; el presupuesto de 8 palabras que coinciden se subió a 3 s tras la revisión.
