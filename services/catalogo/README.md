@@ -1,14 +1,18 @@
 # Servicio `catalogo`
 
-Negocios, categorías, productos y artículos de Ruta Luvianos (`docs/84`). **Estado: paso 4 de `docs/84` §9** — esqueleto,
+Negocios, categorías, productos y artículos de Ruta Luvianos (`docs/84`). **Estado: paso 5 de `docs/84` §9** — esqueleto,
 validación de los tokens de `identidad`, esquema `catalogo` con **aislamiento por negocio (RLS)**, auditoría propia,
 **categorías y atributos** (`GET /v1/catalogo/categorias` pública y `/v1/admin/categorias` para el admin con segundo paso) y, nuevo,
 **el negocio**: alta, solicitud de revisión, aprobación, rechazo, suspensión, categorías autorizadas y ficha pública.
 Y, nuevo (paso 4), **productos, artículos, stock y límites del plan**: crear (siempre `BORRADOR`), editar, publicar, pausar y reactivar
 productos; artículos con precio `DECIMAL(12,2)` y stock; ajuste de stock con motivo y versión; el contador «12 de 40»; y
 `PUT /v1/admin/negocios/{id}/limites-de-plan` (los valores del plan los carga el admin, no el código). **El costo se guarda pero ninguna
-respuesta lo devuelve** (se muestra en el paso 8) y la auditoría lo anota como `[OCULTO]`. Fotos, búsqueda, reservas y ganancias
-llegan en los pasos 5 a 8.
+respuesta lo devuelve** (se muestra en el paso 8) y la auditoría lo anota como `[OCULTO]`.
+Y, nuevo (paso 5, `docs/90`), **las fotos del producto**: hasta 5 por producto (y las que permita `max_fotos` del plan); se suben en
+`multipart`, el servidor decide el formato por los bytes, comprueba peso y medidas antes de decodificar, endereza según el EXIF, **quita
+todos los metadatos** y guarda tres WebP (lado mayor 200, 600 y 1,200 px, sin agrandar, calidad 80). Se pueden borrar, reordenar y marcar
+una como principal; el archivo se sirve en `GET /v1/catalogo/imagenes/{negocio}/{archivo}` y la ficha pública
+`GET /v1/catalogo/productos/{id}` trae las tres rutas por foto. Búsqueda, reservas y ganancias llegan en los pasos 6 a 8.
 
 ## Qué es / dónde está / qué hace
 
@@ -85,6 +89,10 @@ curl -s localhost:8071/v1/negocios/$NEGOCIO/productos -H "Authorization: Bearer 
 | `CATALOGO_AUDITORIA_RECHAZO_REPETIDO_VENTANA` | un mismo rechazo se audita una vez por ventana | `PT10M` |
 | `CATALOGO_AUDITORIA_RECHAZOS_POR_USUARIO_MAXIMO` · `_VENTANA` | rechazos auditados por usuario | `20` por `PT1H` |
 | `CATALOGO_CUERPO_MAXIMO_BYTES` · `CATALOGO_CABECERA_MAXIMA` | tope del cuerpo (413) y de las cabeceras (400) | `32768` · `16KB` |
+| `CATALOGO_IMAGENES_CARPETA` | carpeta donde se guardan los WebP (un subdirectorio por negocio); en producción, un volumen aparte con respaldo | `./datos-imagenes` |
+| `CATALOGO_IMAGENES_ENTRADA_MAXIMA_BYTES` · `_PETICION_MAXIMA_BYTES` | peso máximo de la foto subida (413) y de la petición completa de la ruta de fotos | `5242880` · `5308416` |
+| `CATALOGO_IMAGENES_LADO_MAXIMO` · `_MEGAPIXELES_MAXIMOS` · `_CALIDAD` | lado máximo (px), megapíxeles máximos (se miden en la cabecera, antes de decodificar) y calidad WebP | `8000` · `40` · `80` |
+| `CATALOGO_IMAGENES_DECODIFICACIONES_SIMULTANEAS` · `_ESPERA_MAXIMA` | cuántas fotos se decodifican a la vez y cuánto espera una por turno (503 si no llega); ver «Memoria» abajo | `1` · `PT30S` |
 | `ENTORNO` | `desarrollo`, `qa` o `produccion`; en `produccion` el JWKS exige `https` (salvo en el propio equipo) | `desarrollo` |
 
 **Ninguna clave va en el repositorio:** `catalogo` solo necesita la clave **pública** de `identidad`, que lee de su JWKS.
@@ -140,6 +148,59 @@ curl -s localhost:8071/v1/negocios/$NEGOCIO/productos -H "Authorization: Bearer 
 - Unidades del plan = suma de `stock`; las reservadas cuentan (docs/88 §3, decisión 8; duda a confirmar cuando exista `reserva_stock`).
 - `PUT …/limites-de-plan` exige los cuatro límites escritos (`null` = sin límite a propósito) y `version` si ya hay fila.
 
+## Fotos del producto (paso 5, `docs/90`)
+
+- `POST /v1/negocios/{id}/productos/{pid}/imagenes` (`multipart/form-data`, parte `archivo`; 201 con la foto), `GET` (lista y `version` del
+  producto), `DELETE …/imagenes/{iid}`, `PUT …/imagenes/orden` `{ orden: [ids…], version }` y `PUT …/imagenes/{iid}/principal` `{ version? }`.
+  Cada cambio sube la `version` del producto. Dueño o encargado; empleado y ajenos, el mismo 403; producto ajeno o inexistente, el mismo 404.
+- Errores: `413 IMAGEN_DEMASIADO_GRANDE`, `415 FORMATO_NO_SOPORTADO` (HEIC con su propio mensaje), `400 IMAGEN_INVALIDA`, `409 LIMITE_DE_PLAN`
+  (plan o tope de 5), `409 PLAN_NO_CONFIGURADO`, `409 NEGOCIO_NO_ACTIVO` (solo subir; borrar y reordenar se permiten suspendido), `404
+  IMAGEN_NO_ENCONTRADA`, `503 SERVICIO_NO_DISPONIBLE` (disco o demasiadas decodificaciones a la vez; texto fijo, sin rutas).
+- Rutas: `<negocio>/<foto>_<200|600|1200>.webp`, generadas con UUID por el servidor (el nombre del archivo subido se ignora y no se guarda);
+  un CHECK de la base obliga a esa forma. El original **no se guarda**. Auditoría: `SUBIR_IMAGEN`, `BORRAR_IMAGEN`, `REORDENAR_IMAGENES`,
+  `MARCAR_IMAGEN_PRINCIPAL` (cantidad, ids y bytes; nunca contenido ni nombre).
+- La base hace cumplir el orden único por producto (diferible), una sola principal (índice parcial) y, al confirmar, 1..n sin huecos.
+- La ficha pública `GET /v1/catalogo/productos/{id}` (nueva: `docs/84` la ubica en el paso 6) lee con una marca de transacción
+  (`app.publico`) y políticas `lectura_publica` que solo dejan ver productos `ACTIVO` de negocios `ACTIVO`.
+
+### Memoria y librería nativa de WebP (revisión del paso 5)
+
+- **Memoria:** un WebP de 40 megapíxeles no se puede submuestrear al leerlo (JPG y PNG sí) y se decodifica completo (~160 MB de píxeles).
+  Medido en este repositorio (JDK 21, x86_64): decodificar y recomponer UNA foto WebP de 8,000 x 5,000 px necesita ~220 MB de heap
+  (con 192 MB falla y se responde 503; con 224 MB pasa). Por eso `decodificaciones-simultaneas` vale **1** por defecto. Heap mínimo
+  recomendado: **`-Xmx512m` con 1 decodificación simultánea** (≈220 MB de la foto + el cuerpo de 5 MB + la aplicación) y sumar **≈250 MB por
+  cada decodificación simultánea más** que se permita. **Cola de subidas:** cada petición en espera del turno retiene en memoria su cuerpo (hasta ≈5,3 MB) hasta 30 s; con muchas cuentas subiendo a la vez conviene sumar esa cola al heap (duda abierta del revisor, no medida). Si falta memoria, el servicio responde `503 SERVICIO_NO_DISPONIBLE` (no se cae).
+- **Librería nativa:** al arrancar se codifica un WebP de 1x1 como prueba; si `libwebp` no carga, el servicio **no arranca** y dice por qué.
+  Durante el servicio, `UnsatisfiedLinkError`, `NoClassDefFoundError` y cualquier `LinkageError` se responden como `503
+  SERVICIO_NO_DISPONIBLE` de texto fijo (sin rutas).
+- **Directorio temporal privado:** la librería extrae su `.so` a `java.io.tmpdir`. En producción fija un directorio privado del usuario del
+  servicio (permisos 700, no compartido): `-Dcom.luciad.imageio.webp.tmpdir=/var/lib/catalogo/tmp` (la propiedad la lee la propia librería,
+  `NativeLoader`).
+- **Versiones:** `webp-imageio` 0.11.0 se compila contra `kotlin-stdlib` 2.x; el BOM de Spring Boot 3.4.5 impone `kotlin-stdlib` 1.9.25 y esa
+  combinación **no está declarada como soportada por el autor**, pero pasa las pruebas (codificar, decodificar, 8 hilos). Si se sube Spring
+  Boot o la librería, vuelve a correr las pruebas de fotos.
+
+### Decisión tomada (se queda así) y a confirmar por el dueño: fotos públicas sin sesión (H6)
+
+- El archivo de una foto se sirve por `GET /v1/catalogo/imagenes/{negocio}/{archivo}` **sin sesión y aunque su producto siga en `BORRADOR`
+  o su negocio esté suspendido**: la ruta es una URL-capacidad (dos UUID v4, no adivinables), no se lista en ningún lado salvo en la
+  respuesta de quien la subió y en la ficha pública de productos `ACTIVO`. Si el dueño quiere que una foto deje de ser accesible al
+  suspender o pausar, hay que consultar la base en cada petición (más lento) o borrar los archivos. **No se cambió el código.**
+
+### Dudas del paso 5 (se eligió lo más seguro; ver el CHANGELOG, API 0.5.0)
+
+- **Codificador WebP:** no existe uno en Java puro (TwelveMonkeys `imageio-webp` solo lee). Se usó `com.github.usefulness:webp-imageio:0.11.0`
+  (mantenido; trae `libwebp` por JNI dentro del jar para Linux/macOS/Windows x86_64 y arm64; arrastra `kotlin-stdlib`). Extrae un `.so`
+  a `java.io.tmpdir` al primer uso. **No verificado:** Alpine/musl (la imagen de producción debe ser glibc o hay que probarlo).
+  Alternativas: `libwebp` por proceso (`cwebp`), `imgproxy`/`thumbor`, o `sharp` en un sidecar.
+- La ficha pública de producto **no existía** (docs/84 la lista en el paso 6, pero F18 la exige): se creó mínima (sin costo, sin stock exacto).
+- docs/05 §6 habla de un lado de 1,600 px; docs/90 fija 200/600/1,200: se siguió docs/90.
+- El tope de concurrencia es por proceso (semáforo); con varias instancias cada una tiene el suyo.
+- Una foto cortada se detecta por las advertencias del decodificador (JPEG) y por el trozo `IEND` (PNG); WebP corrupto lo rechaza el decodificador.
+- JPEG en CMYK o con perfil raro puede fallar al decodificar: se responde 400 (que el front reexporte en sRGB).
+- El borrado de archivos tras borrar una foto es «lo mejor posible»: si el disco falla queda un archivo sin fila (sobra espacio, no hay fuga).
+- Marcar principal y reordenar son independientes: reordenar conserva la principal; marcar principal no cambia el orden.
+
 ## Tabla de problemas comunes
 
 | Si ves… | Suele ser |
@@ -161,6 +222,6 @@ curl -s localhost:8071/v1/negocios/$NEGOCIO/productos -H "Authorization: Bearer 
 ## Pruebas
 
 `/opt/maven/bin/mvn -B clean test` dentro de `services/catalogo` (necesita Docker: Testcontainers levanta `postgres:16-alpine`).
-Cubren `docs/84` §8 C23 y C24, `docs/88` P1 a P30 (productos, artículos, stock y límites), el aislamiento a nivel de base, la validación de tokens por JWKS (firma, `alg`, `kid`, expiración, JWKS
+Cubren `docs/84` §8 C23 y C24, `docs/88` P1 a P30 (productos, artículos, stock y límites), `docs/90` F1 a F25 (fotos), el aislamiento a nivel de base, la validación de tokens por JWKS (firma, `alg`, `kid`, expiración, JWKS
 caído, rotación), la auditoría (si falla, la operación se cancela) y la migración desde cero. Verificadores de arquitectura:
 `./scripts/check-arquitectura.sh --estricto` y `./scripts/check-java21.sh` (cubren los dos servicios).

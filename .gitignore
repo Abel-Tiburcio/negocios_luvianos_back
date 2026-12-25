@@ -54,3 +54,6 @@ backup*/
 .docker/config.json
 .npmrc
 .pypirc
+
+# Fotos subidas en desarrollo (paso 5): contenido de personas, nunca se versiona
+datos-imagenes/

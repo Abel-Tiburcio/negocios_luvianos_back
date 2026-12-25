@@ -36,4 +36,12 @@ public interface RepositorioProductos {
 
     /** Cuántos productos tiene el negocio, en cualquier estado (los pausados y los agotados también cuentan para el plan). */
     long contarDelNegocio(UUID negocioId);
+
+    /**
+     * Sube la versión del producto (y su fecha de cambio) porque cambiaron sus fotos, y devuelve el producto como quedó. Si se pasa
+     * {@code versionEsperada} y no es la actual, nada cambia.
+     *
+     * @throws mx.rutaluvianos.catalogo.domain.error.VersionDesactualizada si otra persona cambió el producto antes
+     */
+    Producto registrarCambioDeFotos(UUID productoId, Long versionEsperada, java.time.Instant ahora);
 }

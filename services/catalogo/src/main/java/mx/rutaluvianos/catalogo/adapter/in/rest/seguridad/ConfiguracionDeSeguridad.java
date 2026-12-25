@@ -36,6 +36,9 @@ public class ConfiguracionDeSeguridad {
     /** La única ruta pública de este paso. */
     static final String RUTA_PUBLICA_DE_CATEGORIAS = "/v1/catalogo/categorias";
     static final String RUTA_PUBLICA_DE_NEGOCIOS = "/v1/catalogo/negocios/*";
+    /** La ficha pública de un producto y los archivos de sus fotos (docs/90 F18 y F19). */
+    static final String RUTA_PUBLICA_DE_PRODUCTOS = "/v1/catalogo/productos/*";
+    static final String RUTA_PUBLICA_DE_IMAGENES = "/v1/catalogo/imagenes/*/*";
 
     /** Prefijo de las rutas de administración de plataforma. */
     static final String RUTAS_DE_ADMINISTRACION = "/v1/admin/**";
@@ -71,6 +74,9 @@ public class ConfiguracionDeSeguridad {
                         .requestMatchers(HttpMethod.GET, RUTA_PUBLICA_DE_NEGOCIOS).permitAll()
                         .requestMatchers(HttpMethod.HEAD, RUTA_PUBLICA_DE_NEGOCIOS).permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, RUTA_PUBLICA_DE_NEGOCIOS).permitAll()
+                        .requestMatchers(HttpMethod.GET, RUTA_PUBLICA_DE_PRODUCTOS, RUTA_PUBLICA_DE_IMAGENES).permitAll()
+                        .requestMatchers(HttpMethod.HEAD, RUTA_PUBLICA_DE_PRODUCTOS, RUTA_PUBLICA_DE_IMAGENES).permitAll()
+                        .requestMatchers(HttpMethod.OPTIONS, RUTA_PUBLICA_DE_PRODUCTOS, RUTA_PUBLICA_DE_IMAGENES).permitAll()
                         // Administración de plataforma: siempre admin con segundo paso (docs/59, docs/86 K5 y K6).
                         .requestMatchers(RUTAS_DE_ADMINISTRACION)
                         .access(AutorizacionDeAdministracion.exigirAdminConSegundoPaso())

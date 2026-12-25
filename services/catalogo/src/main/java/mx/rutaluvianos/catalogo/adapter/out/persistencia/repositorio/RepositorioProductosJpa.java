@@ -105,4 +105,28 @@ public class RepositorioProductosJpa implements RepositorioProductos {
     public long contarDelNegocio(UUID negocioId) {
         return em.createQuery(CONTAR, Long.class).setParameter("negocioId", negocioId).getSingleResult();
     }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Producto registrarCambioDeFotos(UUID productoId, Long versionEsperada, java.time.Instant ahora) {
+        ProductoFila fila = em.find(ProductoFila.class, productoId);
+        if (fila == null) {
+            throw new ProductoNoEncontrado();
+        }
+        if (versionEsperada != null && fila.getVersion() != versionEsperada.longValue()) {
+            throw new mx.rutaluvianos.catalogo.domain.error.VersionDesactualizada();
+        }
+        try {
+            // La versión sube SIEMPRE (aunque el reloj no cambie la fecha): quien leyó antes recibe 409. Un UPDATE directo
+            // evita que la cuenta en memoria y la de la base se desfasen.
+            em.createQuery("""
+                    UPDATE ProductoFila p SET p.version = p.version + 1, p.actualizadoEn = :ahora WHERE p.id = :id
+                    """).setParameter("ahora", ahora.truncatedTo(java.time.temporal.ChronoUnit.MICROS))
+                    .setParameter("id", productoId).executeUpdate();
+            em.refresh(fila);
+            return mapeador.aDominio(fila);
+        } catch (PersistenceException fallo) {
+            throw TraductorDeFallosDeEscritura.traducirVersion(fallo);
+        }
+    }
 }

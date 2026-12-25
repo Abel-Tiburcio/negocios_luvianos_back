@@ -427,7 +427,7 @@ class MigracionV2Test {
         assertThat(EscenarioDeApi.contar(conDatos, "SELECT count(*) FROM catalogo.categoria")).isEqualTo(32);
         assertThat(EscenarioDeApi.contar(conDatos, "SELECT count(*) FROM catalogo.producto")).isEqualTo(2);
         assertThat(EscenarioDeApi.textos(conDatos, "SELECT version FROM catalogo.flyway_schema_history WHERE success AND version IS NOT NULL ORDER BY installed_rank"))
-                .containsExactly("1", "2", "3", "4");
+                .containsExactly("1", "2", "3", "4", "5");
         // Migrar otra vez no hace nada.
         assertThat(Flyway.configure().dataSource(PostgresDePrueba.url(conDatos), PostgresDePrueba.MIGRADOR, PostgresDePrueba.CONTRASENA)
                 .schemas("catalogo").defaultSchema("catalogo").locations("classpath:db/migration").load().migrate().migrationsExecuted).isZero();

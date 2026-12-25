@@ -19,4 +19,12 @@ public class LimiteDePlanExcedido extends ErrorDominio {
     public static LimiteDePlanExcedido deUnidades(int limite, long enStock) {
         return new LimiteDePlanExcedido("Tu plan permite %d unidades en stock y ya tienes %d".formatted(limite, enStock));
     }
+
+    public static LimiteDePlanExcedido deFotos(int limite) {
+        return new LimiteDePlanExcedido("Tu plan permite %d fotos por producto y ya las tiene".formatted(limite));
+    }
+
+    public static LimiteDePlanExcedido deFotosPorProducto(int tope) {
+        return new LimiteDePlanExcedido("Un producto admite como máximo %d fotos y ya las tiene".formatted(tope));
+    }
 }

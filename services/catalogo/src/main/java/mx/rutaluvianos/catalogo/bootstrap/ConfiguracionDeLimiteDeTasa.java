@@ -89,9 +89,10 @@ public class ConfiguracionDeLimiteDeTasa {
     /** El tope del cuerpo, justo después del límite por IP y antes de Spring Security. */
     @Bean
     FilterRegistrationBean<FiltroDeTamanoDeCuerpo> filtroDeTamanoDeCuerpo(
-            @Value("${rutaluvianos.peticion.cuerpo-maximo-bytes}") long maximo, ObjectMapper json) {
+            @Value("${rutaluvianos.peticion.cuerpo-maximo-bytes}") long maximo,
+            @Value("${rutaluvianos.imagenes.peticion-maxima-bytes}") long maximoDeFotos, ObjectMapper json) {
         FilterRegistrationBean<FiltroDeTamanoDeCuerpo> registro =
-                new FilterRegistrationBean<>(new FiltroDeTamanoDeCuerpo(maximo, json));
+                new FilterRegistrationBean<>(new FiltroDeTamanoDeCuerpo(maximo, maximoDeFotos, json));
         registro.setOrder(Ordered.HIGHEST_PRECEDENCE + 30);
         registro.addUrlPatterns("/*");
         return registro;

@@ -198,6 +198,7 @@ su motivo.
 | 22-12-2026 | 88 | Se escribe lo que se espera de las pruebas del paso 4 de `catalogo` (productos, artículos y límites del plan) | Casos P1 a P30; decisiones 🟡 en `docs/88` §3 |
 | 23-12-2026 | 89, 14 | Flujo de ramas: `main` producción, `dev` desarrollo, `release` integración y una rama por punto de desarrollo | Hooks en `scripts/hooks/`; decisión 275 |
 | 23-12-2026 | 88, 84, 72 | Paso 4 de `catalogo` hecho: productos, artículos, stock y límites del plan | 998 pruebas; revisor independiente en 3 rondas (CAMBIOS NECESARIOS, CAMBIOS NECESARIOS, APROBADO), 65 + 50 + 28 mutaciones propias del revisor |
+| 23-12-2026 | 90 | Se escribe lo que se espera de las pruebas del paso 5 de `catalogo` (fotos del producto) | Casos F1 a F25; decisiones 🟡 en `docs/90` §3 |
 | 24-12-2026 | 91 | Contrato del front contra el back: qué llamadas existen hoy y cuáles faltan | Comparado con el código de `identidad` 1.9.0 y `catalogo` 0.4.0; decisión 🟡 del servidor simulado |
 | 24-12-2026 | 92 | Documento del servicio `pedidos`: qué es, tablas, llamadas, reglas RP1 a RP15 y casos PE1 a PE25 | Escrito sobre los estados aprobados de `docs/81`; decisiones 🟡 en §9 |
 | 24-12-2026 | 14, 91, 92 | El dueño aprueba las decisiones 1 a 5 de `docs/92` §9 | Registradas como 276 a 280 en `docs/14`; la 279 cubre también el servidor simulado de `docs/91` |
@@ -209,3 +210,4 @@ su motivo.
 3. Si el cambio invalida una decisión de `14-decisiones-pendientes.md`, se actualiza esa fila.
 4. El documento revisado se marca al inicio con su estado: `✅ CERRADO`, `🟡 ABIERTO` o
    `⏸️ POSPUESTO`.
+| 25-12-2026 | 90 | Paso 5 de `catalogo` (fotos) construido y revisado: 1.ª ronda CAMBIOS NECESARIOS (69 mutaciones propias; huecos de pruebas H1 a H5), 2.ª ronda APROBADO (40 mutaciones propias, 31 muertas) | 1132 pruebas; dudas para el dueño en `services/catalogo/README.md` |

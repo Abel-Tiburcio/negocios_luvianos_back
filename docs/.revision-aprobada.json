@@ -1,8 +1,8 @@
 {
-  "veredicto": "APROBADO — catalogo paso 4 (productos, artículos, stock y límites del plan): 998 pruebas; revisor independiente en 3 rondas, aprobado en la tercera; verificado por el coordinador",
-  "fecha": "2026-12-23T16:22:45Z",
-  "commit": "69eb887",
-  "huella_codigo": "873091997111de6e4eb7e4c8914a6f04f3b1a328e655731f3b39c628e01ca5bf",
-  "archivos_revisados": 861,
+  "veredicto": "APROBADO — catalogo paso 5 (fotos, docs/90 F1-F25): revisor independiente en 2 rondas (1.ª CAMBIOS NECESARIOS con 69 mutaciones propias; 2.ª APROBADO con 40 mutaciones propias); 1132 pruebas en verde verificadas por el coordinador; arquitectura estricta y Java 21 respetados; mutación propia del coordinador muerta",
+  "fecha": "2026-12-25T00:39:08Z",
+  "commit": "12bcb32",
+  "huella_codigo": "a60a3e217474b2658c138f5812183af93e84c856ffecd3eb69e37a9c771708bc",
+  "archivos_revisados": 929,
   "alcance": "services/"
 }

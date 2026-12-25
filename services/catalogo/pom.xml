@@ -54,6 +54,14 @@
       <groupId>org.flywaydb</groupId>
       <artifactId>flyway-database-postgresql</artifactId>
     </dependency>
+    <!-- Fotos (docs/90): codificar/leer WebP para ImageIO. No hay codificador WebP en Java puro; esta es la fork mantenida de
+         webp-imageio (libwebp en JNI, trae sus .so dentro del jar). JPG y PNG los lee ImageIO del JDK. Solo la usa
+         adapter/out/imagen. Versión exacta, sin rangos. Duda anotada en el README. -->
+    <dependency>
+      <groupId>com.github.usefulness</groupId>
+      <artifactId>webp-imageio</artifactId>
+      <version>0.11.0</version>
+    </dependency>
     <dependency>
       <groupId>org.postgresql</groupId>
       <artifactId>postgresql</artifactId>
