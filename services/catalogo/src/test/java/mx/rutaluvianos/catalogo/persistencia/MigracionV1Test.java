@@ -56,7 +56,7 @@ class MigracionV1Test {
                         "sucursal", "negocio_categoria_autorizada", "articulo", "valor_atributo", "limite_de_plan_negocio", "imagen_producto",
                         "flyway_schema_history");
         assertThat(columna("SELECT version FROM catalogo.flyway_schema_history WHERE success AND version IS NOT NULL ORDER BY installed_rank"))
-                .containsExactly("1", "2", "3", "4", "5");
+                .containsExactly("1", "2", "3", "4", "5", "6");
     }
 
     @Test
@@ -93,7 +93,9 @@ class MigracionV1Test {
                 "sucursal:ALL", "sucursal:SELECT", "articulo:ALL", "valor_atributo:ALL", "limite_de_plan_negocio:SELECT",
                 "limite_de_plan_negocio:INSERT", "limite_de_plan_negocio:UPDATE",
                 // V5: las fotos y la lectura pública (solo con la marca publico_activo()) de producto y artículo.
-                "imagen_producto:ALL", "imagen_producto:SELECT", "producto:SELECT", "articulo:SELECT");
+                "imagen_producto:ALL", "imagen_producto:SELECT", "producto:SELECT", "articulo:SELECT",
+                // V6: la lectura pública (solo con la marca) de los valores de atributo y de la sucursal activa.
+                "valor_atributo:SELECT", "sucursal:SELECT");
         assertThat(columna("""
                 SELECT qual FROM pg_policies WHERE schemaname = 'catalogo' AND tablename = 'producto'
                 AND policyname = 'aislamiento_por_negocio'

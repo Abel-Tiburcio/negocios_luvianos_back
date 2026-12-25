@@ -12,6 +12,7 @@ import org.springframework.core.Ordered;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import mx.rutaluvianos.catalogo.adapter.in.rest.ResolvedorDeIp;
+import mx.rutaluvianos.catalogo.adapter.in.rest.seguridad.FiltroDeLimiteDeBusquedaPorIp;
 import mx.rutaluvianos.catalogo.adapter.in.rest.seguridad.FiltroDeLimiteDeTasaPorIp;
 import mx.rutaluvianos.catalogo.adapter.in.rest.seguridad.FiltroDeTamanoDeCuerpo;
 import mx.rutaluvianos.catalogo.adapter.out.limitedetasa.LimitadorDeTasaEnMemoria;
@@ -49,6 +50,14 @@ public class ConfiguracionDeLimiteDeTasa {
         return new TopeDeTasa(maximo, ventana);
     }
 
+    /** Búsquedas públicas por IP (docs/93 B19), además del tope general por IP. */
+    @Bean
+    TopeDeTasa topeDeBusquedaPorIp(
+            @Value("${rutaluvianos.limite-de-tasa.busqueda-por-ip.maximo}") int maximo,
+            @Value("${rutaluvianos.limite-de-tasa.busqueda-por-ip.ventana}") Duration ventana) {
+        return new TopeDeTasa(maximo, ventana);
+    }
+
     /** Peticiones por usuario (el {@code sub} del token). */
     @Bean
     TopeDeTasa topeDeTasaPorUsuario(
@@ -82,6 +91,17 @@ public class ConfiguracionDeLimiteDeTasa {
         FilterRegistrationBean<FiltroDeLimiteDeTasaPorIp> registro =
                 new FilterRegistrationBean<>(new FiltroDeLimiteDeTasaPorIp(limitador, tope, resolvedor, json));
         registro.setOrder(Ordered.HIGHEST_PRECEDENCE + 20);
+        registro.addUrlPatterns("/*");
+        return registro;
+    }
+
+    /** El tope propio de la búsqueda pública, entre el general por IP y el del cuerpo. */
+    @Bean
+    FilterRegistrationBean<FiltroDeLimiteDeBusquedaPorIp> filtroDeLimiteDeBusquedaPorIp(LimitadorDeTasa limitador,
+            @Qualifier("topeDeBusquedaPorIp") TopeDeTasa tope, ResolvedorDeIp resolvedor, ObjectMapper json) {
+        FilterRegistrationBean<FiltroDeLimiteDeBusquedaPorIp> registro =
+                new FilterRegistrationBean<>(new FiltroDeLimiteDeBusquedaPorIp(limitador, tope, resolvedor, json));
+        registro.setOrder(Ordered.HIGHEST_PRECEDENCE + 25);
         registro.addUrlPatterns("/*");
         return registro;
     }

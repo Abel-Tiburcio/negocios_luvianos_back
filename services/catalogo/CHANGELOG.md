@@ -3,6 +3,30 @@
 Formato: `[API MAYOR.MENOR.PARCHE]`. Reglas en `docs/63-versionado-de-la-api.md`.
 Siempre en orden: la versión más nueva arriba, y cada versión aparece una sola vez.
 
+## [API 0.6.0] — 2026-12-25
+
+Paso 6 de `docs/84` §9 (`docs/93`): búsqueda pública de productos. Migración V6: función `normalizar_busqueda(text)`, políticas
+`lectura_publica` en `valor_atributo` y `sucursal`, y siete índices.
+
+### Añadido
+- `GET /v1/catalogo/productos` (pública, sin sesión; un token mandado se ignora). Parámetros `q`, `categoria` (con subcategorías),
+  `atr=<atributoId>:<valor>` (hasta 5; solo atributos `visible_en_filtro`), `precio_min`, `precio_max`, `zona`, `orden`
+  (`precio_asc|precio_desc|reciente|relevancia`), `pagina` (desde 0) y `tamano` (1 a 50, 20 por defecto; `pagina*tamano` ≤ 10,000).
+  Respuesta `{ total, pagina, tamano, productos: [{ id, nombre, categoria_id, precio_desde, moneda, disponible, negocio: { id, nombre },
+  foto: { ruta_200, ruta_600 } | null }] }` en `snake_case`; sin costo, stock, SKU, teléfono ni `ruta_original`.
+- Errores: `400 PETICION_INVALIDA` (texto fijo, sin repetir el valor), `429 DEMASIADAS_PETICIONES` (60 por minuto por IP en esta ruta,
+  `Retry-After`), `503 SERVICIO_NO_DISPONIBLE` con `Retry-After`.
+- Variables: `CATALOGO_LIMITE_BUSQUEDA_IP_MAXIMO`, `CATALOGO_LIMITE_BUSQUEDA_IP_VENTANA` y `CATALOGO_BUSQUEDA_*` (largo del texto, palabras,
+  atributos, tamaños, filas alcanzables, tiempo máximo).
+- La guardia de arranque vigila la V6 (políticas de lectura pública con su expresión exacta, cuerpo/volatilidad/privilegios de la
+  función de plegado y los siete índices con su definición completa).
+
+- Búsquedas simultáneas acotadas: `CATALOGO_BUSQUEDA_SIMULTANEAS_MAXIMAS` (4) y `CATALOGO_BUSQUEDA_ESPERA_MAXIMA` (PT1S); sin turno, `503` con
+  `Retry-After`. Cada lectura fija `jit = off` y el tope de tiempo locales a la transacción (el JIT no se podía cancelar y volvía lenta la consulta).
+
+### Cambiado
+- Compatible hacia atrás: ninguna ruta anterior cambia. La búsqueda es la única ruta pública que ignora un Bearer inválido.
+
 ## [API 0.5.0] — 2026-12-24
 
 Paso 5 de `docs/84` §9 (`docs/90`): fotos del producto. Migración V5: tabla `imagen_producto` (RLS forzada), función `publico_activo()` y

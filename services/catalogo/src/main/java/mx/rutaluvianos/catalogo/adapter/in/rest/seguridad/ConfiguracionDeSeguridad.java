@@ -9,6 +9,8 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
+import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 
@@ -39,6 +41,8 @@ public class ConfiguracionDeSeguridad {
     /** La ficha pública de un producto y los archivos de sus fotos (docs/90 F18 y F19). */
     static final String RUTA_PUBLICA_DE_PRODUCTOS = "/v1/catalogo/productos/*";
     static final String RUTA_PUBLICA_DE_IMAGENES = "/v1/catalogo/imagenes/*/*";
+    /** La búsqueda pública de productos (docs/93): sin sesión y sin leer el token. */
+    static final String RUTA_PUBLICA_DE_BUSQUEDA = RutaDeBusquedaPublica.RUTA;
 
     /** Prefijo de las rutas de administración de plataforma. */
     static final String RUTAS_DE_ADMINISTRACION = "/v1/admin/**";
@@ -74,14 +78,17 @@ public class ConfiguracionDeSeguridad {
                         .requestMatchers(HttpMethod.GET, RUTA_PUBLICA_DE_NEGOCIOS).permitAll()
                         .requestMatchers(HttpMethod.HEAD, RUTA_PUBLICA_DE_NEGOCIOS).permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, RUTA_PUBLICA_DE_NEGOCIOS).permitAll()
-                        .requestMatchers(HttpMethod.GET, RUTA_PUBLICA_DE_PRODUCTOS, RUTA_PUBLICA_DE_IMAGENES).permitAll()
-                        .requestMatchers(HttpMethod.HEAD, RUTA_PUBLICA_DE_PRODUCTOS, RUTA_PUBLICA_DE_IMAGENES).permitAll()
-                        .requestMatchers(HttpMethod.OPTIONS, RUTA_PUBLICA_DE_PRODUCTOS, RUTA_PUBLICA_DE_IMAGENES).permitAll()
+                        .requestMatchers(HttpMethod.GET, RUTA_PUBLICA_DE_PRODUCTOS, RUTA_PUBLICA_DE_IMAGENES, RUTA_PUBLICA_DE_BUSQUEDA).permitAll()
+                        .requestMatchers(HttpMethod.HEAD, RUTA_PUBLICA_DE_PRODUCTOS, RUTA_PUBLICA_DE_IMAGENES, RUTA_PUBLICA_DE_BUSQUEDA).permitAll()
+                        .requestMatchers(HttpMethod.OPTIONS, RUTA_PUBLICA_DE_PRODUCTOS, RUTA_PUBLICA_DE_IMAGENES, RUTA_PUBLICA_DE_BUSQUEDA).permitAll()
                         // Administración de plataforma: siempre admin con segundo paso (docs/59, docs/86 K5 y K6).
                         .requestMatchers(RUTAS_DE_ADMINISTRACION)
                         .access(AutorizacionDeAdministracion.exigirAdminConSegundoPaso())
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(recurso -> recurso
+                        // La búsqueda pública no lee el token: con uno malo, caducado o de otro rol da lo mismo que sin él
+                        // (docs/93 B17). El resto de las rutas sigue validándolo.
+                        .bearerTokenResolver(lectorDeToken())
                         .authenticationEntryPoint(noAutenticado)
                         .jwt(jwt -> jwt.decoder(decodificadorDeAcceso)))
                 .exceptionHandling(excepciones -> excepciones
@@ -91,5 +98,11 @@ public class ConfiguracionDeSeguridad {
                 .addFilterAfter(new FiltroDeLimiteDeTasaPorUsuario(limitador, topePorUsuario, json),
                         BearerTokenAuthenticationFilter.class)
                 .build();
+    }
+
+    /** El lector normal de {@code Authorization: Bearer}, salvo en la búsqueda pública, donde no hay token que leer. */
+    private static BearerTokenResolver lectorDeToken() {
+        DefaultBearerTokenResolver normal = new DefaultBearerTokenResolver();
+        return peticion -> RutaDeBusquedaPublica.es(peticion) ? null : normal.resolve(peticion);
     }
 }
