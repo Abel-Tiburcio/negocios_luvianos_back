@@ -66,6 +66,14 @@ public class ConfiguracionDeLimiteDeTasa {
         return new TopeDeTasa(maximo, ventana);
     }
 
+    /** Llamadas entre servicios ({@code /interno/**}) por servicio (el {@code sub} del token de servicio). */
+    @Bean
+    TopeDeTasa topeDeTasaPorServicio(
+            @Value("${rutaluvianos.limite-de-tasa.por-servicio.maximo}") int maximo,
+            @Value("${rutaluvianos.limite-de-tasa.por-servicio.ventana}") Duration ventana) {
+        return new TopeDeTasa(maximo, ventana);
+    }
+
     /** Un mismo rechazo (usuario, negocio, acción, motivo) se audita como máximo una vez por ventana. */
     @Bean
     TopeDeTasa topeDeRechazoRepetido(

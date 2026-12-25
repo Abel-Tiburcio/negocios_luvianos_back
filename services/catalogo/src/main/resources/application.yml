@@ -60,6 +60,8 @@ rutaluvianos:
     emisor: ${CATALOGO_JWT_EMISOR:rutaluvianos-identidad}
     # Opcional. Si se define, el token debe traerla en `aud`. Vacía = no se exige (identidad aún no emite `aud`).
     audiencia: ${CATALOGO_JWT_AUDIENCIA:}
+    # Tokens de SERVICIO (`/interno/**`, docs/94): la audiencia es OBLIGATORIA (un token pedido para otro servicio no vale).
+    audiencia-de-servicio: ${CATALOGO_JWT_AUDIENCIA_DE_SERVICIO:catalogo}
     tolerancia-de-reloj: ${CATALOGO_JWT_TOLERANCIA_DE_RELOJ:PT30S}
     # Cuánto se recuerda el JWKS antes de volver a pedirlo (una rotación de `kid` desconocido lo pide antes).
     jwks-cache-ttl: ${CATALOGO_JWKS_CACHE_TTL:PT5M}
@@ -67,6 +69,20 @@ rutaluvianos:
     jwks-espera-minima: ${CATALOGO_JWKS_ESPERA_MINIMA:PT10S}
     jwks-tiempo-de-conexion: ${CATALOGO_JWKS_TIEMPO_DE_CONEXION:PT2S}
     jwks-tiempo-de-lectura: ${CATALOGO_JWKS_TIEMPO_DE_LECTURA:PT2S}
+  # Qué servicio (el `sub` del token de servicio) puede llamar a cada ruta de `/interno/**`; lista separada por comas.
+  servicios:
+    reservas: ${CATALOGO_SERVICIOS_RESERVAS:pedidos}
+    lectura-de-articulos: ${CATALOGO_SERVICIOS_LECTURA_DE_ARTICULOS:pedidos}
+  # Reservas de stock (docs/94). Ningún número está en el código.
+  reservas:
+    vigencia-por-defecto: ${CATALOGO_RESERVAS_VIGENCIA_POR_DEFECTO:PT15M}
+    vigencia-maxima: ${CATALOGO_RESERVAS_VIGENCIA_MAXIMA:PT30M}
+    max-renglones: ${CATALOGO_RESERVAS_MAX_RENGLONES:50}
+    max-cantidad: ${CATALOGO_RESERVAS_MAX_CANTIDAD:10000}
+    caducidad:
+      habilitada: ${CATALOGO_RESERVAS_CADUCIDAD_HABILITADA:true}
+      intervalo: ${CATALOGO_RESERVAS_CADUCIDAD_INTERVALO:PT1M}
+      lote: ${CATALOGO_RESERVAS_CADUCIDAD_LOTE:100}
   # Registro de tokens que no se pudieron verificar (JWKS caído, kid falso en ráfaga): un solo WARN por ventana
   # con el conteo, para que un atacante no llene el registro.
   registro:
@@ -84,6 +100,10 @@ rutaluvianos:
     por-usuario:
       maximo: ${CATALOGO_LIMITE_USUARIO_MAXIMO:60}
       ventana: ${CATALOGO_LIMITE_USUARIO_VENTANA:PT1M}
+    # Llamadas entre servicios (/interno/**): NO cuentan en el tope por IP; tienen el suyo por `sub`, después de autenticar.
+    por-servicio:
+      maximo: ${CATALOGO_LIMITE_SERVICIO_MAXIMO:600}
+      ventana: ${CATALOGO_LIMITE_SERVICIO_VENTANA:PT1M}
     # Tope de llaves recordadas: con millones de IP o usuarios distintos la memoria no crece sin límite.
     max-llaves: ${CATALOGO_LIMITE_MAX_LLAVES:100000}
     # true SOLO detrás del túnel de Cloudflare (único camino de entrada): entonces se lee CF-Connecting-IP.

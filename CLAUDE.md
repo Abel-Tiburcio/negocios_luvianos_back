@@ -16,6 +16,6 @@ Resumen mínimo (el detalle está en `AGENTS.md`):
 - Pruebas: **sí** se escriben las que exige `AGENTS.md` (decisión 242); no se escriben pruebas extra que nadie pidió.
 
 Estado actual (21-12-2026): existe el servicio **`identidad`** (registro, sesiones con JWT RS256, roles, segundo paso del personal de plataforma y comando `crear-admin`; API 1.9.0, con invitaciones de empleados, cambio y recuperación de contraseña y límite de tasa).
-Del servicio **`catalogo`** (aprobado, `docs/84`) existen los pasos 1 a 6: esqueleto, tokens, aislamiento por negocio (RLS), auditoría, categorías con atributos, el negocio (alta, revisión, aprobación), productos con artículos, stock y límites del plan, fotos del producto (WebP en 3 tamaños) y búsqueda pública de productos.
+Del servicio **`catalogo`** (aprobado, `docs/84`) existen los pasos 1 a 7: esqueleto, tokens, aislamiento por negocio (RLS), auditoría, categorías con atributos, el negocio (alta, revisión, aprobación), productos con artículos, stock y límites del plan, fotos del producto (WebP en 3 tamaños) búsqueda pública de productos y reservas de stock (rutas internas para servicios, con caducidad).
 Lo demás (fotos, búsqueda, reservas, pedidos, front) **no existe**: ningún servicio nuevo se empieza sin su documento
 aprobado (decisión 99). Qué hay y qué sigue: `docs/72` y `docs/74`.

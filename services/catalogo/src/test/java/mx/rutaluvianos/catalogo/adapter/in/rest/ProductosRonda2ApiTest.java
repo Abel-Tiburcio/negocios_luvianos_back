@@ -325,7 +325,7 @@ class ProductosRonda2ApiTest {
         UUID negocio = EscenarioDeApi.crearNegocioActivoConPlan(BASE, unico("Reservadas"), null, 10);
         JsonNode p = crear(negocio, datos("nombre", "Con reservas", "articulos", List.of(articulo(skuAleatorio(), 5))));
         String aid = p.get("articulos").path(0).get("id").asText();
-        EscenarioDeApi.ejecutar(BASE, "UPDATE catalogo.articulo SET stock_reservado = 3 WHERE id = '%s'".formatted(aid));
+        EscenarioDeApi.ejecutar(BASE, "SELECT set_config('app.servicio', 'true', false); UPDATE catalogo.articulo SET stock_reservado = 3 WHERE id = '%s'".formatted(aid));
         String ruta = productoRuta(negocio, p.get("id").asText()) + "/articulos";
         // Regla elegida: suma de stock (5). Con 6 mas serian 11 > 10: 409. Si se restara lo reservado (2 + 6 = 8) pasaria.
         assertThat(codigo(llamar(post(ruta), dueno(negocio), articulo(skuAleatorio(), 6)), 409)).isEqualTo("LIMITE_DE_PLAN");

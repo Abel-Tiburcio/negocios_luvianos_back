@@ -570,7 +570,7 @@ class ProductosApiTest {
         assertThat(unaFila("SELECT stock::text FROM catalogo.articulo WHERE id = '%s'".formatted(aid))).isEqualTo("5");
         assertThat(cuantos("SELECT count(*) FROM catalogo.auditoria WHERE accion = 'AJUSTAR_STOCK' AND resultado = 'ok' AND negocio_id = '%s'".formatted(negocio))).isZero();
         // Lo reservado no se toca ni se baja: el cuerpo no puede traerlo.
-        EscenarioDeApi.ejecutar(BASE, "UPDATE catalogo.articulo SET stock_reservado = 3 WHERE id = '%s'".formatted(aid));
+        EscenarioDeApi.ejecutar(BASE, "SELECT set_config('app.servicio', 'true', false); UPDATE catalogo.articulo SET stock_reservado = 3 WHERE id = '%s'".formatted(aid));
         assertThat(codigo(llamar(put(ruta), dueno(negocio), datos("stock", 2, "motivo", "Conteo", "version", 0)), 409)).isEqualTo("STOCK_POR_DEBAJO_DE_LO_RESERVADO");
         JsonNode bien = ok(llamar(put(ruta), dueno(negocio), datos("stock", 3, "motivo", "Conteo", "version", 0, "stockReservado", 0, "stock_reservado", 0)), 200);
         assertThat(bien.get("stock").asInt()).isEqualTo(3);
@@ -643,7 +643,7 @@ class ProductosApiTest {
         assertThat(detalle(negocio, pid).get("estado").asText()).isEqualTo("ACTIVO");
         // Pausado sin stock vuelve como AGOTADO, no como ACTIVO.
         ok(llamar(post(productoRuta(negocio, pid) + "/pausar"), dueno(negocio), null), 200);
-        EscenarioDeApi.ejecutar(BASE, "UPDATE catalogo.articulo SET stock = 0, stock_reservado = 0 WHERE producto_id = '%s'".formatted(pid));
+        EscenarioDeApi.ejecutar(BASE, "SELECT set_config('app.servicio', 'true', false); UPDATE catalogo.articulo SET stock = 0, stock_reservado = 0 WHERE producto_id = '%s'".formatted(pid));
         assertThat(ok(llamar(post(productoRuta(negocio, pid) + "/reactivar"), dueno(negocio), null), 200).get("estado").asText()).isEqualTo("AGOTADO");
         assertThat(llamar(post(productoRuta(negocio, pid) + "/agotar"), dueno(negocio), null).getResponse().getStatus()).isIn(404, 405);
     }

@@ -1,6 +1,6 @@
 # Servicio `catalogo`
 
-Negocios, categorías, productos y artículos de Ruta Luvianos (`docs/84`). **Estado: paso 6 de `docs/84` §9** — esqueleto,
+Negocios, categorías, productos y artículos de Ruta Luvianos (`docs/84`). **Estado: paso 7 de `docs/84` §9** — esqueleto,
 validación de los tokens de `identidad`, esquema `catalogo` con **aislamiento por negocio (RLS)**, auditoría propia,
 **categorías y atributos** (`GET /v1/catalogo/categorias` pública y `/v1/admin/categorias` para el admin con segundo paso) y, nuevo,
 **el negocio**: alta, solicitud de revisión, aprobación, rechazo, suspensión, categorías autorizadas y ficha pública.
@@ -14,8 +14,9 @@ todos los metadatos** y guarda tres WebP (lado mayor 200, 600 y 1,200 px, sin ag
 una como principal; el archivo se sirve en `GET /v1/catalogo/imagenes/{negocio}/{archivo}` y la ficha pública
 `GET /v1/catalogo/productos/{id}` trae las tres rutas por foto.
 Y, nuevo (paso 6, `docs/93`), **la búsqueda pública de productos** `GET /v1/catalogo/productos` (sin sesión): texto, categoría (con sus
-subcategorías), atributos, precio, zona, orden y páginas; devuelve tarjetas sin costo, stock, SKU, teléfono ni ruta original. Reservas y
-ganancias llegan en los pasos 7 y 8.
+subcategorías), atributos, precio, zona, orden y páginas; devuelve tarjetas sin costo, stock, SKU, teléfono ni ruta original.
+Y, nuevo (paso 7, `docs/94`), **las reservas de stock** entre servicios (`/interno/**`, solo con token de servicio): reservar, consumir,
+liberar, leer un artículo y la caducidad automática. Las ganancias llegan en el paso 8.
 
 ## Qué es / dónde está / qué hace
 
@@ -85,11 +86,17 @@ curl -s localhost:8071/v1/negocios/$NEGOCIO/productos -H "Authorization: Bearer 
 | `CATALOGO_JWT_EMISOR` | emisor (`iss`) que deben traer los tokens | `rutaluvianos-identidad` |
 | `CATALOGO_JWT_AUDIENCIA` | si se define, el token debe traerla en `aud` | vacía: no se exige |
 | `CATALOGO_JWKS_CACHE_TTL` · `CATALOGO_JWKS_ESPERA_MINIMA` | caché del JWKS y mínimo entre descargas | `PT5M` · `PT10S` |
+| `CATALOGO_JWT_AUDIENCIA_DE_SERVICIO` | audiencia **obligatoria** de los tokens de servicio (`/interno/**`) | `catalogo` |
+| `CATALOGO_SERVICIOS_RESERVAS` · `CATALOGO_SERVICIOS_LECTURA_DE_ARTICULOS` | qué servicios (el `sub` del token, separados por coma) llaman a reservar/consumir/liberar y a leer un artículo | `pedidos` · `pedidos` |
+| `CATALOGO_RESERVAS_VIGENCIA_POR_DEFECTO` · `_VIGENCIA_MAXIMA` | duración de una reserva y tope de `minutos` | `PT15M` · `PT30M` |
+| `CATALOGO_RESERVAS_MAX_RENGLONES` · `_MAX_CANTIDAD` | renglones por llamada y unidades por renglón | `50` · `10000` |
+| `CATALOGO_RESERVAS_CADUCIDAD_HABILITADA` · `_INTERVALO` · `_LOTE` | si corre la tarea que libera las vencidas en esta instancia, cada cuánto y de a cuántas reservas por lote | `true` · `PT1M` · `100` |
 | `CATALOGO_LISTADO_MAXIMO` | tope de filas del listado | `100` |
 | `CATALOGO_LIMITE_IP_MAXIMO` · `_VENTANA` | peticiones por IP a toda la API (429 con `Retry-After`) | `120` por `PT1M` |
 | `CATALOGO_LIMITE_BUSQUEDA_IP_MAXIMO` · `_VENTANA` | peticiones por IP a la búsqueda pública (tope propio, aparte del general) | `60` por `PT1M` |
 | `CATALOGO_BUSQUEDA_*` | largo del texto (80), palabras (8), atributos (5), tamaños (20/50), filas alcanzables (10,000), tiempo máximo (`PT5S`), búsquedas simultáneas (4, `SIMULTANEAS_MAXIMAS`) y espera por turno (`PT1S`, `ESPERA_MAXIMA`) | ver `application.yml` |
 | `CATALOGO_LIMITE_USUARIO_MAXIMO` · `_VENTANA` | peticiones por usuario (el `sub` del token) | `60` por `PT1M` |
+| `CATALOGO_LIMITE_SERVICIO_MAXIMO` · `_VENTANA` | llamadas por servicio (el `sub` del token de servicio) a `/interno/**`; esas rutas NO cuentan en el tope por IP | `600` por `PT1M` |
 | `CATALOGO_PROXY_CONFIABLE` | `true` solo detrás del túnel de Cloudflare: la IP sale de `CF-Connecting-IP` | `false` |
 | `CATALOGO_AUDITORIA_RECHAZO_REPETIDO_VENTANA` | un mismo rechazo se audita una vez por ventana | `PT10M` |
 | `CATALOGO_AUDITORIA_RECHAZOS_POR_USUARIO_MAXIMO` · `_VENTANA` | rechazos auditados por usuario | `20` por `PT1H` |
@@ -296,6 +303,92 @@ exacta), la función (cuerpo, volatilidad, privilegios) y los siete índices (de
 - `docs/auditoria-arquitectura.md` debe actualizarse (tabla de componentes) — esta tarea no tocó `docs/`.
 - docs/84 y docs/93 mencionan una política sobre `atributo_categoria`: no hace falta, ya es de lectura global desde la V2.
 
+## Reservas de stock (paso 7, `docs/94`)
+
+**Qué hay.** Cuatro rutas internas (no se publican por el gateway; el mismo `401` para cualquier token que no sea de servicio):
+
+| Ruta | Qué hace |
+|---|---|
+| `POST /interno/reservas` | aparta unidades de artículos de **un** negocio para un `pedido_id` (todo o nada, idempotente) |
+| `POST /interno/reservas/{id}/consumir` | descuenta de verdad (`stock` y `stock_reservado`), recalcula `AGOTADO` |
+| `POST /interno/reservas/{id}/liberar` | devuelve lo apartado (un pedido ya consumido no se libera) |
+| `GET /interno/articulos/{id}` | precio, moneda, nombre, unidad, negocio, estado y disponible; nunca el costo |
+
+**Tablas y funciones nuevas (V7).** `catalogo.reserva_stock` (un renglón por pedido y artículo; los de una misma llamada comparten
+`reserva_id`, que es el `id` que se devuelve), RLS activada y forzada: solo se ve y se escribe con la marca de servicio
+(`servicio_activo()`, la fija únicamente `TransaccionSpring.ejecutarComoServicio` después de validar el token de servicio). No se borra
+ni se reescribe: la aplicación solo cambia `estado` y `actualizado_en`, y un disparador solo deja pasar `ACTIVA` → `CONSUMIDA`/`LIBERADA`.
+Otro disparador impide que `stock_reservado` cambie sin la marca de servicio. La guardia de arranque exige todo esto.
+
+**Cómo se evitan los interbloqueos.** Orden fijo de candados, el mismo en todos los casos: candado del pedido (solo al reservar) → filas
+de la reserva → artículos por `id` → productos por `id`. La caducidad toma las filas con `SKIP LOCKED`. El orden lo decide el
+`ORDER BY id` de cada consulta (PostgreSQL ordena un `uuid` por sus bytes; no es el `compareTo` de `java.util.UUID`, que compara con signo).
+
+**Defensa en profundidad (mutaciones que sobreviven a propósito).** Dos reglas se comprueban en dos capas, y quitar solo una no cambia lo que
+ve quien llama: que haya disponible (`stock − stock_reservado`) se mira en el dominio y otra vez dentro del `UPDATE` de apartar; quitar la
+del dominio da la misma respuesta (`409 STOCK_INSUFICIENTE`, la da el SQL). Lo vencido se filtra en la consulta de la caducidad, otra vez
+al bloquear y otra vez en el dominio. Las pruebas matan la ausencia de la capa de SQL y la del bloqueo (cada una por separado), y la
+del dominio es la que queda como redundancia deliberada.
+
+**Caducidad con una reserva «venenosa».** Si una reserva no se puede liberar (dato inconsistente), la pasada la cuenta y sigue con las demás;
+se reintenta en la siguiente pasada. El registro lleva **una sola línea por pasada** con el conteo y el tipo del fallo (nunca ids, pedidos
+ni mensajes de la base), así que un problema que dura días deja una línea por minuto, no una por reserva. La línea no se oculta ni se
+acumula más. Quien la vea debe revisar esas filas a mano.
+
+**Límites conocidos.**
+- **Límite de tasa de las llamadas internas.** `/interno/**` ya NO cuenta en el tope por IP (120 por minuto): una ráfaga de basura desde la
+  misma IP dejaba a `pedidos` con `429` (medido en la revisión: 200 reservas legítimas dieron 120 × `201` y 80 × `429`). Tiene su
+  propio tope por servicio (el `sub` del token, **después** de autenticar): `CATALOGO_LIMITE_SERVICIO_MAXIMO` (600) por
+  `CATALOGO_LIMITE_SERVICIO_VENTANA` (`PT1M`); al pasarlo, `429 DEMASIADAS_PETICIONES` con `Retry-After` y el texto fijo. Un token inválido
+  no gasta cupo de nadie (lo corta la seguridad con `401`) y por eso no queda ninguna ruta interna con tope de IP: **el gateway o el
+  firewall deben dar su propio freno a `/interno/**` desde fuera**, porque la basura con token inválido ya no se frena aquí (cada una
+  cuesta una validación de firma con la llave en caché). Lo que cuenta por IP: solo las rutas que **no** empiezan con `/interno/` tal cual, como `/Interno/…`, `/INTERNO/…`, `/interno` (sin barra) y
+`/v1/interno/…` (todas terminan en 401 de la cadena general y no ejecutan nada). En cambio `//interno/…`, `;x=1` y `%2e` NO cuentan por
+IP (según la revisión de la ronda 2; el filtro lee la ruta que ya normalizó el servidor): van a la cadena general como 401 y no ejecutan nada.
+- `GET /interno/articulos/{id}` no trae peso ni medidas (`docs/84` §5.4 las menciona; `docs/94` RV20 no): se agregan cuando `envios` las pida.
+- El artículo no tiene estado propio (V4): «artículo no `ACTIVO`» (RV8) se reduce al estado de su producto y de su negocio.
+- Las llamadas internas rechazadas (409, 404, 403) no se auditan: solo lo que cambia datos (la tabla de auditoría es inmutable y una ráfaga
+  la llenaría). Un `401` nunca llega a la aplicación.
+- Si el negocio se suspende en el mismo instante en que alguien reserva, la reserva puede entrar; consumir y liberar siguen permitidos (RV22).
+- **Modo servicio ancho.** Con `app.servicio=true` el rol de la aplicación LEE negocio, producto y artículo de cualquier negocio (**incluido
+  el costo**) y puede ACTUALIZAR las columnas que ya podía actualizar (precio, nombre, stock...) de cualquier negocio, sin filtro por
+  negocio: la defensa es el código (solo los casos de reservas ponen la marca, en `TransaccionSpring.ejecutarComoServicio`) y los
+  disparadores, no la RLS. Un proceso de `catalogo` comprometido o un cambio de código descuidado podrían abusar de eso. Un modo servicio
+  más estrecho (políticas por columna y por tabla) sería más trabajo de V7; queda como mejora si el dueño lo pide.
+- **Un `stock_reservado` «fantasma».** Si una base ya tenía `stock_reservado > 0` sin filas en `reserva_stock` (editado a mano antes de
+  V7), nada lo corrige solo: soltar o descontar más de lo apartado por las reservas falla como inconsistencia (`500`, sin datos). No
+  hay tarea de conciliación; habría que corregirlo con una migración o a mano.
+- **Reloj de la aplicación contra el de la base.** `creado_en`, `expira_en` y la decisión «ya venció» salen del reloj de la aplicación
+  (`Reloj`), no de `now()` de PostgreSQL. Con varias instancias, la hora de cada una manda cuando decide: una con el reloj adelantado
+  libera o rechaza antes de tiempo (la misma diferencia que haya entre sus relojes). Los servidores deben tener NTP; no se compensa en código.
+- **La versión del artículo sube con cada reserva, consumo o liberación.** `articulo.version` protege las ediciones del dueño (`PUT .../stock`
+  pide la versión que leyó). Cada movimiento de reservas la sube en 1, así que mientras hay ventas el dueño recibe `409 VERSION_DESACTUALIZADA`
+  y tiene que volver a leer (la prueba comprueba que la versión sube; el 409 es el de siempre). Se evaluó dejarla quieta cuando solo cambia `stock_reservado`: **no se hizo** porque
+  no es seguro. El ajuste del dueño valida «el stock nuevo no baja de lo reservado» con lo que leyó; si lo reservado cambiara sin subir la
+  versión, ese `UPDATE` podría chocar con el `CHECK stock_reservado <= stock` en la base (un error de base en vez de un `409` limpio).
+  Hacerlo bien exige que el ajuste del dueño tome el candado del artículo; eso toca código de otro paso y se deja como duda (6 abajo).
+- Los tokens de servicio todavía no los emite `identidad`: `catalogo` espera `tipo=servicio`, `aud=catalogo` y `sub=pedidos`.
+
+### Dudas del paso 7 para el dueño (se eligió lo más seguro; ver el CHANGELOG, API 0.7.0)
+
+1. **Volver a reservar un pedido ya liberado.** `docs/94` (decisión 3) dice que `pedidos` «vuelve a reservar» si el pago tarda. Aquí, el
+   mismo `pedido_id` con la misma solicitud sobre una reserva `LIBERADA` da `409 RESERVA_LIBERADA` (la unicidad por pedido y artículo se
+   mantiene entera); para reservar de nuevo hace falta un `pedido_id` nuevo. ¿Debe poder reservar de nuevo con el mismo pedido?
+2. **Auditar los rechazos internos.** Hoy solo se audita lo que cambia datos. ¿Se quiere dejar también rastro de los 403 (servicio no autorizado)?
+3. **Quién más lee artículos.** `GET /interno/articulos/{id}` acepta solo `pedidos` («por ahora»); `envios` y `ganancias` se agregan en la lista de configuración.
+4. **Tope de `minutos`.** 30 por configuración (`docs/92` RP6); si `pedidos` necesita más, es un cambio de variable.
+5. **Límites de la llamada.** 50 renglones y 10,000 unidades por renglón (`docs/94` RV9), configurables.
+6. **`409` al ajustar stock durante las ventas.** Ver «La versión del artículo sube...»: ¿se acepta que el dueño tenga que releer, o se quiere
+   que el ajuste tome el candado del artículo y que las reservas no suban la versión?
+
+**Camino más seguro para volver a reservar (propuesta).** Un `pedido_id` nuevo por cada intento de reserva: la reserva `LIBERADA` queda
+como historia, no hay conflicto con la unicidad por pedido y artículo, y `pedidos` no depende de que `catalogo` reabra una reserva ya
+cerrada. Mientras el dueño no decida, el mismo `pedido_id` sobre una reserva `LIBERADA` sigue dando `409 RESERVA_LIBERADA`.
+
+**Lectura estricta del cuerpo de `POST /interno/reservas`.** Un campo que no existe (por ejemplo `minuto` mal escrito o `servicio`), una
+cantidad o unos minutos como texto, decimal o con exponente (`"1"`, `1.0`, `1e0`) y un identificador mal formado dan `400
+PETICION_INVALIDA` con texto fijo, sin repetir lo recibido. Tampoco se acepta nada después del objeto (`{...} basura`, `{...}{}`): 400. No se detectan llaves repetidas dentro del mismo objeto JSON (la última gana).
+
 ## Tabla de problemas comunes
 
 | Si ves… | Suele ser |
@@ -317,6 +410,6 @@ exacta), la función (cuerpo, volatilidad, privilegios) y los siete índices (de
 ## Pruebas
 
 `/opt/maven/bin/mvn -B clean test` dentro de `services/catalogo` (necesita Docker: Testcontainers levanta `postgres:16-alpine`).
-Cubren `docs/84` §8 C23 y C24, `docs/88` P1 a P30 (productos, artículos, stock y límites), `docs/90` F1 a F25 (fotos), `docs/93` B1 a B25 (búsqueda pública), el aislamiento a nivel de base, la validación de tokens por JWKS (firma, `alg`, `kid`, expiración, JWKS
+Cubren `docs/84` §8 C23 y C24, `docs/88` P1 a P30 (productos, artículos, stock y límites), `docs/90` F1 a F25 (fotos), `docs/93` B1 a B25 (búsqueda pública), `docs/94` RV1 a RV27 (reservas: API, concurrencia real, caducidad por lotes, RLS y guardia), el aislamiento a nivel de base, la validación de tokens por JWKS (firma, `alg`, `kid`, expiración, JWKS
 caído, rotación), la auditoría (si falla, la operación se cancela) y la migración desde cero. Verificadores de arquitectura:
 `./scripts/check-arquitectura.sh --estricto` y `./scripts/check-java21.sh` (cubren los dos servicios).

@@ -1,8 +1,8 @@
 {
-  "veredicto": "APROBADO — catalogo paso 6 (búsqueda pública): 1264 pruebas en verde corridas por el coordinador, arquitectura estricta y Java 21 respetadas, 0 imports prohibidos, mutación propia del coordinador muerta; revisor independiente en 2 rondas (CAMBIOS NECESARIOS, APROBADO) con 45 mutaciones propias en la 2.ª",
-  "fecha": "2026-12-25T05:32:09Z",
-  "commit": "2546299",
-  "huella_codigo": "d7f5bb0519533c5049d7c6092e8e73663218b5fa23ceb8ab6d23423e2f1ee8e9",
-  "archivos_revisados": 985,
+  "veredicto": "APROBADO — paso 7 catalogo (reservas de stock): revisor independiente en 2 rondas (CAMBIOS NECESARIOS menores, APROBADO); 1433 pruebas en verde verificadas por el coordinador",
+  "fecha": "2026-12-25T11:42:20Z",
+  "commit": "97fc6e5",
+  "huella_codigo": "cd77d0338700d2ef45f19f692b8757b8960641650a3a7f45ddef21266cf8a6a1",
+  "archivos_revisados": 1068,
   "alcance": "services/"
 }
