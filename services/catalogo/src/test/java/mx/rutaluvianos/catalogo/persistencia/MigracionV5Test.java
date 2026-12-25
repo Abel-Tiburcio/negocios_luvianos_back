@@ -97,7 +97,7 @@ class MigracionV5Test {
         assertThat(EscenarioDeApi.textos(conDatos, "SELECT polname FROM pg_policy WHERE polrelid = 'catalogo.imagen_producto'::regclass ORDER BY 1"))
                 .containsExactly("aislamiento_por_negocio", "lectura_publica");
         assertThat(EscenarioDeApi.textos(conDatos, "SELECT version FROM catalogo.flyway_schema_history WHERE success AND version IS NOT NULL ORDER BY installed_rank"))
-                .containsExactly("1", "2", "3", "4", "5", "6");
+                .containsExactly("1", "2", "3", "4", "5", "6", "7");
         assertThat(Flyway.configure().dataSource(PostgresDePrueba.url(conDatos), PostgresDePrueba.MIGRADOR, PostgresDePrueba.CONTRASENA)
                 .schemas("catalogo").defaultSchema("catalogo").locations("classpath:db/migration").load().migrate().migrationsExecuted).isZero();
     }

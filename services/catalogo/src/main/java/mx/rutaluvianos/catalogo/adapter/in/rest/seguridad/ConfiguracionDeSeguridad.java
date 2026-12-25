@@ -1,6 +1,7 @@
 package mx.rutaluvianos.catalogo.adapter.in.rest.seguridad;
 
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -20,7 +21,7 @@ import mx.rutaluvianos.catalogo.application.port.salida.LimitadorDeTasa;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
- * La cadena de Spring Security de `catalogo`. Dos cadenas, en este orden:
+ * La cadena de Spring Security de `catalogo`. Tres cadenas, en este orden (docs/94 añadió la interna):
  *
  * <ol>
  *   <li><strong>Salud</strong> ({@code GET /actuator/health}): sin credenciales y <em>sin resource server</em>,
@@ -44,6 +45,9 @@ public class ConfiguracionDeSeguridad {
     /** La búsqueda pública de productos (docs/93): sin sesión y sin leer el token. */
     static final String RUTA_PUBLICA_DE_BUSQUEDA = RutaDeBusquedaPublica.RUTA;
 
+    /** Las rutas entre servicios (docs/94): no se publican por el gateway y no son de ninguna persona. */
+    static final String RUTAS_INTERNAS = "/interno/**";
+
     /** Prefijo de las rutas de administración de plataforma. */
     static final String RUTAS_DE_ADMINISTRACION = "/v1/admin/**";
 
@@ -58,9 +62,55 @@ public class ConfiguracionDeSeguridad {
                 .build();
     }
 
+    /**
+     * Las llamadas entre servicios ({@code /interno/**}, docs/94). Su propia cadena, con su propio decodificador: solo vale un
+     * token de SERVICIO (RS256 de `identidad`, {@code tipo=servicio}, audiencia de `catalogo`). Cualquier otra cosa (sin token, un
+     * acceso de persona, otra audiencia, vencido, firma ajena) es el MISMO 401, sin decir la causa; un servicio válido pero que no
+     * está autorizado para esa ruta es 403. No hay rutas públicas aquí y lo que no está listado se niega.
+     *
+     * <p>La cadena solo toma las rutas que EMPIEZAN con {@code /interno/} tal cual (sin mayúsculas, sin {@code ;} ni {@code %2e}
+     * ni {@code //}: el cortafuegos de Spring rechaza esas formas antes de llegar aquí). Una variante se va a la cadena general,
+     * que no tiene controlador para ella.</p>
+     */
     @Bean
     @Order(1)
-    SecurityFilterChain cadenaDeLaApi(HttpSecurity http, JwtDecoder decodificadorDeAcceso, ObjectMapper json,
+    SecurityFilterChain cadenaInterna(HttpSecurity http, @Qualifier("decodificadorDeServicio") JwtDecoder decodificadorDeServicio,
+            ObjectMapper json, LimitadorDeTasa limitador, @Qualifier("topeDeTasaPorServicio") TopeDeTasa topePorServicio,
+            @Value("#{'${rutaluvianos.servicios.reservas}'.split(',')}") java.util.List<String> servicioDeReservas,
+            @Value("#{'${rutaluvianos.servicios.lectura-de-articulos}'.split(',')}") java.util.List<String> servicioDeLectura)
+            throws Exception {
+        PuntoDeEntradaNoAutenticado noAutenticado = new PuntoDeEntradaNoAutenticado(json);
+        ManejadorDeAccesoDenegado sinPermiso = new ManejadorDeAccesoDenegado(json);
+        var reservas = AutorizacionDeServicio.soloLosServicios(limpiar(servicioDeReservas));
+        var lectura = AutorizacionDeServicio.soloLosServicios(limpiar(servicioDeLectura));
+        return http
+                .securityMatcher(RUTAS_INTERNAS)
+                .csrf(AbstractHttpConfigurer::disable)
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(HttpMethod.POST, "/interno/reservas", "/interno/reservas/*/consumir",
+                                "/interno/reservas/*/liberar").access(reservas)
+                        .requestMatchers(HttpMethod.GET, "/interno/articulos/*").access(lectura)
+                        .anyRequest().denyAll())
+                .oauth2ResourceServer(recurso -> recurso
+                        .authenticationEntryPoint(noAutenticado)
+                        .jwt(jwt -> jwt.decoder(decodificadorDeServicio)))
+                .exceptionHandling(excepciones -> excepciones
+                        .authenticationEntryPoint(noAutenticado)
+                        .accessDeniedHandler(sinPermiso))
+                // Tras autenticar el token de servicio: el tope por servicio (el de IP no cuenta /interno/**).
+                .addFilterAfter(new FiltroDeLimiteDeTasaPorServicio(limitador, topePorServicio, json),
+                        BearerTokenAuthenticationFilter.class)
+                .build();
+    }
+
+    private static java.util.Set<String> limpiar(java.util.List<String> nombres) {
+        return nombres.stream().map(String::trim).filter(n -> !n.isEmpty()).collect(java.util.stream.Collectors.toSet());
+    }
+
+    @Bean
+    @Order(2)
+    SecurityFilterChain cadenaDeLaApi(HttpSecurity http, @Qualifier("decodificadorDeAcceso") JwtDecoder decodificadorDeAcceso, ObjectMapper json,
             LimitadorDeTasa limitador, @Qualifier("topeDeTasaPorUsuario") TopeDeTasa topePorUsuario)
             throws Exception {
         PuntoDeEntradaNoAutenticado noAutenticado = new PuntoDeEntradaNoAutenticado(json);

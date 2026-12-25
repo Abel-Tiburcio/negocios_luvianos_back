@@ -98,4 +98,20 @@ class ConfiguracionPorDefectoTest {
     void el_registro_del_driver_con_las_filas_de_auditoria_esta_apagado() {
         assertThat(v("logging.level.org.hibernate.engine.jdbc.spi.SqlExceptionHelper")).isEqualTo("OFF");
     }
+
+    @Test
+    void reservas_la_tarea_de_caducidad_va_encendida_cada_minuto_y_los_topes_y_servicios_son_los_documentados() {
+        assertThat(v("rutaluvianos.reservas.caducidad.habilitada")).isEqualTo("true");
+        assertThat(v("rutaluvianos.reservas.caducidad.intervalo")).isEqualTo("PT1M");
+        assertThat(v("rutaluvianos.reservas.caducidad.lote")).isEqualTo("100");
+        assertThat(v("rutaluvianos.reservas.vigencia-por-defecto")).isEqualTo("PT15M");
+        assertThat(v("rutaluvianos.reservas.vigencia-maxima")).isEqualTo("PT30M");
+        assertThat(v("rutaluvianos.reservas.max-renglones")).isEqualTo("50");
+        assertThat(v("rutaluvianos.reservas.max-cantidad")).isEqualTo("10000");
+        assertThat(v("rutaluvianos.servicios.reservas")).isEqualTo("pedidos");
+        assertThat(v("rutaluvianos.servicios.lectura-de-articulos")).isEqualTo("pedidos");
+        assertThat(v("rutaluvianos.jwt.audiencia-de-servicio")).isEqualTo("catalogo");
+        assertThat(v("rutaluvianos.limite-de-tasa.por-servicio.maximo")).isEqualTo("600");
+        assertThat(v("rutaluvianos.limite-de-tasa.por-servicio.ventana")).isEqualTo("PT1M");
+    }
 }

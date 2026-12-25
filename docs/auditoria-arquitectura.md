@@ -305,3 +305,18 @@ Detalle y decisiones por confirmar: `docs/83` §9.
 | — | Mutación propia del coordinador | mínimo de precio estricto (`>=` a `>`) en `ConstructorDeConsultaDeBusqueda` | `BusquedaPublicaApiTest.b11_el_rango_de_precio_incluye_los_extremos…` falla (la mutación muere); md5 restaurado idéntico | ✅ | — |
 
 **Observaciones abiertas del revisor (bajas, no bloquean):** 3 mutantes vivos sin prueba (esperar turno del semáforo antes de `espera-maxima`; interrupción mientras se espera; `atributosFiltrables` sin tope de tiempo); los hilos de Tomcat esperan hasta 1 s por turno (un atacante con muchas IP podría ocuparlos); las cifras del README varían unos cientos de ms entre máquinas; el presupuesto de 8 palabras que coinciden se subió a 3 s tras la revisión.
+
+## Entrega C7 (25-12-2026): `catalogo` paso 7, reservas de stock (`docs/94`, RV1 a RV27)
+
+**Quien audita:** el coordinador · **Revisión independiente:** dos rondas (1.ª: CAMBIOS NECESARIOS menores; 2.ª: 52 mutaciones propias, 48 muertas, APROBADO con observaciones bajas que luego se cerraron).
+
+| # | Regla | Comando | Salida real (resumen) | ✅/❌ | Si ❌: qué falta |
+|---|---|---|---|---|---|
+| 3-4 | Cero frameworks ni imports del borde en el núcleo | `grep -rlE "org.springframework\|jakarta\|java.sql\|org.hibernate\|com.fasterxml" domain application` | 0 coincidencias | ✅ | — |
+| 8 | Java 21 | `./scripts/check-java21.sh` | «Java 21 respetado ✅ (avisos: 0)» | ✅ | — |
+| 9 | Arquitectura | `./scripts/check-arquitectura.sh --estricto` | «arquitectura respetada ✅ (modo estricto)» | ✅ | — |
+| 10 | Pruebas | `mvn -B -o clean test` en `services/catalogo` | **`Tests run: 1433, Failures: 0, Errors: 0, Skipped: 0`** (corrido por mí tras los últimos ajustes) | ✅ | — |
+| 12 | Sin `.orig`, `.rej` ni `.mutbak` | `find . -name '*.orig' -o -name '*.rej' -o -name '*.mutbak'` | 0 | ✅ | — |
+| — | Mutación propia del coordinador | tope de minutos de la reserva en `PoliticaDeReservas` (`minutos > tope` a `minutos > tope + 1`) | 17 fallos en `ReservasApiTest` (la mutación muere); revertida a mano y repetidas las pruebas afectadas: 65 en verde | ✅ | — |
+
+**Observaciones abiertas (no bloquean):** la versión del artículo sube con cada reserva y el cambio de stock del dueño puede dar 409 con muchas ventas (medido por el revisor: 37 % con 6 ventas por minuto; sin corrupción ni 500); sin tope por IP en `/interno/**` el freno de basura depende del gateway; el modo servicio puede leer el costo y actualizar precios de cualquier negocio; mutantes bajos que quedaron vivos: `liberar` sin bloqueo propio (equivalente probable) y `SOLTAR` sin su condición (cubierto por el CHECK de la base).

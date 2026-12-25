@@ -49,7 +49,7 @@ public class FiltroDeLimiteDeTasaPorIp extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest peticion, HttpServletResponse respuesta,
             FilterChain cadena) throws ServletException, IOException {
-        if (esSalud(peticion)) {
+        if (esSalud(peticion) || esInterna(peticion)) {
             cadena.doFilter(peticion, respuesta);
             return;
         }
@@ -61,6 +61,18 @@ public class FiltroDeLimiteDeTasaPorIp extends OncePerRequestFilter {
         respuesta.setHeader("Retry-After", Long.toString(decision.esperar().toSeconds()));
         ProblemasDeSeguridad.escribir(respuesta, json, 429, "DEMASIADAS_PETICIONES",
                 "Demasiadas peticiones", DemasiadasPeticiones.MENSAJE);
+    }
+
+    /**
+     * Las llamadas entre servicios ({@code /interno/**}) no cuentan en el tope por IP: los servicios llegan desde pocas IP y una
+     * ráfaga de basura desde la misma IP dejaría a `pedidos` con 429. Tienen su propio tope por {@code sub}, DESPUÉS de autenticar
+     * (ver {@link FiltroDeLimiteDeTasaPorServicio}). Se lee la ruta que Tomcat ya normalizó: una variante ({@code /Interno/},
+     * {@code //interno/}) no cae aquí y sí cuenta por IP.
+     */
+    static boolean esInterna(HttpServletRequest peticion) {
+        String servlet = peticion.getServletPath() == null ? "" : peticion.getServletPath();
+        String info = peticion.getPathInfo() == null ? "" : peticion.getPathInfo();
+        return (servlet + info).startsWith("/interno/");
     }
 
     /** La salud nunca se limita: el monitor no debe ver un 429. Se lee la ruta que Tomcat ya normalizó. */

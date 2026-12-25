@@ -246,7 +246,7 @@ Todas las pruebas se escriben **desde esta lista**, no desde el código, y cada 
 ## 9. Orden de construcción dentro de la Fase 2
 
 **Avance (22-12-2026):** pasos 1, 2 y 3 ✅ (802 pruebas, revisor independiente en 2 rondas cada uno); paso 4 ✅ (998 pruebas; revisor independiente en 3 rondas: CAMBIOS NECESARIOS, CAMBIOS NECESARIOS, APROBADO).
-**Avance (25-12-2026):** paso 5 ✅ (fotos, 1132 pruebas, 2 rondas); paso 6 ✅ (búsqueda pública, 1264 pruebas; revisor independiente en 2 rondas: CAMBIOS NECESARIOS, APROBADO).
+**Avance (25-12-2026):** paso 5 ✅ (fotos, 1132 pruebas, 2 rondas); paso 6 ✅ (búsqueda pública, 1264 pruebas; revisor independiente en 2 rondas: CAMBIOS NECESARIOS, APROBADO); paso 7 ✅ (reservas de stock, 1433 pruebas; revisor independiente en 2 rondas: CAMBIOS NECESARIOS menores, APROBADO).
 
 | Paso | Qué | Depende de |
 |---|---|---|

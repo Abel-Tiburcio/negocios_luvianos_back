@@ -1,6 +1,6 @@
 # 94 — Qué se espera de las pruebas: `catalogo` paso 7, reservas de stock
 
-**Estado:** 🟡 Escrito el 25-12-2026 antes de programar (`AGENTS.md` 11.1); las decisiones 🟡 de §3 las aprueba el dueño · **Base:** `docs/84` §5.4 y §6 (R8 a R10, C15 a C18), decisiones 263 y 276, `docs/92` (RP2, RP6, PE23)
+**Estado:** ✅ Construido y aprobado el 25-12-2026 (1433 pruebas; 2 rondas de revisión independiente) · 🟡 Escrito antes de programar (`AGENTS.md` 11.1); las decisiones 🟡 de §3 las aprueba el dueño · **Base:** `docs/84` §5.4 y §6 (R8 a R10, C15 a C18), decisiones 263 y 276, `docs/92` (RP2, RP6, PE23)
 
 ## 1. Qué entra y qué no
 

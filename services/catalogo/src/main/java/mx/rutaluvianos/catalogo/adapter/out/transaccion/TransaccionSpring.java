@@ -17,6 +17,7 @@ import mx.rutaluvianos.catalogo.application.port.salida.Transaccion;
 import mx.rutaluvianos.catalogo.application.port.salida.TransaccionDeAdministracion;
 import mx.rutaluvianos.catalogo.application.port.salida.TransaccionDeAdministracionDeNegocio;
 import mx.rutaluvianos.catalogo.application.port.salida.TransaccionDelDueno;
+import mx.rutaluvianos.catalogo.application.port.salida.TransaccionDeServicio;
 
 /**
  * Implementación del puerto {@link Transaccion} con Spring, y la <strong>única pieza que fija el negocio
@@ -34,7 +35,8 @@ import mx.rutaluvianos.catalogo.application.port.salida.TransaccionDelDueno;
  */
 @Component
 public class TransaccionSpring implements Transaccion, TransaccionDeAdministracion,
-        TransaccionDeAdministracionDeNegocio, TransaccionDelDueno, mx.rutaluvianos.catalogo.application.port.salida.TransaccionPublica {
+        TransaccionDeAdministracionDeNegocio, TransaccionDelDueno, mx.rutaluvianos.catalogo.application.port.salida.TransaccionPublica,
+        TransaccionDeServicio {
 
     private static final String FIJAR_NEGOCIO = """
             SELECT set_config('app.negocio_id', CAST(:negocio AS text), true)
@@ -59,6 +61,15 @@ public class TransaccionSpring implements Transaccion, TransaccionDeAdministraci
     /** Marca la lectura pública de la transacción (fichas de productos publicados). Valor fijo; {@code true} lo borra al terminar. */
     private static final String FIJAR_PUBLICO = """
             SELECT set_config('app.publico', 'true', true)
+            """;
+
+    /**
+     * Marca que quien actúa es un servicio de la plataforma (reservas de stock y su caducidad). Valor fijo, nunca de la
+     * petición; {@code true} lo borra al confirmar o revertir. Solo la usan los casos de uso de reservas, después de que la
+     * seguridad validó un token de servicio.
+     */
+    private static final String FIJAR_SERVICIO = """
+            SELECT set_config('app.servicio', 'true', true)
             """;
 
     private final TransactionTemplate plantilla;
@@ -140,6 +151,18 @@ public class TransaccionSpring implements Transaccion, TransaccionDeAdministraci
         }
         return plantilla.execute(estado -> {
             em.createNativeQuery(FIJAR_PUBLICO).getSingleResult();
+            return trabajo.get();
+        });
+    }
+
+    @Override
+    public <T> T ejecutarComoServicio(Supplier<T> trabajo) {
+        Objects.requireNonNull(trabajo, "El trabajo a ejecutar es obligatorio");
+        if (TransactionSynchronizationManager.isActualTransactionActive()) {
+            throw new IllegalStateException("No se puede fijar el modo servicio dentro de otra transaccion");
+        }
+        return plantilla.execute(estado -> {
+            em.createNativeQuery(FIJAR_SERVICIO).getSingleResult();
             return trabajo.get();
         });
     }

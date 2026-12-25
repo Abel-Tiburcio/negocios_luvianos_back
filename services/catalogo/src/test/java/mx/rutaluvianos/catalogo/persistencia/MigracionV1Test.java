@@ -54,9 +54,9 @@ class MigracionV1Test {
         assertThat(columna("SELECT tablename FROM pg_tables WHERE schemaname = 'catalogo'"))
                 .containsExactlyInAnyOrder("negocio", "producto", "auditoria", "categoria", "atributo_categoria",
                         "sucursal", "negocio_categoria_autorizada", "articulo", "valor_atributo", "limite_de_plan_negocio", "imagen_producto",
-                        "flyway_schema_history");
+                        "reserva_stock", "flyway_schema_history");
         assertThat(columna("SELECT version FROM catalogo.flyway_schema_history WHERE success AND version IS NOT NULL ORDER BY installed_rank"))
-                .containsExactly("1", "2", "3", "4", "5", "6");
+                .containsExactly("1", "2", "3", "4", "5", "6", "7");
     }
 
     @Test
@@ -95,7 +95,11 @@ class MigracionV1Test {
                 // V5: las fotos y la lectura pública (solo con la marca publico_activo()) de producto y artículo.
                 "imagen_producto:ALL", "imagen_producto:SELECT", "producto:SELECT", "articulo:SELECT",
                 // V6: la lectura pública (solo con la marca) de los valores de atributo y de la sucursal activa.
-                "valor_atributo:SELECT", "sucursal:SELECT");
+                "valor_atributo:SELECT", "sucursal:SELECT",
+                // V7: el modo servicio (reservas): lectura de negocio, producto y artículo; escritura de producto y artículo;
+                // y las tres de la reserva.
+                "negocio:SELECT", "producto:SELECT", "producto:UPDATE", "articulo:SELECT", "articulo:UPDATE",
+                "reserva_stock:SELECT", "reserva_stock:INSERT", "reserva_stock:UPDATE");
         assertThat(columna("""
                 SELECT qual FROM pg_policies WHERE schemaname = 'catalogo' AND tablename = 'producto'
                 AND policyname = 'aislamiento_por_negocio'
@@ -142,7 +146,9 @@ class MigracionV1Test {
                 "sucursal:SELECT", "sucursal:UPDATE", "articulo:INSERT", "articulo:SELECT",
                 "valor_atributo:INSERT", "valor_atributo:SELECT", "valor_atributo:UPDATE", "limite_de_plan_negocio:INSERT",
                 "limite_de_plan_negocio:SELECT", "limite_de_plan_negocio:UPDATE", "imagen_producto:SELECT",
-                "imagen_producto:INSERT", "imagen_producto:DELETE");
+                "imagen_producto:INSERT", "imagen_producto:DELETE",
+                // V7: la reserva se lee y se agrega (su UPDATE es por columna: solo estado y actualizado_en); nunca DELETE.
+                "reserva_stock:SELECT", "reserva_stock:INSERT");
     }
 
     @Test

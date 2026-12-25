@@ -3,6 +3,51 @@
 Formato: `[API MAYOR.MENOR.PARCHE]`. Reglas en `docs/63-versionado-de-la-api.md`.
 Siempre en orden: la versión más nueva arriba, y cada versión aparece una sola vez.
 
+## [API 0.7.0] — 2026-12-25
+
+Paso 7 de `docs/84` §9 (`docs/94`): reservas de stock. Migración V7: tabla `reserva_stock`, función `servicio_activo()`, políticas del
+modo servicio y dos disparadores. Las rutas son internas (entre servicios): no se publican por el gateway.
+
+### Añadido
+- `POST /interno/reservas` — aparta unidades de uno o varios artículos de **un solo negocio** para un pedido. Cuerpo (`snake_case`):
+  `{ pedido_id, renglones: [{ articulo_id, cantidad }], minutos? }`. Todo o nada. **201** al crear y **200** con la misma reserva si se
+  repite la llamada idéntica (idempotente por `pedido_id`). Respuesta `{ id, pedido_id, negocio_id, estado, creada_en, expira_en, renglones }`.
+  Vigencia 15 minutos por defecto; `minutos` opcional de 1 a 30 (tope configurable).
+- `POST /interno/reservas/{id}/consumir` — descuenta `stock` y `stock_reservado` lo mismo, recalcula `AGOTADO` y deja `CONSUMIDA`.
+  Idempotente (200 con el mismo resultado). Una reserva vencida (pasó `expira_en`, aunque la caducidad no haya corrido) es `409 RESERVA_VENCIDA`.
+- `POST /interno/reservas/{id}/liberar` — devuelve lo apartado y deja `LIBERADA`. Idempotente. Una `CONSUMIDA` es `409 RESERVA_CONSUMIDA`.
+- `GET /interno/articulos/{id}` — precio vigente, moneda, nombre, unidad, `negocio_id`, `producto_id`, estado (`ACTIVO` o `NO_DISPONIBLE`) y
+  `disponible` (`stock − stock_reservado`). **Nunca el costo.**
+- Consumir y liberar se permiten con el negocio `SUSPENDIDO`; reservar no.
+- Errores nuevos: `409 STOCK_INSUFICIENTE` (dice qué artículo), `409 ARTICULO_NO_DISPONIBLE`, `409 RESERVA_EN_CONFLICTO` (mismo pedido,
+  otro cuerpo), `409 RESERVA_VENCIDA`, `409 RESERVA_CONSUMIDA`, `409 RESERVA_LIBERADA` (también al volver a reservar un pedido ya liberado),
+  `404 RESERVA_NO_ENCONTRADA`; `400 PETICION_INVALIDA` para cantidades, listas, minutos o ids inválidos.
+- Seguridad: solo token de **servicio** (RS256 de `identidad`, `tipo=servicio`, audiencia `catalogo`, `sub` = el servicio). Sin token o
+  con cualquier otro (persona, vencido, firma o `kid` ajenos, otra audiencia) el mismo `401 SESION_INVALIDA`; un servicio válido que no
+  esté autorizado para la ruta, `403 ACCESO_DENEGADO`. Por ahora solo `pedidos` (lista en configuración).
+- Caducidad: tarea programada (cada `PT1M`) que libera por lotes las reservas `ACTIVA` vencidas; segura con varias instancias
+  (`FOR UPDATE SKIP LOCKED`); si una reserva falla, las demás siguen; deja `CADUCAR_RESERVA` en la auditoría.
+- Auditoría: `RESERVAR_STOCK`, `CONSUMIR_RESERVA`, `LIBERAR_RESERVA` y `CADUCAR_RESERVA` con el servicio que llamó (`sub`), el pedido,
+  los artículos y las cantidades, en la misma transacción que el cambio (si la auditoría falla, no queda nada a medias).
+- Variables: `CATALOGO_JWT_AUDIENCIA_DE_SERVICIO`, `CATALOGO_SERVICIOS_RESERVAS`, `CATALOGO_SERVICIOS_LECTURA_DE_ARTICULOS`,
+  `CATALOGO_RESERVAS_VIGENCIA_POR_DEFECTO`, `_VIGENCIA_MAXIMA`, `_MAX_RENGLONES`, `_MAX_CANTIDAD`,
+  `CATALOGO_RESERVAS_CADUCIDAD_HABILITADA`, `_INTERVALO` y `_LOTE`.
+- La guardia de arranque vigila la V7 (tabla, RLS forzada, políticas del modo servicio con su expresión exacta, los dos disparadores con
+  la huella de su cuerpo, los cuatro índices, las restricciones, los privilegios por columna, los tipos y `servicio_activo()`).
+
+### Revisión del paso 7 (ronda 1)
+- `/interno/**` ya no cuenta en el tope por IP; tiene su tope por servicio (`sub`), después de autenticar:
+  `CATALOGO_LIMITE_SERVICIO_MAXIMO` (600) y `_VENTANA` (`PT1M`). Antes 200 reservas legítimas de `pedidos` desde una IP daban 80 × `429`.
+- `POST /interno/reservas` lee el cuerpo de forma estricta: campo desconocido, número como texto, decimal o con exponente y ids mal
+  formados son `400 PETICION_INVALIDA` (sin eco). Antes un campo de más se ignoraba.
+- La caducidad deja una sola línea de advertencia por pasada (conteo y tipo del fallo) en vez de una por reserva que falla.
+- La guardia de arranque ahora también exige que `trg_articulo_reservas` vigile todo el `UPDATE` (no solo otra columna), rechaza llaves
+  foráneas o `CHECK` diferibles (salvo `uq_imagen_producto_orden`) y cualquier regla (`CREATE RULE`) sobre las tablas de `catalogo`.
+
+### Cambiado
+- Compatible hacia atrás: ninguna ruta anterior cambia. La aplicación recibe `UPDATE (stock_reservado)` sobre `articulo`, pero un
+  disparador lo rechaza si la transacción no trae la marca de servicio (la edición del dueño nunca lo mueve, igual que antes).
+
 ## [API 0.6.0] — 2026-12-25
 
 Paso 6 de `docs/84` §9 (`docs/93`): búsqueda pública de productos. Migración V6: función `normalizar_busqueda(text)`, políticas

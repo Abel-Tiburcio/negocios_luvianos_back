@@ -83,6 +83,32 @@ public final class TokensDePrueba {
                 .expirationTime(Date.from(ahora.plusSeconds(900)));
     }
 
+    public static final String AUDIENCIA_DE_SERVICIO = "catalogo";
+
+    /** Claims de un token de SERVICIO como los que emitirá `identidad`: {@code tipo=servicio}, {@code sub} = el servicio, audiencia de catalogo. */
+    public static JWTClaimsSet.Builder claimsDeServicio(String servicio) {
+        Instant ahora = Instant.now();
+        return new JWTClaimsSet.Builder()
+                .issuer(EMISOR)
+                .subject(servicio)
+                .audience(AUDIENCIA_DE_SERVICIO)
+                .claim("tipo", "servicio")
+                .issueTime(Date.from(ahora))
+                .expirationTime(Date.from(ahora.plusSeconds(300)));
+    }
+
+    /** Token de servicio válido de {@code servicio} (p. ej. {@code pedidos}). */
+    public static String servicio(Par par, String servicio) {
+        return firmar(par, claimsDeServicio(servicio).build());
+    }
+
+    /** Token de servicio al que la prueba le cambia algo antes de firmar (otra audiencia, vencido, sin {@code tipo}...). */
+    public static String servicio(Par par, String servicio, Consumer<JWTClaimsSet.Builder> ajuste) {
+        JWTClaimsSet.Builder claims = claimsDeServicio(servicio);
+        ajuste.accept(claims);
+        return firmar(par, claims.build());
+    }
+
     /** Acceso válido de {@code usuario} con esos roles, firmado con {@code par}. */
     public static String acceso(Par par, UUID usuario, String... roles) {
         return firmar(par, claimsDeAcceso(usuario, List.of(roles)).build());

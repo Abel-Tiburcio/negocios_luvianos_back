@@ -55,7 +55,7 @@ class MigracionV6Test {
         assertThat(String.join("|", EscenarioDeApi.textos(conDatos, "SELECT id || ':' || nombre || ':' || estado FROM catalogo.producto ORDER BY id")))
                 .as("los productos de la V5 no cambian").isEqualTo(antes);
         assertThat(EscenarioDeApi.textos(conDatos, "SELECT version FROM catalogo.flyway_schema_history WHERE success AND version IS NOT NULL ORDER BY installed_rank"))
-                .containsExactly("1", "2", "3", "4", "5", "6");
+                .containsExactly("1", "2", "3", "4", "5", "6", "7");
         for (String tabla : List.of("valor_atributo", "sucursal")) {
             assertThat(EscenarioDeApi.textos(conDatos, "SELECT polname || ':' || polcmd::text FROM pg_policy WHERE polrelid = 'catalogo.%s'::regclass AND polname = 'lectura_publica'".formatted(tabla)))
                     .as(tabla).containsExactly("lectura_publica:r");

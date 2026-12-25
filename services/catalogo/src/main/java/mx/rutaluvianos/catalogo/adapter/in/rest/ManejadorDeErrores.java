@@ -17,6 +17,13 @@ import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+import mx.rutaluvianos.catalogo.domain.error.ArticuloNoDisponible;
+import mx.rutaluvianos.catalogo.domain.error.ReservaConsumida;
+import mx.rutaluvianos.catalogo.domain.error.ReservaEnConflicto;
+import mx.rutaluvianos.catalogo.domain.error.ReservaLiberada;
+import mx.rutaluvianos.catalogo.domain.error.ReservaNoEncontrada;
+import mx.rutaluvianos.catalogo.domain.error.ReservaVencida;
+import mx.rutaluvianos.catalogo.domain.error.StockInsuficiente;
 import mx.rutaluvianos.catalogo.domain.error.CuentaNoVerificada;
 import mx.rutaluvianos.catalogo.domain.error.CategoriaNoPermitida;
 import mx.rutaluvianos.catalogo.domain.error.DecisionSobreNegocioPropio;
@@ -124,6 +131,13 @@ public class ManejadorDeErrores extends ResponseEntityExceptionHandler {
             Map.entry("IMAGEN_INVALIDA", "La foto no se puede usar"),
             Map.entry("IMAGEN_DEMASIADO_GRANDE", "La foto es demasiado grande"),
             Map.entry("IMAGEN_NO_ENCONTRADA", "No existe esa foto"),
+            Map.entry("STOCK_INSUFICIENTE", "No alcanza el stock"),
+            Map.entry("ARTICULO_NO_DISPONIBLE", "El artículo no está disponible"),
+            Map.entry("RESERVA_EN_CONFLICTO", "Ese pedido ya tiene otra reserva"),
+            Map.entry("RESERVA_VENCIDA", "La reserva venció"),
+            Map.entry("RESERVA_CONSUMIDA", "La reserva ya se consumió"),
+            Map.entry("RESERVA_LIBERADA", "La reserva ya se liberó"),
+            Map.entry("RESERVA_NO_ENCONTRADA", "No existe esa reserva"),
             Map.entry("SERVICIO_NO_DISPONIBLE", "El servicio no está disponible ahora"),
             Map.entry("ERROR_INTERNO", "Algo salió mal"));
 
@@ -310,6 +324,13 @@ public class ManejadorDeErrores extends ResponseEntityExceptionHandler {
             case FormatoDeImagenNoSoportado c ->
                     new Traduccion(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "FORMATO_NO_SOPORTADO", detalle);
             case ImagenNoEncontrada c -> new Traduccion(HttpStatus.NOT_FOUND, "IMAGEN_NO_ENCONTRADA", detalle);
+            case StockInsuficiente c -> new Traduccion(HttpStatus.CONFLICT, "STOCK_INSUFICIENTE", detalle);
+            case ArticuloNoDisponible c -> new Traduccion(HttpStatus.CONFLICT, "ARTICULO_NO_DISPONIBLE", detalle);
+            case ReservaEnConflicto c -> new Traduccion(HttpStatus.CONFLICT, "RESERVA_EN_CONFLICTO", detalle);
+            case ReservaVencida c -> new Traduccion(HttpStatus.CONFLICT, "RESERVA_VENCIDA", detalle);
+            case ReservaConsumida c -> new Traduccion(HttpStatus.CONFLICT, "RESERVA_CONSUMIDA", detalle);
+            case ReservaLiberada c -> new Traduccion(HttpStatus.CONFLICT, "RESERVA_LIBERADA", detalle);
+            case ReservaNoEncontrada c -> new Traduccion(HttpStatus.NOT_FOUND, "RESERVA_NO_ENCONTRADA", detalle);
             // Un ErrorDominio futuro sin traducción sigue siendo un error mostrable, no un 500.
             default -> new Traduccion(HttpStatus.BAD_REQUEST, "PETICION_INVALIDA", detalle);
         };

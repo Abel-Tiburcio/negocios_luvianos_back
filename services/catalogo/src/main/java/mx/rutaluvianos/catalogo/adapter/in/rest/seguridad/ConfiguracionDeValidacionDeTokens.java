@@ -105,6 +105,15 @@ public class ConfiguracionDeValidacionDeTokens {
     private static final int TAMANO_MAXIMO_DEL_JWKS = 64 * 1024;
 
     @Bean
+    JwtDecoder decodificadorDeServicio(JWKSource<SecurityContext> fuente,
+            @Value("${rutaluvianos.jwt.emisor}") String emisor,
+            @Value("${rutaluvianos.jwt.audiencia-de-servicio}") String audienciaDeServicio,
+            @Value("${rutaluvianos.jwt.tolerancia-de-reloj}") Duration tolerancia,
+            @Value("${rutaluvianos.registro.fallos-de-token-ventana}") Duration ventanaDelRegistro) {
+        return decodificadorDeServicio(fuente, emisor, audienciaDeServicio, tolerancia, Clock.systemUTC(), ventanaDelRegistro);
+    }
+
+    @Bean
     JwtDecoder decodificadorDeAcceso(JWKSource<SecurityContext> fuente,
             @Value("${rutaluvianos.jwt.emisor}") String emisor,
             @Value("${rutaluvianos.jwt.audiencia:}") String audiencia,
@@ -133,6 +142,37 @@ public class ConfiguracionDeValidacionDeTokens {
             validadores.add(conAudiencia(audiencia.trim()));
         }
         validadores.add(new ValidadorDeClaimsDeAcceso());
+
+        NimbusJwtDecoder decodificador = new NimbusJwtDecoder(procesador);
+        decodificador.setJwtValidator(new DelegatingOAuth2TokenValidator<>(validadores));
+        return new DecodificadorQueFallaCerrado(decodificador, reloj, ventanaDelRegistro);
+    }
+
+    /**
+     * El decodificador de los tokens de SERVICIO ({@code /interno/**}): misma firma RS256 y mismo JWKS que los accesos, pero la
+     * audiencia es OBLIGATORIA (un token pedido para otro servicio no vale aquí) y los claims son los de un servicio
+     * ({@link ValidadorDeClaimsDeServicio}). Un acceso de persona no pasa y un token de servicio no pasa como acceso.
+     */
+    static JwtDecoder decodificadorDeServicio(JWKSource<SecurityContext> fuente, String emisor, String audiencia,
+            Duration tolerancia, Clock reloj, Duration ventanaDelRegistro) {
+        if (emisor == null || emisor.isBlank()) {
+            throw new IllegalStateException("rutaluvianos.jwt.emisor es obligatorio: sin emisor cualquiera firmaria");
+        }
+        if (audiencia == null || audiencia.isBlank()) {
+            throw new IllegalStateException(
+                    "rutaluvianos.jwt.audiencia-de-servicio es obligatoria: sin audiencia un token de otro servicio valdria");
+        }
+        DefaultJWTProcessor<SecurityContext> procesador = new DefaultJWTProcessor<>();
+        procesador.setJWSKeySelector(new SelectorDeClaveRs256(fuente));
+        procesador.setJWTClaimsSetVerifier((claims, contexto) -> { });
+
+        List<OAuth2TokenValidator<Jwt>> validadores = new ArrayList<>();
+        JwtTimestampValidator vigencia = new JwtTimestampValidator(tolerancia);
+        vigencia.setClock(reloj);
+        validadores.add(vigencia);
+        validadores.add(new JwtIssuerValidator(emisor.trim()));
+        validadores.add(conAudiencia(audiencia.trim()));
+        validadores.add(new ValidadorDeClaimsDeServicio());
 
         NimbusJwtDecoder decodificador = new NimbusJwtDecoder(procesador);
         decodificador.setJwtValidator(new DelegatingOAuth2TokenValidator<>(validadores));

@@ -165,9 +165,9 @@ class GuardiaDeAislamientoProductosTest {
                         debilitar("articulo", "chk_articulo_costo", "costo IS NULL OR costo >= 0")),
                 caso("P26bi sin CHECK de la clave del SKU", "restriccion completa chk_articulo_sku_clave",
                         "ALTER TABLE catalogo.articulo DROP CONSTRAINT chk_articulo_sku_clave"),
-                // --- H4: la aplicación nunca actualiza stock_reservado (UPDATE por columna)
-                caso("P26bj UPDATE de stock_reservado por columna", "columnas actualizables de articulo",
-                        "GRANT UPDATE (stock_reservado) ON catalogo.articulo TO catalogo_aplicacion"),
+                // --- H4/V7: stock_reservado se actualiza por columna y solo con la marca de servicio (si falta el privilegio, el servicio no sirve)
+                caso("P26bj sin UPDATE de stock_reservado por columna", "columnas actualizables de articulo",
+                        "REVOKE UPDATE (stock_reservado) ON catalogo.articulo FROM catalogo_aplicacion"),
                 caso("P26bk UPDATE de toda la tabla articulo", "columnas actualizables de articulo",
                         "GRANT UPDATE ON catalogo.articulo TO catalogo_aplicacion"),
                 caso("P26bl sin UPDATE del stock", "columnas actualizables de articulo",
