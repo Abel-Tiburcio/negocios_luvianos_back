@@ -3,6 +3,41 @@
 Formato: `[API MAYOR.MENOR.PARCHE]`. Reglas en `docs/63-versionado-de-la-api.md`.
 Siempre en orden: la versión más nueva arriba, y cada versión aparece una sola vez.
 
+## [API 0.5.0] — 2026-12-24
+
+Paso 5 de `docs/84` §9 (`docs/90`): fotos del producto. Migración V5: tabla `imagen_producto` (RLS forzada), función `publico_activo()` y
+políticas `lectura_publica` en `producto`, `articulo` e `imagen_producto`.
+
+### Añadido
+- `POST /v1/negocios/{id}/productos/{pid}/imagenes` (multipart, parte `archivo`) → `201` con `{ id, productoId, orden, principal,
+  ruta_200, ruta_600, ruta_1200, creadoEn }`; `GET` (lista `{ version, imagenes }`); `DELETE …/imagenes/{iid}`; `PUT …/imagenes/orden`
+  `{ orden, version }`; `PUT …/imagenes/{iid}/principal` (`{ version? }`). Cada cambio sube la `version` del producto.
+- `GET /v1/catalogo/imagenes/{negocio}/{archivo}` (pública, solo lectura, `image/webp`, `nosniff`, caché inmutable) y
+  `GET /v1/catalogo/productos/{id}` (pública: producto `ACTIVO` de negocio `ACTIVO`, artículos sin costo ni stock exacto, y las tres rutas
+  de cada foto; nunca `ruta_original`).
+- Errores: `413 IMAGEN_DEMASIADO_GRANDE`, `415 FORMATO_NO_SOPORTADO`, `400 IMAGEN_INVALIDA`, `404 IMAGEN_NO_ENCONTRADA`,
+  `503 SERVICIO_NO_DISPONIBLE`; `409 LIMITE_DE_PLAN` también por el tope de 5 por producto.
+- Reglas: 5 MB de entrada, 8,000 px de lado, 40 megapíxeles (medidos en la cabecera, antes de decodificar), formato por firma de bytes
+  (JPG, PNG, WebP; HEIC → 415), salida en WebP calidad 80 con lado mayor de 200, 600 y 1,200 px sin agrandar, sin EXIF ni ningún
+  metadato (la orientación del EXIF se aplica antes de quitarlo). El nombre original se ignora; las rutas llevan UUID. Tope de
+  decodificaciones simultáneas (semáforo, `503` si no hay turno a tiempo).
+- Auditoría: `SUBIR_IMAGEN`, `BORRAR_IMAGEN`, `REORDENAR_IMAGENES`, `MARCAR_IMAGEN_PRINCIPAL` (antes y después con cantidades, ids y bytes).
+- Variables: `CATALOGO_IMAGENES_CARPETA` y las de peso, medidas, calidad y concurrencia (ver el README). La ruta de fotos tiene su propio
+  tope de cuerpo; las demás conservan 32 KB.
+- La guardia de arranque vigila la V5 (políticas exactas, disparador de reglas y disparador de consistencia diferido, orden único diferible,
+  índice único parcial de la principal, CHECK completos, privilegios por columna, tipos y funciones sin `SECURITY DEFINER`).
+- Dependencia nueva: `com.github.usefulness:webp-imageio:0.11.0` (ver las dudas del README).
+
+### Revisión del paso 5
+- `decodificaciones-simultaneas` por defecto `1` (un WebP de 40 MP se decodifica completo); heap recomendado y medición en el README.
+- Prueba de arranque del codificador WebP (falla rápido si la librería nativa no carga) y `LinkageError` → `503 SERVICIO_NO_DISPONIBLE`.
+- Fotos públicas por URL-capacidad aun con producto en `BORRADOR` o negocio suspendido: decisión pendiente del dueño (README).
+
+### Dudas (se eligió lo más seguro; ver el README)
+- Codificador WebP con código nativo (JNI), sin alternativa en Java puro; Alpine/musl sin verificar.
+- La ficha pública del producto no existía y se creó mínima; docs/05 §6 dice 1,600 px y docs/90 200/600/1,200 (se siguió docs/90).
+- El semáforo es por instancia; el borrado de archivos tras borrar una foto es de mejor esfuerzo.
+
 ## [API 0.4.0] — 2026-12-23
 
 Paso 4 de `docs/84` §9 (`docs/88`): productos, artículos, stock y límites del plan. Migración V4: completa `producto` y crea `articulo`,

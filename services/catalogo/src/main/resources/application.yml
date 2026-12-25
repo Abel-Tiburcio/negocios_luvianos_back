@@ -13,6 +13,13 @@ spring:
     password: ${CATALOGO_DB_CONTRASENA:cambiar_en_produccion}
     hikari:
       maximum-pool-size: 10
+  servlet:
+    multipart:
+      # Fotos (docs/90): el tope lo cuenta Spring por archivo y por petición. Todo en memoria (el umbral es el de la petición):
+      # el contenido de una persona no se escribe en la carpeta temporal del servidor.
+      max-file-size: ${rutaluvianos.imagenes.entrada-maxima-bytes}B
+      max-request-size: ${rutaluvianos.imagenes.peticion-maxima-bytes}B
+      file-size-threshold: ${rutaluvianos.imagenes.peticion-maxima-bytes}B
   jackson:
     parser:
       # Un cuerpo con la misma clave repetida («precio»:5,«precio»:-1) es 400: ningún valor «gana» sin que nadie lo note.
@@ -92,6 +99,19 @@ rutaluvianos:
   listado:
     # Tope de filas por listado (la paginación real llega con la búsqueda, docs/84 §9 paso 6).
     maximo: ${CATALOGO_LISTADO_MAXIMO:100}
+  # Fotos de los productos (docs/90). Ningún número está en el código.
+  imagenes:
+    # Carpeta de los archivos (un subdirectorio por negocio). En producción, un volumen aparte; MinIO la sustituirá (docs/90 dec. 1).
+    carpeta: ${CATALOGO_IMAGENES_CARPETA:./datos-imagenes}
+    entrada-maxima-bytes: ${CATALOGO_IMAGENES_ENTRADA_MAXIMA_BYTES:5242880}
+    # El archivo más la envoltura multipart (cabeceras de las partes): lo que corta el filtro del cuerpo y Spring.
+    peticion-maxima-bytes: ${CATALOGO_IMAGENES_PETICION_MAXIMA_BYTES:5308416}
+    lado-maximo: ${CATALOGO_IMAGENES_LADO_MAXIMO:8000}
+    megapixeles-maximos: ${CATALOGO_IMAGENES_MEGAPIXELES_MAXIMOS:40}
+    calidad: ${CATALOGO_IMAGENES_CALIDAD:80}
+    # Cuántas fotos se decodifican a la vez y cuánto espera una para tener turno (si no, 503).
+    decodificaciones-simultaneas: ${CATALOGO_IMAGENES_DECODIFICACIONES_SIMULTANEAS:1}
+    espera-maxima: ${CATALOGO_IMAGENES_ESPERA_MAXIMA:PT30S}
 
 # Auditoría (decisión 261): tabla propia `catalogo.auditoria`, sin UPDATE ni DELETE. Retención: 2 años (política).
 

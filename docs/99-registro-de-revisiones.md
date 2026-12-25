@@ -207,3 +207,4 @@ su motivo.
 3. Si el cambio invalida una decisión de `14-decisiones-pendientes.md`, se actualiza esa fila.
 4. El documento revisado se marca al inicio con su estado: `✅ CERRADO`, `🟡 ABIERTO` o
    `⏸️ POSPUESTO`.
+| 25-12-2026 | 90 | Paso 5 de `catalogo` (fotos) construido y revisado: 1.ª ronda CAMBIOS NECESARIOS (69 mutaciones propias; huecos de pruebas H1 a H5), 2.ª ronda APROBADO (40 mutaciones propias, 31 muertas) | 1132 pruebas; dudas para el dueño en `services/catalogo/README.md` |

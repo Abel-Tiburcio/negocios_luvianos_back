@@ -53,10 +53,10 @@ class MigracionV1Test {
         // V1: negocio, producto, auditoria. V2 (paso 2) agrega las dos tablas globales de categorias.
         assertThat(columna("SELECT tablename FROM pg_tables WHERE schemaname = 'catalogo'"))
                 .containsExactlyInAnyOrder("negocio", "producto", "auditoria", "categoria", "atributo_categoria",
-                        "sucursal", "negocio_categoria_autorizada", "articulo", "valor_atributo", "limite_de_plan_negocio",
+                        "sucursal", "negocio_categoria_autorizada", "articulo", "valor_atributo", "limite_de_plan_negocio", "imagen_producto",
                         "flyway_schema_history");
         assertThat(columna("SELECT version FROM catalogo.flyway_schema_history WHERE success AND version IS NOT NULL ORDER BY installed_rank"))
-                .containsExactly("1", "2", "3", "4");
+                .containsExactly("1", "2", "3", "4", "5");
     }
 
     @Test
@@ -91,12 +91,16 @@ class MigracionV1Test {
                 "negocio:SELECT", "negocio:SELECT", "negocio_categoria_autorizada:INSERT",
                 "negocio_categoria_autorizada:SELECT", "negocio_categoria_autorizada:SELECT", "producto:ALL",
                 "sucursal:ALL", "sucursal:SELECT", "articulo:ALL", "valor_atributo:ALL", "limite_de_plan_negocio:SELECT",
-                "limite_de_plan_negocio:INSERT", "limite_de_plan_negocio:UPDATE");
+                "limite_de_plan_negocio:INSERT", "limite_de_plan_negocio:UPDATE",
+                // V5: las fotos y la lectura pública (solo con la marca publico_activo()) de producto y artículo.
+                "imagen_producto:ALL", "imagen_producto:SELECT", "producto:SELECT", "articulo:SELECT");
         assertThat(columna("""
                 SELECT qual FROM pg_policies WHERE schemaname = 'catalogo' AND tablename = 'producto'
+                AND policyname = 'aislamiento_por_negocio'
                 """).getFirst()).contains("negocio_activo()").contains("negocio_id");
         assertThat(columna("""
                 SELECT with_check FROM pg_policies WHERE schemaname = 'catalogo' AND tablename = 'producto'
+                AND policyname = 'aislamiento_por_negocio'
                 """).getFirst()).contains("negocio_activo()");
         // Las tablas de datos del negocio llevan negocio_id (la auditoría y el propio negocio por su id).
         assertThat(columna("""
@@ -135,7 +139,8 @@ class MigracionV1Test {
                 "negocio_categoria_autorizada:SELECT", "producto:INSERT", "producto:SELECT", "producto:UPDATE", "sucursal:INSERT",
                 "sucursal:SELECT", "sucursal:UPDATE", "articulo:INSERT", "articulo:SELECT",
                 "valor_atributo:INSERT", "valor_atributo:SELECT", "valor_atributo:UPDATE", "limite_de_plan_negocio:INSERT",
-                "limite_de_plan_negocio:SELECT", "limite_de_plan_negocio:UPDATE");
+                "limite_de_plan_negocio:SELECT", "limite_de_plan_negocio:UPDATE", "imagen_producto:SELECT",
+                "imagen_producto:INSERT", "imagen_producto:DELETE");
     }
 
     @Test

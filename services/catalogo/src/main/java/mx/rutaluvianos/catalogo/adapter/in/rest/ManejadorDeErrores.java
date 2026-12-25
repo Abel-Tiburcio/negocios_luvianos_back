@@ -51,6 +51,14 @@ import mx.rutaluvianos.catalogo.domain.error.TransicionDeProductoInvalida;
 import mx.rutaluvianos.catalogo.domain.error.NombreDeProductoInvalido;
 import mx.rutaluvianos.catalogo.adapter.in.rest.seguridad.CuerpoDemasiadoGrande;
 import mx.rutaluvianos.catalogo.domain.error.SinPermiso;
+import mx.rutaluvianos.catalogo.application.soporte.ProcesadorSaturado;
+import mx.rutaluvianos.catalogo.application.soporte.ServicioNoDisponible;
+import mx.rutaluvianos.catalogo.domain.error.FormatoDeImagenNoSoportado;
+import mx.rutaluvianos.catalogo.domain.error.ImagenDemasiadoGrande;
+import mx.rutaluvianos.catalogo.domain.error.ImagenInvalida;
+import mx.rutaluvianos.catalogo.domain.error.ImagenNoEncontrada;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 
 /**
  * Traduce los errores al <strong>mismo formato que `identidad`</strong> (RFC 7807, {@code application/problem+json}
@@ -111,6 +119,10 @@ public class ManejadorDeErrores extends ResponseEntityExceptionHandler {
             Map.entry("FORMATO_NO_SOPORTADO", "No podemos aceptar ese formato"),
             Map.entry("CUERPO_DEMASIADO_GRANDE", "El contenido es demasiado grande"),
             Map.entry("PETICION_INVALIDA", "La petición no es válida"),
+            Map.entry("IMAGEN_INVALIDA", "La foto no se puede usar"),
+            Map.entry("IMAGEN_DEMASIADO_GRANDE", "La foto es demasiado grande"),
+            Map.entry("IMAGEN_NO_ENCONTRADA", "No existe esa foto"),
+            Map.entry("SERVICIO_NO_DISPONIBLE", "El servicio no está disponible ahora"),
             Map.entry("ERROR_INTERNO", "Algo salió mal"));
 
     /** Los errores de negocio: 400, 403, 404 y 409. */
@@ -158,6 +170,44 @@ public class ManejadorDeErrores extends ResponseEntityExceptionHandler {
             }
         }
         return super.handleHttpMessageNotReadable(error, cabeceras, estado, peticion);
+    }
+
+    /**
+     * Lo que sale mal al leer un {@code multipart}: si pasó el tope (de Spring o del filtro del cuerpo) es 413; cualquier otra
+     * cosa (no era multipart, estaba cortado) es 400. Nunca se devuelve el mensaje del framework.
+     */
+    @ExceptionHandler(MultipartException.class)
+    public ResponseEntity<Problema> multipartInvalido(MultipartException error) {
+        String traza = FiltroDeTraza.trazaActual();
+        boolean grande = false;
+        for (Throwable causa = error; causa != null; causa = causa.getCause() == causa ? null : causa.getCause()) {
+            if (causa instanceof CuerpoDemasiadoGrande || causa instanceof MaxUploadSizeExceededException) {
+                grande = true;
+            }
+        }
+        Traduccion traduccion = grande
+                ? new Traduccion(HttpStatus.PAYLOAD_TOO_LARGE, "CUERPO_DEMASIADO_GRANDE", DETALLE_CUERPO_GRANDE)
+                : new Traduccion(HttpStatus.BAD_REQUEST, "PETICION_INVALIDA", DETALLE_PETICION);
+        REGISTRO.warn("traza={} codigo={} status={}", traza, traduccion.codigo(), traduccion.estado().value());
+        return problema(traduccion, traza);
+    }
+
+    /** El almacenamiento falló o no hay capacidad: 503 con texto fijo, sin rutas ni detalles. */
+    @ExceptionHandler(ServicioNoDisponible.class)
+    public ResponseEntity<Problema> servicioNoDisponible(ServicioNoDisponible error) {
+        String traza = FiltroDeTraza.trazaActual();
+        REGISTRO.error("traza={} servicio no disponible: {}", traza, error.getClass().getSimpleName());
+        String detalle = error instanceof ProcesadorSaturado ? error.getMessage()
+                : "No se pudo guardar la foto en este momento. Intenta de nuevo";
+        ResponseEntity<Problema> base = problema(new Traduccion(HttpStatus.SERVICE_UNAVAILABLE, "SERVICIO_NO_DISPONIBLE", detalle), traza);
+        return ResponseEntity.status(base.getStatusCode()).contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .header(HttpHeaders.RETRY_AFTER, "5").body(base.getBody());
+    }
+
+    /** La librería nativa de WebP (u otra) no cargó: 503 de texto fijo, sin rutas ni nombres de clases. */
+    @ExceptionHandler(LinkageError.class)
+    public ResponseEntity<Problema> libreriaNoDisponible(LinkageError error) {
+        return servicioNoDisponible(new mx.rutaluvianos.catalogo.application.soporte.CodificadorNoDisponible());
     }
 
     /** Cualquier otra excepción: 500 con texto fijo. La pila va solo al registro. */
@@ -247,6 +297,11 @@ public class ManejadorDeErrores extends ResponseEntityExceptionHandler {
             case LimiteDePlanExcedido c -> new Traduccion(HttpStatus.CONFLICT, "LIMITE_DE_PLAN", detalle);
             case ProductoNoPublicable c -> new Traduccion(HttpStatus.BAD_REQUEST, "PRODUCTO_NO_PUBLICABLE", detalle);
             case ImporteInvalido c -> new Traduccion(HttpStatus.BAD_REQUEST, "IMPORTE_INVALIDO", detalle);
+            case ImagenInvalida c -> new Traduccion(HttpStatus.BAD_REQUEST, "IMAGEN_INVALIDA", detalle);
+            case ImagenDemasiadoGrande c -> new Traduccion(HttpStatus.PAYLOAD_TOO_LARGE, "IMAGEN_DEMASIADO_GRANDE", detalle);
+            case FormatoDeImagenNoSoportado c ->
+                    new Traduccion(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "FORMATO_NO_SOPORTADO", detalle);
+            case ImagenNoEncontrada c -> new Traduccion(HttpStatus.NOT_FOUND, "IMAGEN_NO_ENCONTRADA", detalle);
             // Un ErrorDominio futuro sin traducción sigue siendo un error mostrable, no un 500.
             default -> new Traduccion(HttpStatus.BAD_REQUEST, "PETICION_INVALIDA", detalle);
         };

@@ -275,3 +275,18 @@ Detalle y decisiones por confirmar: `docs/83` §9.
 | — | Mutación propia del coordinador | JSON estricto apagado en `application.yml` | `ProductosRevisionApiTest`: 1 falla (la mutación muere); archivo restaurado | ✅ | — |
 
 **Dudas para el dueño:** un negocio suspendido puede subir stock y cambiar precios; publicar, pausar y reactivar aceptan que no se mande `version`; el SKU solo admite letras, números, espacio y `- _ . / #`; el JSON con claves repetidas da 400 en todo el servicio; `maxFotos` y `maxZonas` se guardan pero nadie los usa hasta los pasos siguientes.
+
+## Entrega C5 (25-12-2026): `catalogo` paso 5, fotos del producto (`docs/90`, F1 a F25)
+
+**Quien audita:** el coordinador · **Revisión independiente:** dos rondas (1.ª: 69 mutaciones propias, CAMBIOS NECESARIOS; 2.ª: 40 mutaciones propias, APROBADO con observaciones menores)
+
+| # | Regla | Comando | Salida real (resumen) | ✅/❌ | Si ❌: qué falta |
+|---|---|---|---|---|---|
+| 3-4 | Cero frameworks ni imports del borde en el núcleo | `grep -rlE "org.springframework\|jakarta\|java.sql\|org.hibernate\|com.fasterxml" domain application` | 0 coincidencias | ✅ | — |
+| 8 | Java 21 | `./scripts/check-java21.sh` | «Java 21 respetado ✅ (avisos: 0)» | ✅ | — |
+| 9 | Arquitectura | `./scripts/check-arquitectura.sh --estricto` | «arquitectura respetada ✅ (modo estricto)» | ✅ | — |
+| 10 | Pruebas | `mvn -B -o clean test` en `services/catalogo` | **`Tests run: 1132, Failures: 0, Errors: 0, Skipped: 0`** (el orden aleatorio lo corrió el desarrollador, no yo) | ✅ | — |
+| 12 | Sin `.orig`, `.rej` ni `.mutbak` | `find . -name '*.orig' -o -name '*.rej' -o -name '*.mutbak'` | 0 | ✅ | — |
+| — | Mutación propia del coordinador | `TOPE_POR_PRODUCTO` de 5 a 6 | `ImagenesApiTest` + `ImagenesDeProductoTest`: 4 fallas (la mutación muere); md5 restaurado idéntico | ✅ | — |
+
+**Observaciones abiertas del revisor (bajas, no bloquean):** memoria de la cola de subidas sin medir; el tope del semáforo no lo fija ninguna prueba; el handler `LinkageError` del `ManejadorDeErrores` es código muerto; el smoke test no verifica la cabecera RIFF/WEBP.

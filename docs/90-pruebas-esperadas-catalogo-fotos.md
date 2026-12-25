@@ -1,6 +1,6 @@
 # 90 — Qué se espera de las pruebas: `catalogo` paso 5, fotos del producto
 
-**Estado:** 🟡 Escrito el 23-12-2026 antes de programar (`AGENTS.md` 11.1); las decisiones 🟡 de §3 las aprueba el dueño · **Base:** `docs/84` §3 (`imagen_producto`), §5.2 (ruta de imágenes), R6, R7, C12 a C14 · `docs/05` §6 · `docs/23` (imágenes) · `docs/36` §9.4 · decisión 170 de `docs/14` · **Rama:** `feat/catalogo-fotos` (flujo de `docs/89`).
+**Estado:** ✅ Construido y revisado el 25-12-2026 (1132 pruebas, 2 rondas del revisor) · Escrito el 23-12-2026 antes de programar (`AGENTS.md` 11.1); las decisiones 🟡 de §3 las aprueba el dueño · **Base:** `docs/84` §3 (`imagen_producto`), §5.2 (ruta de imágenes), R6, R7, C12 a C14 · `docs/05` §6 · `docs/23` (imágenes) · `docs/36` §9.4 · decisión 170 de `docs/14` · **Rama:** `feat/catalogo-fotos` (flujo de `docs/89`).
 
 ## 1. Qué entra
 

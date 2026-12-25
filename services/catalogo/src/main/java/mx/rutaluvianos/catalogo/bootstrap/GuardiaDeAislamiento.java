@@ -64,6 +64,8 @@ public class GuardiaDeAislamiento implements SmartInitializingSingleton {
             Map.entry("articulo", Set.of("SELECT", "INSERT", "UPDATE")),
             Map.entry("valor_atributo", Set.of("SELECT", "INSERT", "UPDATE")),
             Map.entry("limite_de_plan_negocio", Set.of("SELECT", "INSERT", "UPDATE")),
+            // V5: las fotos se crean, cambian de lugar (UPDATE solo por columna: ver COLUMNAS_ACTUALIZABLES) y se borran de verdad.
+            Map.entry("imagen_producto", Set.of("SELECT", "INSERT", "UPDATE", "DELETE")),
             Map.entry("auditoria", Set.of("INSERT")),
             // Tablas GLOBALES (sin negocio_id): se leen para todos y solo las escribe el administrador (V2).
             Map.entry("categoria", Set.of("SELECT", "INSERT", "UPDATE")),
@@ -97,10 +99,12 @@ public class GuardiaDeAislamiento implements SmartInitializingSingleton {
             Map.entry("sucursal", Map.of("aislamiento_por_negocio", "*", "lectura_admin", "r")),
             Map.entry("negocio_categoria_autorizada", Map.of("lectura_por_negocio", "r", "lectura_admin", "r",
                     "escritura_admin_insertar", "a")),
-            Map.entry("producto", Map.of("aislamiento_por_negocio", "*")),
+            // V5: la lectura pública de lo publicado solo opera con la marca de la transacción pública (publico_activo()).
+            Map.entry("producto", Map.of("aislamiento_por_negocio", "*", "lectura_publica", "r")),
             // V4: el artículo y el valor de atributo, igual que el producto; los límites se leen por negocio activo y solo
             // los escribe el administrador (insertar y actualizar), nunca la persona dueña.
-            Map.entry("articulo", Map.of("aislamiento_por_negocio", "*")),
+            Map.entry("articulo", Map.of("aislamiento_por_negocio", "*", "lectura_publica", "r")),
+            Map.entry("imagen_producto", Map.of("aislamiento_por_negocio", "*", "lectura_publica", "r")),
             Map.entry("valor_atributo", Map.of("aislamiento_por_negocio", "*")),
             Map.entry("limite_de_plan_negocio", Map.of("lectura_por_negocio", "r", "escritura_admin_insertar", "a",
                     "escritura_admin_actualizar", "w")),
@@ -132,6 +136,14 @@ public class GuardiaDeAislamiento implements SmartInitializingSingleton {
             Map.entry("producto.aislamiento_por_negocio", "negocio_id=negocio_activonegocio_id=negocio_activo"),
             Map.entry("articulo.aislamiento_por_negocio", "negocio_id=negocio_activonegocio_id=negocio_activo"),
             Map.entry("valor_atributo.aislamiento_por_negocio", "negocio_id=negocio_activonegocio_id=negocio_activo"),
+            // V5: la foto escribe SOLO sobre el negocio activo; lo público (producto, artículo y foto) solo se lee con la marca
+            // publico_activo() y solo lo publicado: producto ACTIVO de un negocio ACTIVO y lo que cuelga de él.
+            Map.entry("imagen_producto.aislamiento_por_negocio", "negocio_id=negocio_activonegocio_id=negocio_activo"),
+            Map.entry("producto.lectura_publica",
+                    "publico_activoandestado='activo'andexistsselect1fromnegocionwheren.id=producto.negocio_idandn.estado='activo'"),
+            Map.entry("articulo.lectura_publica", "publico_activoandexistsselect1fromproductopwherep.id=articulo.producto_id"),
+            Map.entry("imagen_producto.lectura_publica",
+                    "publico_activoandexistsselect1fromproductopwherep.id=imagen_producto.producto_id"),
             Map.entry("limite_de_plan_negocio.lectura_por_negocio", "negocio_id=negocio_activo"),
             Map.entry("limite_de_plan_negocio.escritura_admin_insertar", "admin_activoandnegocio_id=negocio_activo"),
             Map.entry("limite_de_plan_negocio.escritura_admin_actualizar",
@@ -140,6 +152,7 @@ public class GuardiaDeAislamiento implements SmartInitializingSingleton {
     private static final String DISPARADOR_DE_CATEGORIA = "trg_categoria_reglas";
     /** Tablas cuyo UPDATE se da columna por columna: la lista EXACTA de columnas que la aplicación puede cambiar. */
     static final Map<String, Set<String>> COLUMNAS_ACTUALIZABLES = Map.of(
+            "imagen_producto", Set.of("orden", "principal", "version", "actualizado_en"),
             "articulo", Set.of("sku", "sku_clave", "nombre_articulo", "precio_lista", "costo", "moneda", "stock", "unidad_venta",
                     "version", "actualizado_en"));
 
@@ -163,6 +176,11 @@ public class GuardiaDeAislamiento implements SmartInitializingSingleton {
             "valor_atributo", Set.of("id uuid not null", "negocio_id uuid not null", "producto_id uuid", "articulo_id uuid",
                     "atributo_id uuid not null", "valor text not null", "creado_en timestamp with time zone not null",
                     "actualizado_en timestamp with time zone not null"),
+            "imagen_producto", Set.of("id uuid not null", "negocio_id uuid not null", "producto_id uuid not null",
+                    "orden integer not null", "principal boolean not null default false", "ruta_200 text not null",
+                    "ruta_600 text not null", "ruta_1200 text not null", "bytes_200 integer not null",
+                    "bytes_600 integer not null", "bytes_1200 integer not null", "version bigint not null default 0",
+                    "creado_en timestamp with time zone not null", "actualizado_en timestamp with time zone not null"),
             "limite_de_plan_negocio", Set.of("negocio_id uuid not null", "max_productos integer", "max_unidades integer",
                     "max_fotos integer", "max_zonas integer", "version bigint not null default 0",
                     "creado_en timestamp with time zone not null", "actualizado_en timestamp with time zone not null"));
@@ -204,7 +222,14 @@ public class GuardiaDeAislamiento implements SmartInitializingSingleton {
             new String[] {"producto", "trg_producto_reglas", "producto_reglas", "5", "23"},
             new String[] {"articulo", "trg_articulo_reglas", "articulo_reglas", "2", "23"},
             // AFTER + fila + insertar + actualizar (columna stock) = 21: AGOTADO también lo calcula la base.
-            new String[] {"articulo", "trg_articulo_disponibilidad", "articulo_disponibilidad", "0", "21"});
+            new String[] {"articulo", "trg_articulo_disponibilidad", "articulo_disponibilidad", "0", "21"},
+            // V5: antes + fila + insertar + actualizar = 23; el de consistencia es un disparador de RESTRICCIÓN diferido al
+            // confirmar: despues + fila + insertar + borrar + actualizar = 29.
+            new String[] {"imagen_producto", "trg_imagen_producto_reglas", "imagen_producto_reglas", "1", "23"},
+            new String[] {"imagen_producto", "trg_imagen_producto_consistencia", "imagen_producto_consistencia", "2", "29"});
+
+    /** Los únicos disparadores que deben ser diferibles y estar diferidos al confirmar; todos los demás, inmediatos. */
+    private static final Set<String> DISPARADORES_DIFERIDOS = Set.of("imagen_producto.trg_imagen_producto_consistencia");
 
     /** Los dos disparadores de V1 que hacen la auditoría inmutable: son los únicos «de más» que se permiten. */
     private static final Set<String> DISPARADORES_DE_LA_AUDITORIA = Set.of(
@@ -219,7 +244,13 @@ public class GuardiaDeAislamiento implements SmartInitializingSingleton {
             // V4: el SKU es único por negocio (sin distinguir mayúsculas) y un atributo se fija una vez por producto / artículo.
             Map.entry("uq_articulo_sku", new String[] {"articulo", "(negocio_id, sku_clave)"}),
             Map.entry("uq_valor_atributo_producto", new String[] {"valor_atributo", "(producto_id, atributo_id)"}),
-            Map.entry("uq_valor_atributo_articulo", new String[] {"valor_atributo", "(articulo_id, atributo_id)"}));
+            Map.entry("uq_valor_atributo_articulo", new String[] {"valor_atributo", "(articulo_id, atributo_id)"}),
+            // V5: el orden de las fotos es único por producto (diferible: ver RESTRICCIONES).
+            Map.entry("uq_imagen_producto_orden", new String[] {"imagen_producto", "(producto_id, orden)"}));
+
+    /** nombre del índice -> tabla, columnas y condición de los índices únicos PARCIALES (una sola principal por producto). */
+    private static final Map<String, String[]> INDICES_UNICOS_PARCIALES = Map.of(
+            "uq_imagen_principal", new String[] {"imagen_producto", "(producto_id)", "where principal"});
 
     /** Restricción -> fragmentos que debe traer su definición (vacío: basta con que exista y esté validada). */
     private static final Map<String, List<String>> RESTRICCIONES = Map.ofEntries(
@@ -268,7 +299,15 @@ public class GuardiaDeAislamiento implements SmartInitializingSingleton {
             Map.entry("fk_valor_atributo_articulo", List.of("articulo_id, negocio_id")),
             Map.entry("fk_valor_atributo_atributo", List.of()),
             Map.entry("pk_limite_de_plan_negocio", List.of()),
-            Map.entry("fk_limite_de_plan_negocio", List.of()));
+            Map.entry("fk_limite_de_plan_negocio", List.of()),
+            // V5
+            Map.entry("pk_imagen_producto", List.of()),
+            Map.entry("fk_imagen_negocio", List.of()),
+            Map.entry("fk_imagen_producto", List.of("producto_id, negocio_id")),
+            Map.entry("uq_imagen_producto_orden", List.of("unique (producto_id, orden) deferrable")),
+            Map.entry("chk_imagen_orden", List.of("1", "5")),
+            Map.entry("chk_imagen_bytes", List.of("bytes_200", "bytes_600", "bytes_1200")),
+            Map.entry("chk_imagen_rutas", List.of("_200.webp", "_600.webp", "_1200.webp")));
 
     /**
      * Función de reglas de V3 -> md5 de su cuerpo con espacios colapsados y en minúsculas. Contar los
@@ -283,7 +322,10 @@ public class GuardiaDeAislamiento implements SmartInitializingSingleton {
             // se recalculan con la misma fórmula de arriba.
             "producto_reglas", "59fc4fbc007732f8360cd9a9075a3167",
             "articulo_reglas", "cc1b99b85f4783a4acde7937c3fc0fb4",
-            "articulo_disponibilidad", "f03cb92eb78673548caa73c77ecb57dc");
+            "articulo_disponibilidad", "f03cb92eb78673548caa73c77ecb57dc",
+            // V5: lo inmutable de una foto y la consistencia (una principal, orden 1..n) que se comprueba al confirmar.
+            "imagen_producto_reglas", "46cacc0f9356346b667a29e02d0b3151",
+            "imagen_producto_consistencia", "e319457c14db441375a908f727be5e9f");
 
     /** Los CHECK de V3 (y el nombre de V1) con su definición COMPLETA, en minúsculas y con espacios colapsados. */
     private static final Map<String, String> DEFINICIONES_COMPLETAS = Map.ofEntries(
@@ -315,13 +357,18 @@ public class GuardiaDeAislamiento implements SmartInitializingSingleton {
             Map.entry("chk_producto_descripcion", "check (((descripcion is null) or ((char_length(descripcion) <= 2000) and (descripcion !~ '[\\x01-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]'::text))))"),
             Map.entry("chk_producto_publicable", "check (((estado = 'borrador'::text) or ((peso_kg is not null) and (alto_cm is not null) and (ancho_cm is not null) and (largo_cm is not null) and (categoria_id is not null))))"),
             Map.entry("chk_producto_medidas", "check ((((peso_kg is null) or (peso_kg > (0)::numeric)) and ((alto_cm is null) or (alto_cm > (0)::numeric)) and ((ancho_cm is null) or (ancho_cm > (0)::numeric)) and ((largo_cm is null) or (largo_cm > (0)::numeric))))"),
+            Map.entry("chk_imagen_orden", "check (((orden >= 1) and (orden <= 5)))"),
+            Map.entry("chk_imagen_bytes", "check (((bytes_200 > 0) and (bytes_600 > 0) and (bytes_1200 > 0)))"),
+            Map.entry("chk_imagen_rutas", "check (((ruta_200 = ((((negocio_id)::text || '/'::text) || (id)::text) || '_200.webp'::text)) and (ruta_600 = ((((negocio_id)::text || '/'::text) || (id)::text) || '_600.webp'::text)) and (ruta_1200 = ((((negocio_id)::text || '/'::text) || (id)::text) || '_1200.webp'::text))))"),
             Map.entry("chk_producto_estado", "check ((estado = any (array['borrador'::text, 'activo'::text, 'pausado'::text, 'agotado'::text])))"));
 
     /** Las funciones de las que dependen las políticas: estables, sin privilegios de dueño y con este cuerpo. */
     private static final Map<String, String> FUNCIONES_DE_POLITICAS = Map.of(
             "dueno_activo", "select nullif(current_setting('app.dueno_id', true), '')::uuid",
             "admin_activo", "select coalesce(current_setting('app.admin', true), '') = 'true'",
-            "negocio_activo", "select nullif(current_setting('app.negocio_id', true), '')::uuid");
+            "negocio_activo", "select nullif(current_setting('app.negocio_id', true), '')::uuid",
+            // V5: la marca de lectura pública de la transacción (solo la fija TransaccionSpring.ejecutarComoPublico).
+            "publico_activo", "select coalesce(current_setting('app.publico', true), '') = 'true'");
 
     private static final String TABLAS_QUE_EXISTEN = """
             SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
@@ -338,6 +385,7 @@ public class GuardiaDeAislamiento implements SmartInitializingSingleton {
     private static final String DISPARADORES_PRESENTES = """
             SELECT c.relname AS tabla, t.tgname AS disparador, t.tgenabled AS habilitado, t.tgtype AS tipo,
                    p.proname AS funcion, (t.tgqual IS NOT NULL) AS con_condicion,
+                   t.tgdeferrable AS diferible, t.tginitdeferred AS diferido,
                    (length(p.prosrc) - length(replace(lower(p.prosrc), 'raise exception', ''))) / 15 AS reglas
             FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid JOIN pg_namespace n ON n.oid = c.relnamespace
             JOIN pg_proc p ON p.oid = t.tgfoid
@@ -556,6 +604,10 @@ public class GuardiaDeAislamiento implements SmartInitializingSingleton {
                     // el tipo es fila (1) + antes (2) + insertar (4) + actualizar (16), según el disparador
                     && Integer.parseInt(esperado[4]) == ((Number) t.get("tipo")).intValue()
                     && esperado[2].equals(t.get("funcion")) && Boolean.FALSE.equals(t.get("con_condicion"))
+                    && Boolean.valueOf(DISPARADORES_DIFERIDOS.contains("%s.%s".formatted(esperado[0], esperado[1])))
+                            .equals(t.get("diferible"))
+                    && Boolean.valueOf(DISPARADORES_DIFERIDOS.contains("%s.%s".formatted(esperado[0], esperado[1])))
+                            .equals(t.get("diferido"))
                     && Integer.parseInt(esperado[3]) == ((Number) t.get("reglas")).intValue());
             if (!bueno) {
                 faltan.add("disparador %s.%s".formatted(esperado[0], esperado[1]));
@@ -572,6 +624,16 @@ public class GuardiaDeAislamiento implements SmartInitializingSingleton {
                     && String.valueOf(i.get("definicion")).contains(esperado[1]));
             if (!bueno) {
                 faltan.add("indice unico %s".formatted(nombre));
+            }
+        });
+        INDICES_UNICOS_PARCIALES.forEach((nombre, esperado) -> {
+            boolean bueno = presentes.stream().anyMatch(i -> nombre.equals(i.get("indice")) && esperado[0].equals(i.get("tabla"))
+                    && Boolean.TRUE.equals(i.get("unico")) && Boolean.TRUE.equals(i.get("valido"))
+                    && Boolean.TRUE.equals(i.get("listo")) && Boolean.TRUE.equals(i.get("parcial"))
+                    && String.valueOf(i.get("definicion")).contains(esperado[1])
+                    && String.valueOf(i.get("definicion")).endsWith(esperado[2]));
+            if (!bueno) {
+                faltan.add("indice unico parcial %s".formatted(nombre));
             }
         });
     }

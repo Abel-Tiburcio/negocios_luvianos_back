@@ -34,7 +34,7 @@ import mx.rutaluvianos.catalogo.application.port.salida.TransaccionDelDueno;
  */
 @Component
 public class TransaccionSpring implements Transaccion, TransaccionDeAdministracion,
-        TransaccionDeAdministracionDeNegocio, TransaccionDelDueno {
+        TransaccionDeAdministracionDeNegocio, TransaccionDelDueno, mx.rutaluvianos.catalogo.application.port.salida.TransaccionPublica {
 
     private static final String FIJAR_NEGOCIO = """
             SELECT set_config('app.negocio_id', CAST(:negocio AS text), true)
@@ -54,6 +54,11 @@ public class TransaccionSpring implements Transaccion, TransaccionDeAdministraci
      */
     private static final String FIJAR_DUENO = """
             SELECT set_config('app.dueno_id', CAST(:dueno AS text), true)
+            """;
+
+    /** Marca la lectura pública de la transacción (fichas de productos publicados). Valor fijo; {@code true} lo borra al terminar. */
+    private static final String FIJAR_PUBLICO = """
+            SELECT set_config('app.publico', 'true', true)
             """;
 
     private final TransactionTemplate plantilla;
@@ -123,6 +128,18 @@ public class TransaccionSpring implements Transaccion, TransaccionDeAdministraci
         }
         return plantilla.execute(estado -> {
             em.createNativeQuery(FIJAR_DUENO).setParameter("dueno", usuarioId.toString()).getSingleResult();
+            return trabajo.get();
+        });
+    }
+
+    @Override
+    public <T> T ejecutarComoPublico(Supplier<T> trabajo) {
+        Objects.requireNonNull(trabajo, "El trabajo a ejecutar es obligatorio");
+        if (TransactionSynchronizationManager.isActualTransactionActive()) {
+            throw new IllegalStateException("No se puede fijar la lectura publica dentro de otra transaccion");
+        }
+        return plantilla.execute(estado -> {
+            em.createNativeQuery(FIJAR_PUBLICO).getSingleResult();
             return trabajo.get();
         });
     }
